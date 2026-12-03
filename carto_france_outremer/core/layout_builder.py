@@ -160,6 +160,19 @@ def _text_format(size: float, bold: bool = False, color: str = "#323232"):
     return text_format
 
 
+def _set_manual_legend(legend: QgsLayoutItemLegend) -> None:
+    """Stop the legend following the project layers, so it can be filtered.
+
+    QGIS 4 replaces ``setAutoUpdateModel(False)`` by a manual synchronization mode.
+    """
+    sync_modes = getattr(Qgis, "LegendSyncMode", None)
+    manual = getattr(sync_modes, "Manual", None)
+    if manual is not None and hasattr(legend, "setSyncMode"):
+        legend.setSyncMode(manual)
+    else:
+        legend.setAutoUpdateModel(False)
+
+
 def _place(item: QgsLayoutItem, rect: Rect) -> None:
     item.attemptMove(QgsLayoutPoint(rect.x, rect.y, MM))
     item.attemptResize(QgsLayoutSize(rect.width, rect.height, MM))
@@ -469,7 +482,7 @@ class LayoutBuilder:
         legend.setLinkedMap(main_map)
         layout.addLayoutItem(legend)
 
-        legend.setAutoUpdateModel(False)
+        _set_manual_legend(legend)
         root = legend.model().rootGroup()
         for node in list(root.findLayers()):
             layer = node.layer()
@@ -479,11 +492,13 @@ class LayoutBuilder:
             if not keep:
                 node.parent().removeChildNode(node)
 
+        # legend components: Qgis.LegendComponent since QGIS 3.40
+        components = getattr(Qgis, "LegendComponent", QgsLegendStyle.Style)
         for style, size, bold in (
-            (QgsLegendStyle.Style.Title, 9, True),
-            (QgsLegendStyle.Style.Group, 8, True),
-            (QgsLegendStyle.Style.Subgroup, 8, False),
-            (QgsLegendStyle.Style.SymbolLabel, 7, False),
+            (components.Title, 9, True),
+            (components.Group, 8, True),
+            (components.Subgroup, 8, False),
+            (components.SymbolLabel, 7, False),
         ):
             legend.rstyle(style).setTextFormat(_text_format(size, bold))
         legend.setBackgroundEnabled(True)
