@@ -579,25 +579,15 @@ class LayoutBuilder:
             ]
             if uncovered:
                 messages.append(
-                    translate(
-                        "LayoutBuilder", "The basemap does not cover: {}."
-                    ).format(", ".join(uncovered))
+                    translate("LayoutBuilder", "The basemap does not cover: {}.").format(", ".join(uncovered))  # noqa: E501
                 )
         for code, map_id in composition.warnings:
             if code == "too_small":
                 messages.append(
-                    translate(
-                        "LayoutBuilder",
-                        "{} is very small at the common scale: "
-                        "consider the mixed or independent scale mode."
-                    ).format(titles.get(map_id, map_id))
+                    translate("LayoutBuilder", "{} is very small at the common scale: consider the mixed or independent scale mode.").format(titles.get(map_id, map_id))  # noqa: E501
                 )
             elif code == "main_reduced":
                 messages.append(
-                    translate(
-                        "LayoutBuilder",
-                        "The common scale had to be reduced so that the insets fit: "
-                        "the main map is smaller than its frame."
-                    )
+                    translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # noqa: E501
                 )
         return messages

@@ -208,29 +208,14 @@ class DlgMain(QDialog):
 
     def _update_basemap_info(self) -> None:
         basemap_id = self.cbb_basemap.currentData()
-        ign = translate(
-            "DlgMain",
-            "IGN Géoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the "
-            "DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, not "
-            "the COM of the Pacific. Needs a network connection.",
-        )
+        ign = translate("DlgMain", "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.")  # noqa: E501
         infos = {
-            None: translate(
-                "DlgMain", "The maps show the layers of the project only."
-            ),
-            NATURAL_EARTH: translate(
-                "DlgMain",
-                "Natural Earth countries at 1:10m, public domain. Downloaded once "
-                "(about 5 MB) and kept in the profile cache. The sea is the "
-                "background colour of the maps.",
-            ),
+            None: translate("DlgMain", "The maps show the layers of the project only."),
+            NATURAL_EARTH: translate("DlgMain", "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps."),  # noqa: E501
             PLAN_IGN_VECTOR: ign,
             PLAN_IGN_RASTER: ign
             + " "
-            + translate(
-                "DlgMain",
-                "Raster tiles can look blurry when printed: prefer the vector tiles.",
-            ),
+            + translate("DlgMain", "Raster tiles can look blurry when printed: prefer the vector tiles."),  # noqa: E501
             IGN_ORTHOPHOTOS: ign,
         }
         self.lbl_basemap_info.setText(infos.get(basemap_id, ""))
@@ -238,20 +223,9 @@ class DlgMain(QDialog):
 
     def _update_scale_help(self) -> None:
         helps = {
-            ScaleMode.COMMON.value: translate(
-                "DlgMain",
-                "Every map at the same scale, with a single scale bar: sizes can be "
-                "compared, but small islands become tiny.",
-            ),
-            ScaleMode.INDEPENDENT.value: translate(
-                "DlgMain",
-                "Every inset map framed on its own, with its own scale bar.",
-            ),
-            ScaleMode.MIXED.value: translate(
-                "DlgMain",
-                "Metropolitan France and the DROM at a common scale, the COM framed "
-                "on their own with their own scale bar.",
-            ),
+            ScaleMode.COMMON.value: translate("DlgMain", "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny."),  # noqa: E501
+            ScaleMode.INDEPENDENT.value: translate("DlgMain", "Every inset map framed on its own, with its own scale bar."),  # noqa: E501
+            ScaleMode.MIXED.value: translate("DlgMain", "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar."),  # noqa: E501
         }
         self.lbl_scale_help.setText(helps.get(self.cbb_scale_mode.currentData(), ""))
 
@@ -381,9 +355,7 @@ class DlgMain(QDialog):
                 )
             else:
                 self.log(
-                    message=translate(
-                        "DlgMain", "Could not save the template: {}"
-                    ).format(path),
+                    message=translate("DlgMain", "Could not save the template: {}").format(path),  # noqa: E501
                     log_level=Qgis.MessageLevel.Warning,
                     push=True,
                 )

@@ -202,9 +202,7 @@ def download_natural_earth(cache_dir: Path) -> Path:
     content = bytes(reply.content())
     if reply.error() != QNetworkReply.NetworkError.NoError or not content:
         raise BasemapError(
-            translate(
-                "Basemaps", "Natural Earth could not be downloaded from {}: {}"
-            ).format(NATURAL_EARTH_URL, reply.errorString())
+            translate("Basemaps", "Natural Earth could not be downloaded from {}: {}").format(NATURAL_EARTH_URL, reply.errorString())  # noqa: E501
         )
     cache_dir.mkdir(parents=True, exist_ok=True)
     target.write_bytes(content)
@@ -327,11 +325,7 @@ def load_basemap(
             )
         if not layer.isValid():
             raise BasemapError(
-                translate(
-                    "Basemaps",
-                    "The IGN service could not be reached: check the network "
-                    "connection.",
-                )
+                translate("Basemaps", "The IGN service could not be reached: check the network connection.")  # noqa: E501
             )
         _add(project, layer, basemap_id)
     result.layers.append(layer)

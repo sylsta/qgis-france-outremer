@@ -131,7 +131,7 @@
         <translation>Sombre</translation>
     </message>
     <message>
-        <source>IGN Géoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, not the COM of the Pacific. Needs a network connection.</source>
+        <source>IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.</source>
         <translation>IGN Géoplateforme, Licence Ouverte 2.0. Couvre la métropole, les DROM, Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, pas les COM du Pacifique. Nécessite une connexion réseau.</translation>
     </message>
     <message>
