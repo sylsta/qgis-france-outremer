@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>640</width>
-    <height>480</height>
+    <width>620</width>
+    <height>560</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -25,11 +25,57 @@
       </attribute>
       <layout class="QVBoxLayout" name="lyt_territories">
        <item>
-        <widget class="QLabel" name="lbl_territories_todo">
-         <property name="text">
-          <string>Coming soon.</string>
+        <widget class="QGroupBox" name="grp_metropole">
+         <property name="title">
+          <string>Metropolitan France</string>
          </property>
+         <layout class="QVBoxLayout" name="lyt_metropole">
+          <item>
+           <widget class="QCheckBox" name="chk_corsica_inset">
+            <property name="text">
+             <string>Show Corsica as an inset map</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
         </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="grp_drom">
+         <property name="title">
+          <string>Overseas departments and regions (DROM)</string>
+         </property>
+         <layout class="QGridLayout" name="lyt_drom"/>
+        </widget>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="grp_com">
+         <property name="title">
+          <string>Overseas collectivities (COM)</string>
+         </property>
+         <layout class="QGridLayout" name="lyt_com"/>
+        </widget>
+       </item>
+       <item>
+        <layout class="QFormLayout" name="lyt_views">
+         <item row="0" column="0">
+          <widget class="QLabel" name="lbl_polynesia_view">
+           <property name="text">
+            <string>French Polynesia framing</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QComboBox" name="cbb_polynesia_view"/>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="spc_territories">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </spacer>
        </item>
       </layout>
      </widget>
@@ -39,11 +85,62 @@
       </attribute>
       <layout class="QVBoxLayout" name="lyt_scale_layout">
        <item>
-        <widget class="QLabel" name="lbl_scale_layout_todo">
-         <property name="text">
-          <string>Coming soon.</string>
+        <layout class="QFormLayout" name="lyt_scale_form">
+         <item row="0" column="0">
+          <widget class="QLabel" name="lbl_scale_mode">
+           <property name="text">
+            <string>Scale</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QComboBox" name="cbb_scale_mode"/>
+         </item>
+         <item row="1" column="1">
+          <widget class="QLabel" name="lbl_scale_help">
+           <property name="wordWrap">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="lbl_arrangement">
+           <property name="text">
+            <string>Inset maps</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QComboBox" name="cbb_arrangement"/>
+         </item>
+         <item row="3" column="0">
+          <widget class="QLabel" name="lbl_page_format">
+           <property name="text">
+            <string>Page format</string>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="1">
+          <widget class="QComboBox" name="cbb_page_format"/>
+         </item>
+         <item row="4" column="0">
+          <widget class="QLabel" name="lbl_orientation">
+           <property name="text">
+            <string>Orientation</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1">
+          <widget class="QComboBox" name="cbb_orientation"/>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <spacer name="spc_scale_layout">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
          </property>
-        </widget>
+        </spacer>
        </item>
       </layout>
      </widget>
@@ -51,13 +148,69 @@
       <attribute name="title">
        <string>Decorations</string>
       </attribute>
-      <layout class="QVBoxLayout" name="lyt_decorations">
-       <item>
-        <widget class="QLabel" name="lbl_decorations_todo">
+      <layout class="QFormLayout" name="lyt_decorations">
+       <item row="0" column="0">
+        <widget class="QLabel" name="lbl_name">
          <property name="text">
-          <string>Coming soon.</string>
+          <string>Layout name</string>
          </property>
         </widget>
+       </item>
+       <item row="0" column="1">
+        <widget class="QLineEdit" name="le_name"/>
+       </item>
+       <item row="1" column="0">
+        <widget class="QLabel" name="lbl_title">
+         <property name="text">
+          <string>Title</string>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
+        <widget class="QLineEdit" name="le_title"/>
+       </item>
+       <item row="2" column="0">
+        <widget class="QLabel" name="lbl_sources">
+         <property name="text">
+          <string>Sources</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1">
+        <widget class="QLineEdit" name="le_sources"/>
+       </item>
+       <item row="3" column="0">
+        <widget class="QCheckBox" name="chk_legend">
+         <property name="text">
+          <string>Legend</string>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="1">
+        <widget class="QLineEdit" name="le_legend_title"/>
+       </item>
+       <item row="4" column="0">
+        <widget class="QLabel" name="lbl_legend_layers">
+         <property name="text">
+          <string>Layers in the legend</string>
+         </property>
+        </widget>
+       </item>
+       <item row="4" column="1">
+        <widget class="QListWidget" name="lst_legend_layers"/>
+       </item>
+       <item row="5" column="0">
+        <widget class="QLabel" name="lbl_map_theme">
+         <property name="text">
+          <string>Map theme</string>
+         </property>
+        </widget>
+       </item>
+       <item row="5" column="1">
+        <widget class="QComboBox" name="cbb_map_theme"/>
        </item>
       </layout>
      </widget>
@@ -69,12 +222,29 @@
        <item>
         <widget class="QLabel" name="lbl_basemap_todo">
          <property name="text">
-          <string>Coming soon.</string>
+          <string>Basemaps will come in a next version. For now, the maps show the layers of the project.</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
          </property>
         </widget>
        </item>
+       <item>
+        <spacer name="spc_basemap">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+        </spacer>
+       </item>
       </layout>
      </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="chk_save_template">
+     <property name="text">
+      <string>Also save as a layout template (.qpt) in my templates</string>
+     </property>
     </widget>
    </item>
    <item>

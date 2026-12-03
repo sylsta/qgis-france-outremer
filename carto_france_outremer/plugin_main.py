@@ -186,9 +186,11 @@ class CartoFranceOutremerPlugin:
 
     def open_main_dialog(self) -> None:
         """Open the main dialog of the plugin."""
-        if self.dlg_main is None:
-            self.dlg_main = DlgMain(parent=self.iface.mainWindow())
+        # a new dialog each time: the project layers and map themes may have changed
+        self.dlg_main = DlgMain(iface=self.iface, parent=self.iface.mainWindow())
         self.dlg_main.exec()
+        self.dlg_main.deleteLater()
+        self.dlg_main = None
 
     def run(self):
         """Main process.
