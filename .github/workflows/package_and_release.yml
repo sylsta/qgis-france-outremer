@@ -46,6 +46,10 @@ jobs:
             python3 scripts/generate_translation_profile.py
             pylupdate5 -noobsolete -verbose ${{ env.PROJECT_FOLDER }}/resources/i18n/plugin_translation.pro
 
+      - name: Show translation changes
+        # entries removed here ("obsolete") are translations the code no longer uses
+        run: git --no-pager diff -U0 -- ${{ env.PROJECT_FOLDER }}/resources/i18n/*_fr.ts
+
       - name: Compile translations
         run: lrelease ${{ env.PROJECT_FOLDER }}/resources/i18n/*.ts
 
