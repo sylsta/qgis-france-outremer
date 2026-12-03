@@ -1,0 +1,534 @@
+#! python3  # noqa: E265
+
+"""Build a QGIS print layout of France with its overseas territories as insets.
+
+Every map frame gets the local CRS of its territory, an extent computed by QGIS from
+the longitude/latitude bounds of ``territoires.json``, a title and, depending on the
+scale mode, its own scale bar. Maps at a common scale share the ``@layout_scale``
+layout variable through a data-defined scale.
+"""
+
+# standard
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# PyQGIS
+from qgis.core import (
+    Qgis,
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsExpressionContextUtils,
+    QgsLayoutItem,
+    QgsLayoutItemLabel,
+    QgsLayoutItemLegend,
+    QgsLayoutItemMap,
+    QgsLayoutItemScaleBar,
+    QgsLayoutMeasurement,
+    QgsLayoutObject,
+    QgsLayoutPoint,
+    QgsLayoutSize,
+    QgsLegendStyle,
+    QgsPrintLayout,
+    QgsProject,
+    QgsProperty,
+    QgsReadWriteContext,
+    QgsRectangle,
+    QgsScaleBarSettings,
+    QgsTextFormat,
+    QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtGui import QColor, QFont
+
+# project
+from carto_france_outremer.core.composition import (
+    Arrangement,
+    Composition,
+    MapRequest,
+    Orientation,
+    Rect,
+    ScaleMode,
+    compose,
+    page_size,
+)
+from carto_france_outremer.core.territories import (
+    GROUP_COM,
+    Territory,
+    TerritoryView,
+    load_territories,
+)
+
+# ############################################################################
+# ########## Globals ###############
+# ##################################
+
+MM = Qgis.LayoutUnit.Millimeters
+WGS84 = "EPSG:4326"
+LAYOUT_SCALE_VARIABLE = "layout_scale"
+DROM_IDS: tuple[str, ...] = ("guadeloupe", "martinique", "guyane", "reunion", "mayotte")
+
+
+
+def _segment_fit_width():
+    """Scale bar "fit width" mode, wherever this QGIS version defines it."""
+    for owner, enum_name in (
+        (Qgis, "ScaleBarSegmentSizeMode"),
+        (QgsScaleBarSettings, "SegmentSizeMode"),
+    ):
+        enum = getattr(owner, enum_name, None)
+        if enum is not None and hasattr(enum, "FitWidth"):
+            return enum.FitWidth
+    return None
+
+
+_SEGMENT_FIT_WIDTH = _segment_fit_width()
+
+# ############################################################################
+# ########## Classes ###############
+# ##################################
+
+
+class LayoutBuildError(Exception):
+    """Raised when the layout cannot be built."""
+
+
+@dataclass
+class LayoutOptions:
+    """Everything the user can choose for a layout."""
+
+    name: str = "France et outre-mer"
+    # inset territories, in display order (ids of territoires.json)
+    territories: list[str] = field(default_factory=lambda: list(DROM_IDS))
+    corsica_inset: bool = False
+    # alternative framings, by territory id (e.g. {"polynesie_francaise": "tahiti"})
+    views: dict[str, str] = field(default_factory=dict)
+    scale_mode: ScaleMode = ScaleMode.COMMON
+    arrangement: Arrangement = Arrangement.LEFT_COLUMN
+    page_format: str = "A4"
+    orientation: Orientation = Orientation.LANDSCAPE
+    title: str = "Titre de la carte"
+    sources: str = "Sources : "
+    show_legend: bool = True
+    legend_title: str = "Légende"
+    # layer ids to show in the legend; None: every vector layer of the project
+    legend_layers: list[str] | None = None
+    # map theme followed by every map frame; None: current layer visibility
+    map_theme: str | None = None
+    # margin around each territory, as a share of its extent
+    extent_margin: float = 0.05
+
+
+@dataclass
+class LayoutBuildResult:
+    """A built layout and what the user should know about it."""
+
+    layout: QgsPrintLayout
+    composition: Composition
+    messages: list[str] = field(default_factory=list)
+
+
+@dataclass
+class _MapSpec:
+    """A map to draw: territory framing, projected extent and scale behaviour."""
+
+    id: str
+    title: str
+    crs: QgsCoordinateReferenceSystem
+    extent: QgsRectangle
+    common_scale: bool
+
+
+# ############################################################################
+# ########## Functions #############
+# ##################################
+
+
+def tr(message: str) -> str:
+    """Translate a message with the Qt translation API."""
+    return QCoreApplication.translate("LayoutBuilder", message)
+
+
+def _text_format(size: float, bold: bool = False, color: str = "#323232"):
+    """Text format with the default font family."""
+    text_format = QgsTextFormat()
+    font = QFont()
+    font.setBold(bold)
+    text_format.setFont(font)
+    text_format.setSize(size)
+    text_format.setSizeUnit(Qgis.RenderUnit.Points)
+    text_format.setColor(QColor(color))
+    return text_format
+
+
+def _place(item: QgsLayoutItem, rect: Rect) -> None:
+    item.attemptMove(QgsLayoutPoint(rect.x, rect.y, MM))
+    item.attemptResize(QgsLayoutSize(rect.width, rect.height, MM))
+
+
+# ############################################################################
+# ########## Builder ###############
+# ##################################
+
+
+class LayoutBuilder:
+    """Build print layouts from :class:`LayoutOptions`."""
+
+    def __init__(
+        self,
+        project: QgsProject | None = None,
+        territories: dict[str, Territory] | None = None,
+    ) -> None:
+        """Constructor.
+
+        :param project: project the layouts belong to, defaults to the current one
+        :param territories: territories, defaults to the file shipped with the plugin
+        """
+        self.project = project or QgsProject.instance()
+        self.territories = territories or load_territories()
+
+    # -- Public ------------------------------------------------------------------
+
+    def build(
+        self, options: LayoutOptions, add_to_project: bool = True
+    ) -> LayoutBuildResult:
+        """Build a layout.
+
+        :param options: user choices
+        :param add_to_project: register the layout in the project layout manager
+        :raises LayoutBuildError: if an option is invalid
+        """
+        scale_mode = ScaleMode(options.scale_mode)
+        main_spec, inset_specs = self._map_specs(options, scale_mode)
+
+        width, height = page_size(options.page_format, options.orientation)
+        composition = compose(
+            width,
+            height,
+            self._request(main_spec),
+            [self._request(spec) for spec in inset_specs],
+            Arrangement(options.arrangement),
+        )
+
+        layout = QgsPrintLayout(self.project)
+        layout.initializeDefaults()
+        layout.setName(self._unique_name(options.name))
+        layout.pageCollection().page(0).setPageSize(QgsLayoutSize(width, height, MM))
+        if composition.common_scale:
+            QgsExpressionContextUtils.setLayoutVariable(
+                layout, LAYOUT_SCALE_VARIABLE, composition.common_scale
+            )
+
+        # one scale bar for the maps at a common scale, one per map otherwise
+        main_map = self._add_map(
+            layout,
+            main_spec,
+            composition.main,
+            composition.common_scale,
+            options,
+            frame=False,
+            scalebar=True,
+        )
+        for spec in inset_specs:
+            self._add_map(
+                layout,
+                spec,
+                composition.insets[spec.id],
+                composition.common_scale,
+                options,
+                frame=True,
+                scalebar=not spec.common_scale,
+            )
+
+        self._add_label(
+            layout, options.title, composition.title, _text_format(16, bold=True)
+        ).setId(tr("Title"))
+        self._add_label(
+            layout, options.sources, composition.footer, _text_format(7)
+        ).setId(tr("Sources"))
+        if options.show_legend:
+            self._add_legend(layout, main_map, composition.main, options)
+
+        if add_to_project:
+            self.project.layoutManager().addLayout(layout)
+
+        return LayoutBuildResult(
+            layout=layout,
+            composition=composition,
+            messages=self._messages(composition, main_spec, inset_specs),
+        )
+
+    @staticmethod
+    def export_template(layout: QgsPrintLayout, path: Path) -> bool:
+        """Save a layout as a .qpt template.
+
+        :return: True if the file was written
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return layout.saveAsTemplate(str(path), QgsReadWriteContext())
+
+    # -- Maps --------------------------------------------------------------------
+
+    def _territory(self, territory_id: str) -> Territory:
+        try:
+            return self.territories[territory_id]
+        except KeyError as exc:
+            raise LayoutBuildError(
+                tr("Unknown territory: {}").format(territory_id)
+            ) from exc
+
+    def _spec(
+        self,
+        territory: Territory,
+        view: TerritoryView,
+        common: bool,
+        margin: float,
+    ) -> _MapSpec:
+        """Project the framing of a territory in its local CRS."""
+        crs = QgsCoordinateReferenceSystem(territory.crs)
+        if not crs.isValid():
+            raise LayoutBuildError(
+                tr("Invalid CRS {} for {}").format(territory.crs, territory.name)
+            )
+        transform = QgsCoordinateTransform(
+            QgsCoordinateReferenceSystem(WGS84), crs, self.project.transformContext()
+        )
+        extent = transform.transformBoundingBox(QgsRectangle(*view.bbox.as_tuple()))
+        extent.scale(1 + 2 * margin)
+        return _MapSpec(
+            id=territory.id,
+            title=territory.name,
+            crs=crs,
+            extent=extent,
+            common_scale=common,
+        )
+
+    def _map_specs(
+        self, options: LayoutOptions, scale_mode: ScaleMode
+    ) -> tuple[_MapSpec, list[_MapSpec]]:
+        """Main map and inset maps, with their scale behaviour."""
+
+        def is_common(territory: Territory) -> bool:
+            if scale_mode == ScaleMode.COMMON:
+                return True
+            if scale_mode == ScaleMode.INDEPENDENT:
+                return False
+            return territory.group != GROUP_COM  # mixed
+
+        metropole = self._territory("metropole")
+        main_view = metropole.view("sans_corse" if options.corsica_inset else None)
+        main = self._spec(
+            metropole,
+            main_view,
+            scale_mode != ScaleMode.INDEPENDENT,
+            options.extent_margin,
+        )
+
+        inset_ids = list(options.territories)
+        if options.corsica_inset and "corse" not in inset_ids:
+            inset_ids.insert(0, "corse")
+        insets: list[_MapSpec] = []
+        for territory_id in inset_ids:
+            if territory_id == "metropole":
+                continue
+            territory = self._territory(territory_id)
+            try:
+                view = territory.view(options.views.get(territory_id))
+            except KeyError as exc:
+                raise LayoutBuildError(
+                    tr("Unknown view {} for {}").format(
+                        options.views.get(territory_id), territory.name
+                    )
+                ) from exc
+            spec = self._spec(
+                territory, view, is_common(territory), options.extent_margin
+            )
+            spec.title = view.name if view.id != "default" else territory.name
+            insets.append(spec)
+        return main, insets
+
+    @staticmethod
+    def _request(spec: _MapSpec) -> MapRequest:
+        return MapRequest(
+            spec.id, spec.extent.width(), spec.extent.height(), spec.common_scale
+        )
+
+    def _add_map(
+        self,
+        layout: QgsPrintLayout,
+        spec: _MapSpec,
+        rect: Rect,
+        common_scale: float | None,
+        options: LayoutOptions,
+        frame: bool,
+        scalebar: bool,
+    ) -> QgsLayoutItemMap:
+        """Add a map frame with its title and, if asked, its scale bar, grouped."""
+        layout_map = QgsLayoutItemMap(layout)
+        layout_map.setId(spec.title)
+        layout.addLayoutItem(layout_map)
+        _place(layout_map, rect)
+        layout_map.setCrs(spec.crs)
+        layout_map.zoomToExtent(spec.extent)
+        if spec.common_scale and common_scale:
+            layout_map.setScale(common_scale)
+            layout_map.dataDefinedProperties().setProperty(
+                QgsLayoutObject.DataDefinedProperty.MapScale,
+                QgsProperty.fromExpression(f"@{LAYOUT_SCALE_VARIABLE}"),
+            )
+        if options.map_theme:
+            layout_map.setFollowVisibilityPreset(True)
+            layout_map.setFollowVisibilityPresetName(options.map_theme)
+        layout_map.setFrameEnabled(frame)
+        layout_map.setFrameStrokeColor(QColor("#787878"))
+        layout_map.setFrameStrokeWidth(QgsLayoutMeasurement(0.2, MM))
+
+        members: list[QgsLayoutItem] = [layout_map]
+        title = self._add_label(
+            layout,
+            spec.title,
+            Rect(rect.x + 0.5, rect.y + 0.5, min(rect.width - 1, 60), 4.5),
+            _text_format(7),
+            background=True,
+        )
+        title.setId(tr("Title {}").format(spec.title))
+        title.adjustSizeToText()
+        members.append(title)
+
+        if scalebar:
+            members.append(self._add_scalebar(layout, layout_map, spec.title, rect))
+
+        group = layout.groupItems(members)
+        group.setId(tr("Group {}").format(spec.title))
+        return layout_map
+
+    @staticmethod
+    def _add_scalebar(
+        layout: QgsPrintLayout, layout_map: QgsLayoutItemMap, name: str, rect: Rect
+    ) -> QgsLayoutItemScaleBar:
+        """Scale bar in kilometres, in the bottom-right corner of a map."""
+        scalebar = QgsLayoutItemScaleBar(layout)
+        scalebar.setId(tr("Scale bar {}").format(name))
+        scalebar.setStyle("Line Ticks Up")
+        scalebar.setUnits(Qgis.DistanceUnit.Kilometers)
+        scalebar.setUnitLabel("km")
+        # QGIS already converts metres to kilometres: keep the label multiplier at 1
+        scalebar.setMapUnitsPerScaleBarUnit(1)
+        scalebar.setNumberOfSegments(1)
+        scalebar.setNumberOfSegmentsLeft(0)
+        if _SEGMENT_FIT_WIDTH is not None:
+            scalebar.setSegmentSizeMode(_SEGMENT_FIT_WIDTH)
+        max_width = max(6.0, min(35.0, rect.width * 0.4))
+        scalebar.setMinimumBarWidth(min(6.0, max_width))
+        scalebar.setMaximumBarWidth(max_width)
+        scalebar.setHeight(1.2)
+        scalebar.setTextFormat(_text_format(6))
+        scalebar.setBackgroundEnabled(True)
+        scalebar.setBackgroundColor(QColor(255, 255, 255, 200))
+        layout.addLayoutItem(scalebar)
+        scalebar.setLinkedMap(layout_map)  # last: computes the bar length
+        scalebar.update()
+        bar_width = max_width + 8
+        scalebar.attemptMove(
+            QgsLayoutPoint(rect.right - bar_width - 0.5, rect.bottom - 7.5, MM)
+        )
+        return scalebar
+
+    # -- Texts and legend --------------------------------------------------------
+
+    @staticmethod
+    def _add_label(
+        layout: QgsPrintLayout,
+        text: str,
+        rect: Rect,
+        text_format: QgsTextFormat,
+        background: bool = False,
+    ) -> QgsLayoutItemLabel:
+        label = QgsLayoutItemLabel(layout)
+        label.setText(text)
+        label.setTextFormat(text_format)
+        label.setBackgroundEnabled(background)
+        if background:
+            label.setBackgroundColor(QColor(255, 255, 255, 220))
+            label.setMarginX(1)
+            label.setMarginY(0.5)
+        layout.addLayoutItem(label)
+        _place(label, rect)
+        return label
+
+    def _add_legend(
+        self,
+        layout: QgsPrintLayout,
+        main_map: QgsLayoutItemMap,
+        main_rect: Rect,
+        options: LayoutOptions,
+    ) -> QgsLayoutItemLegend:
+        """Legend linked to the main map, without basemaps, bottom-left corner."""
+        legend = QgsLayoutItemLegend(layout)
+        legend.setId(tr("Legend"))
+        legend.setTitle(options.legend_title)
+        legend.setLinkedMap(main_map)
+        layout.addLayoutItem(legend)
+
+        legend.setAutoUpdateModel(False)
+        root = legend.model().rootGroup()
+        for node in list(root.findLayers()):
+            layer = node.layer()
+            keep = isinstance(layer, QgsVectorLayer)
+            if options.legend_layers is not None:
+                keep = layer is not None and layer.id() in options.legend_layers
+            if not keep:
+                node.parent().removeChildNode(node)
+
+        for style, size, bold in (
+            (QgsLegendStyle.Style.Title, 9, True),
+            (QgsLegendStyle.Style.Group, 8, True),
+            (QgsLegendStyle.Style.Subgroup, 8, False),
+            (QgsLegendStyle.Style.SymbolLabel, 7, False),
+        ):
+            legend.rstyle(style).setTextFormat(_text_format(size, bold))
+        legend.setBackgroundEnabled(True)
+        legend.setBackgroundColor(QColor(255, 255, 255, 220))
+        legend.adjustBoxSize()
+        legend.attemptMove(QgsLayoutPoint(main_rect.x + 2, main_rect.y + 2, MM))
+        size = legend.sizeWithUnits()
+        legend.attemptMove(
+            QgsLayoutPoint(
+                main_rect.x + 2, main_rect.bottom - size.height() - 2, MM
+            )
+        )
+        return legend
+
+    # -- Helpers -------------------------------------------------------------------
+
+    def _unique_name(self, name: str) -> str:
+        """Avoid a name already used by a layout of the project."""
+        manager = self.project.layoutManager()
+        candidate, index = name, 2
+        while manager.layoutByName(candidate) is not None:
+            candidate = f"{name} ({index})"
+            index += 1
+        return candidate
+
+    @staticmethod
+    def _messages(
+        composition: Composition, main: _MapSpec, insets: list[_MapSpec]
+    ) -> list[str]:
+        """User-facing messages for the composition warnings."""
+        titles = {spec.id: spec.title for spec in [main, *insets]}
+        messages = []
+        for code, map_id in composition.warnings:
+            if code == "too_small":
+                messages.append(
+                    tr(
+                        "{} is very small at the common scale: "
+                        "consider the mixed or independent scale mode."
+                    ).format(titles.get(map_id, map_id))
+                )
+            elif code == "main_reduced":
+                messages.append(
+                    tr(
+                        "The common scale had to be reduced so that the insets fit: "
+                        "the main map is smaller than its frame."
+                    )
+                )
+        return messages

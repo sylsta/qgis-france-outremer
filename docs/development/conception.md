@@ -113,16 +113,15 @@ Le dépôt suit la structure du modèle Oslandia. Le seul ajout prévu est le so
 ```text
 carto_france_outremer/
 ├── __about__.py, __init__.py, metadata.txt, plugin_main.py   # modèle Oslandia
-├── core/                 # à créer : logique métier, sans interface
-│   ├── territories.py    # lecture et validation de territoires.json
-│   ├── sizing.py         # taille de chaque cadre selon l'emprise et le mode d'échelle
-│   ├── placement.py      # disposition des cadres sur la page
+├── core/                 # logique métier
+│   ├── territories.py    # lecture et validation de territoires.json (sans QGIS)
+│   ├── composition.py    # taille et position des cadres, échelle commune (sans QGIS)
 │   ├── layout_builder.py # création des objets QGIS (cartes, titres, échelles, groupes)
-│   └── basemaps.py       # gestionnaire de fonds de carte et attributions
+│   └── basemaps.py       # à créer : fonds de carte et attributions
 ├── gui/                  # interface : dlg_main (fenêtre principale), dlg_settings (modèle)
 ├── processing/           # fournisseur Processing (modèle) et algorithme (version 2)
 ├── resources/
-│   ├── data/             # à créer : territoires.json, préréglages, contours simplifiés
+│   ├── data/             # territoires.json ; plus tard préréglages, contours simplifiés
 │   ├── styles/           # à créer : styles .qml des fonds
 │   ├── help/, i18n/      # modèle Oslandia
 │   └── images/           # icône du plugin (icon.svg, icon.png)
@@ -133,6 +132,17 @@ tests/
 ```
 
 `core/` est séparé de `gui/` pour que la fenêtre et l'algorithme Processing appellent le même moteur, et pour que les calculs puissent être testés sans QGIS.
+
+### 3.1 bis Calcul de la composition
+
+`composition.py` reçoit la taille de chaque emprise en mètres, dans son SCR local, et rend des rectangles en millimètres :
+
+- **Zones de la page :** une marge, un bandeau de titre en haut, une ligne de sources en bas, et le reste pour les cartes.
+- **Encarts :** ils vont dans une colonne à gauche ou dans un bandeau en bas. La carte principale prend tout l'espace restant.
+- **Échelle commune :** c'est celle qui fait tenir la métropole dans son cadre. Si les encarts à l'échelle commune ne tiennent pas dans la colonne, elle est réduite pour tout le monde, et un avertissement le signale. Elle est arrondie vers le haut à deux chiffres significatifs (1:7 200 000).
+- **Encarts cadrés indépendamment :** ils prennent l'épaisseur de la colonne et gardent leurs proportions. Ils sont réduits d'abord, jusqu'à 30 %, avant de toucher à l'échelle commune.
+- **Épaisseur de la colonne :** elle s'ajuste à l'encart le plus large, et la place libérée revient à la carte principale.
+- **Avertissements :** un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
 
 ### 3.2 `territoires.json`
 

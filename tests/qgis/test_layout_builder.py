@@ -1,0 +1,177 @@
+#! python3  # noqa E265
+
+"""Tests of the layout builder, inside QGIS.
+
+.. code-block:: bash
+
+    python -m pytest tests/qgis/test_layout_builder.py
+"""
+
+# standard
+import tempfile
+from pathlib import Path
+
+# PyQGIS
+from qgis.core import (
+    QgsLayoutItemLegend,
+    QgsLayoutItemMap,
+    QgsLayoutItemScaleBar,
+    QgsPointXY,
+    QgsPrintLayout,
+    QgsProject,
+    QgsReadWriteContext,
+    QgsVectorLayer,
+)
+from qgis.PyQt.QtXml import QDomDocument
+from qgis.testing import start_app, unittest
+
+# project
+from carto_france_outremer.core.composition import Arrangement, ScaleMode
+from carto_france_outremer.core.layout_builder import (
+    LayoutBuildError,
+    LayoutBuilder,
+    LayoutOptions,
+)
+
+start_app()
+
+EXPECTED_CRS = {
+    "France métropolitaine": "EPSG:2154",
+    "Guadeloupe": "EPSG:5490",
+    "Martinique": "EPSG:5490",
+    "Guyane": "EPSG:2972",
+    "La Réunion": "EPSG:2975",
+    "Mayotte": "EPSG:4471",
+}
+
+
+def items_of(layout: QgsPrintLayout, item_class) -> list:
+    return [item for item in layout.items() if isinstance(item, item_class)]
+
+
+class TestLayoutBuilder(unittest.TestCase):
+    """Build layouts in a fresh project."""
+
+    def setUp(self) -> None:
+        self.project = QgsProject()
+        self.points = QgsVectorLayer("Point?crs=EPSG:4326", "points", "memory")
+        self.lines = QgsVectorLayer("LineString?crs=EPSG:4326", "lines", "memory")
+        self.project.addMapLayers([self.points, self.lines])
+        self.builder = LayoutBuilder(self.project)
+
+    def maps(self, layout) -> dict[str, QgsLayoutItemMap]:
+        return {m.id(): m for m in items_of(layout, QgsLayoutItemMap)}
+
+    def test_default_layout(self):
+        """Metropole + 5 DROM, each in its local CRS, at a common scale."""
+        result = self.builder.build(LayoutOptions())
+        layout = result.layout
+        maps = self.maps(layout)
+        self.assertEqual(
+            {name: m.crs().authid() for name, m in maps.items()}, EXPECTED_CRS
+        )
+        # common scale shared by every map, as a layout variable
+        scale = result.composition.common_scale
+        self.assertIsNotNone(scale)
+        for layout_map in maps.values():
+            self.assertAlmostEqual(layout_map.scale(), scale, delta=scale * 1e-6)
+        # a single scale bar, in km, without the x1000 label multiplier
+        scalebars = items_of(layout, QgsLayoutItemScaleBar)
+        self.assertEqual(len(scalebars), 1)
+        self.assertEqual(scalebars[0].linkedMap().id(), "France métropolitaine")
+        self.assertEqual(scalebars[0].mapUnitsPerScaleBarUnit(), 1)
+        # registered in the project
+        self.assertIs(self.project.layoutManager().layoutByName(layout.name()), layout)
+        # tiny islands are reported to the user
+        self.assertTrue(any("Mayotte" in message for message in result.messages))
+
+    def test_extents_contain_territories(self):
+        """Each map shows its territory: the frame extent contains its centre."""
+        result = self.builder.build(
+            LayoutOptions(scale_mode=ScaleMode.INDEPENDENT), add_to_project=False
+        )
+        maps = self.maps(result.layout)
+        # Pointe-à-Pitre (Guadeloupe) in EPSG:5490 is about (657 000, 1 796 000)
+        guadeloupe = maps["Guadeloupe"].extent()
+        self.assertTrue(guadeloupe.contains(QgsPointXY(657000, 1796000)))
+        # Paris in Lambert-93
+        metropole = maps["France métropolitaine"].extent()
+        self.assertTrue(metropole.contains(QgsPointXY(652469, 6862035)))
+
+    def test_independent_mode(self):
+        """One scale bar per map, no common scale."""
+        result = self.builder.build(
+            LayoutOptions(scale_mode=ScaleMode.INDEPENDENT), add_to_project=False
+        )
+        self.assertIsNone(result.composition.common_scale)
+        self.assertEqual(len(items_of(result.layout, QgsLayoutItemScaleBar)), 6)
+
+    def test_mixed_mode_with_com_and_views(self):
+        """Mixed mode: COM framed on their own, Polynesia framed on Tahiti."""
+        options = LayoutOptions(
+            territories=[
+                "guadeloupe",
+                "martinique",
+                "guyane",
+                "reunion",
+                "mayotte",
+                "nouvelle_caledonie",
+                "polynesie_francaise",
+            ],
+            views={"polynesie_francaise": "tahiti"},
+            scale_mode=ScaleMode.MIXED,
+            arrangement=Arrangement.BOTTOM_BAND,
+            corsica_inset=True,
+        )
+        result = self.builder.build(options, add_to_project=False)
+        maps = self.maps(result.layout)
+        self.assertEqual(maps["Nouvelle-Calédonie"].crs().authid(), "EPSG:3163")
+        self.assertIn("Polynésie française (Tahiti, Moorea)", maps)
+        self.assertIn("Corse", maps)
+        # main map + 2 COM have their own scale bar
+        self.assertEqual(len(items_of(result.layout, QgsLayoutItemScaleBar)), 3)
+
+    def test_legend_without_basemaps(self):
+        """The legend lists the chosen vector layers only."""
+        result = self.builder.build(
+            LayoutOptions(legend_layers=[self.points.id()]), add_to_project=False
+        )
+        legend = items_of(result.layout, QgsLayoutItemLegend)[0]
+        layers = [n.layer() for n in legend.model().rootGroup().findLayers()]
+        self.assertEqual(layers, [self.points])
+
+    def test_unique_names(self):
+        first = self.builder.build(LayoutOptions(name="Carte")).layout
+        second = self.builder.build(LayoutOptions(name="Carte")).layout
+        self.assertEqual(first.name(), "Carte")
+        self.assertEqual(second.name(), "Carte (2)")
+
+    def test_errors(self):
+        with self.assertRaises(LayoutBuildError):
+            self.builder.build(LayoutOptions(territories=["atlantide"]))
+        with self.assertRaises(LayoutBuildError):
+            self.builder.build(
+                LayoutOptions(
+                    territories=["polynesie_francaise"],
+                    views={"polynesie_francaise": "atlantide"},
+                )
+            )
+
+    def test_template_keeps_crs(self):
+        """A layout saved as .qpt and reloaded keeps the CRS of every map."""
+        result = self.builder.build(LayoutOptions(), add_to_project=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "france.qpt"
+            self.assertTrue(LayoutBuilder.export_template(result.layout, path))
+            document = QDomDocument()
+            document.setContent(path.read_text(encoding="utf-8"))
+        reloaded = QgsPrintLayout(self.project)
+        reloaded.loadFromTemplate(document, QgsReadWriteContext())
+        self.assertEqual(
+            {name: m.crs().authid() for name, m in self.maps(reloaded).items()},
+            EXPECTED_CRS,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
