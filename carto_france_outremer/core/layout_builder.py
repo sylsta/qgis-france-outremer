@@ -41,6 +41,12 @@ from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtGui import QColor, QFont
 
 # project
+from carto_france_outremer.core.basemaps import (
+    BasemapError,
+    BasemapResult,
+    is_basemap_layer,
+    load_basemap,
+)
 from carto_france_outremer.core.composition import (
     Arrangement,
     Composition,
@@ -117,6 +123,10 @@ class LayoutOptions:
     legend_layers: list[str] | None = None
     # map theme followed by every map frame; None: current layer visibility
     map_theme: str | None = None
+    # basemap id of core.basemaps.CATALOGUE; None: project layers only
+    basemap: str | None = None
+    # Natural Earth style: grey, blue or dark
+    basemap_style: str = "grey"
     # margin around each territory, as a share of its extent
     extent_margin: float = 0.05
 
@@ -188,14 +198,18 @@ class LayoutBuilder:
         self,
         project: QgsProject | None = None,
         territories: dict[str, Territory] | None = None,
+        basemap_cache_dir: Path | None = None,
     ) -> None:
         """Constructor.
 
         :param project: project the layouts belong to, defaults to the current one
         :param territories: territories, defaults to the file shipped with the plugin
+        :param basemap_cache_dir: where downloaded basemaps are kept, defaults to
+            the profile cache
         """
         self.project = project or QgsProject.instance()
         self.territories = territories or load_territories()
+        self.basemap_cache_dir = basemap_cache_dir
 
     # -- Public ------------------------------------------------------------------
 
@@ -210,6 +224,19 @@ class LayoutBuilder:
         """
         scale_mode = ScaleMode(options.scale_mode)
         main_spec, inset_specs = self._map_specs(options, scale_mode)
+
+        basemap: BasemapResult | None = None
+        if options.basemap:
+            try:
+                basemap = load_basemap(
+                    self.project,
+                    options.basemap,
+                    options.basemap_style,
+                    self.basemap_cache_dir,
+                )
+            except BasemapError as err:
+                raise LayoutBuildError(str(err)) from err
+        background = basemap.background_color if basemap else None
 
         width, height = page_size(options.page_format, options.orientation)
         composition = compose(
@@ -238,6 +265,7 @@ class LayoutBuilder:
             options,
             frame=False,
             scalebar=True,
+            background=background,
         )
         for spec in inset_specs:
             self._add_map(
@@ -248,13 +276,18 @@ class LayoutBuilder:
                 options,
                 frame=True,
                 scalebar=not spec.common_scale,
+                background=background,
             )
 
         self._add_label(
             layout, options.title, composition.title, _text_format(16, bold=True)
         ).setId(translate("LayoutBuilder", "Title"))
+        sources = options.sources
+        if basemap:
+            attribution = basemap.basemap.attribution
+            sources = f"{sources}\n{attribution}" if sources.strip() else attribution
         self._add_label(
-            layout, options.sources, composition.footer, _text_format(7)
+            layout, sources, composition.footer, _text_format(7)
         ).setId(translate("LayoutBuilder", "Sources"))
         if options.show_legend:
             self._add_legend(layout, main_map, composition.main, options)
@@ -265,7 +298,7 @@ class LayoutBuilder:
         return LayoutBuildResult(
             layout=layout,
             composition=composition,
-            messages=self._messages(composition, main_spec, inset_specs),
+            messages=self._messages(composition, main_spec, inset_specs, basemap),
         )
 
     @staticmethod
@@ -374,6 +407,7 @@ class LayoutBuilder:
         options: LayoutOptions,
         frame: bool,
         scalebar: bool,
+        background: str | None = None,
     ) -> QgsLayoutItemMap:
         """Add a map frame with its title and, if asked, its scale bar, grouped."""
         layout_map = QgsLayoutItemMap(layout)
@@ -391,6 +425,9 @@ class LayoutBuilder:
         if options.map_theme:
             layout_map.setFollowVisibilityPreset(True)
             layout_map.setFollowVisibilityPresetName(options.map_theme)
+        if background:
+            layout_map.setBackgroundEnabled(True)
+            layout_map.setBackgroundColor(QColor(background))
         layout_map.setFrameEnabled(frame)
         layout_map.setFrameStrokeColor(QColor("#787878"))
         layout_map.setFrameStrokeWidth(QgsLayoutMeasurement(0.2, MM))
@@ -489,6 +526,8 @@ class LayoutBuilder:
             keep = isinstance(layer, QgsVectorLayer)
             if options.legend_layers is not None:
                 keep = layer is not None and layer.id() in options.legend_layers
+            if is_basemap_layer(layer):
+                keep = False
             if not keep:
                 node.parent().removeChildNode(node)
 
@@ -526,11 +565,24 @@ class LayoutBuilder:
 
     @staticmethod
     def _messages(
-        composition: Composition, main: _MapSpec, insets: list[_MapSpec]
+        composition: Composition,
+        main: _MapSpec,
+        insets: list[_MapSpec],
+        basemap: BasemapResult | None = None,
     ) -> list[str]:
-        """User-facing messages for the composition warnings."""
+        """User-facing messages for the composition and basemap warnings."""
         titles = {spec.id: spec.title for spec in [main, *insets]}
         messages = []
+        if basemap:
+            uncovered = [
+                spec.title for spec in insets if not basemap.basemap.covers(spec.id)
+            ]
+            if uncovered:
+                messages.append(
+                    translate(
+                        "LayoutBuilder", "The basemap does not cover: {}."
+                    ).format(", ".join(uncovered))
+                )
         for code, map_id in composition.warnings:
             if code == "too_small":
                 messages.append(
