@@ -63,6 +63,8 @@ pre-commit run -a
 - **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org.
 - **Documentation :** construite et publiée sur GitHub Pages.
 
+Pendant le développement, le dépôt est privé. Le déploiement de la documentation et le paquet de développement ne tournent que lorsque le dépôt est public, ou si la variable de dépôt `PAGES_ENABLED` vaut `true`.
+
 La publication sur plugins.qgis.org demande d'enregistrer les identifiants OSGeo comme secrets du dépôt, sous les noms `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`. Pour la documentation, la source de GitHub Pages doit être réglée sur « GitHub Actions ».
 
 ## Auteur

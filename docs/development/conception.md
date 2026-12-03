@@ -15,6 +15,7 @@
 | Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
 | IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
 | Publication | plugins.qgis.org à chaque tag, documentation sur GitHub Pages |
+| Visibilité du dépôt | Privé pendant le développement, rendu public juste avant la première publication |
 | SCR des Antilles | EPSG:5490 (RGAF09 / UTM 20N) |
 | Intégration QGIS | Sous-menu dans le menu Extensions, barre d'outils propre, icône propre |
 
@@ -27,6 +28,13 @@
 - **Méthodes dépréciées :** n'utiliser aucune méthode dépréciée en 3.40. Par exemple, `setTextFormat` remplace `setFont` sur les étiquettes et la légende.
 - **`metadata.txt` :** l'ancienne clé `supportsQt6` n'est plus reconnue. Seul `qgisMaximumVersion=4.99` déclare la compatibilité QGIS 4.
 - **Intégration continue :** le workflow `linter.yml` lance le vérificateur PyQGIS 4 (`pyqt5_to_pyqt6.py`), et `tester.yml` exécute les tests QGIS sous 3.40 et sous la dernière version.
+
+### Conséquences du dépôt privé pendant le développement
+
+- **GitHub Pages** n'est pas disponible pour un dépôt privé sur un compte gratuit. Le déploiement de la documentation (`documentation.yml`) et le job de paquet de `package_and_release.yml`, qui construit l'adresse `plugins.xml` à partir de Pages, ne s'exécutent donc que si le dépôt est public. La documentation est quand même construite à chaque commit, ce qui vérifie qu'elle compile.
+- **Si le compte permet Pages sur un dépôt privé**, il suffit de créer la variable de dépôt `PAGES_ENABLED` avec la valeur `true` (*Settings > Secrets and variables > Actions*, onglet *Variables*) pour réactiver ces étapes.
+- **Avant la première publication :** rendre le dépôt public, choisir « GitHub Actions » comme source de Pages et ajouter les secrets `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`. plugins.qgis.org demande un code source accessible publiquement.
+- **Les GitHub Actions** consomment un quota de minutes sur un dépôt privé. Les tests dans les images Docker de QGIS sont les plus coûteux.
 
 ## 1. Objectif
 
