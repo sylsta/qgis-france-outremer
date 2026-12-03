@@ -232,11 +232,35 @@
       </attribute>
       <layout class="QVBoxLayout" name="lyt_basemap">
        <item>
-        <widget class="QLabel" name="lbl_basemap_todo">
-         <property name="text">
-          <string>Basemaps will come in a next version. For now, the maps show the layers of the project.</string>
-         </property>
+        <layout class="QFormLayout" name="lyt_basemap_form">
+         <item row="0" column="0">
+          <widget class="QLabel" name="lbl_basemap">
+           <property name="text">
+            <string>Basemap</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QComboBox" name="cbb_basemap"/>
+         </item>
+         <item row="1" column="0">
+          <widget class="QLabel" name="lbl_basemap_style">
+           <property name="text">
+            <string>Style</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="1">
+          <widget class="QComboBox" name="cbb_basemap_style"/>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="lbl_basemap_info">
          <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="openExternalLinks">
           <bool>true</bool>
          </property>
         </widget>

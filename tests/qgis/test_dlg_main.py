@@ -45,6 +45,8 @@ class TestDlgMain(unittest.TestCase):
         self.assertEqual(options.page_format, "A4")
         self.assertEqual(options.legend_layers, [self.layer.id()])
         self.assertIsNone(options.map_theme)
+        self.assertIsNone(options.basemap)
+        self.assertFalse(dialog.cbb_basemap_style.isEnabled())
         # Polynesia framing is only available when Polynesia is ticked
         self.assertFalse(dialog.cbb_polynesia_view.isEnabled())
         dialog.territory_checkboxes["polynesie_francaise"].setChecked(True)
@@ -62,7 +64,10 @@ class TestDlgMain(unittest.TestCase):
         options.arrangement = Arrangement.BOTTOM_BAND
         options.page_format = "16:9"
         options.title = "Ma carte"
+        options.basemap = "natural_earth"
+        options.basemap_style = "blue"
         dialog.apply_options(options)
+        self.assertTrue(dialog.cbb_basemap_style.isEnabled())
         self.assertEqual(dialog.options(), options)
 
     def test_create_layout_and_remember_choices(self):

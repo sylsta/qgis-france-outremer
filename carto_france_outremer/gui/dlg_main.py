@@ -21,8 +21,9 @@ from qgis.core import (
 )
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import QCoreApplication, Qt
-from qgis.PyQt.QtGui import QIcon
+from qgis.PyQt.QtGui import QCursor, QIcon
 from qgis.PyQt.QtWidgets import (
+    QApplication,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
@@ -33,6 +34,13 @@ from qgis.PyQt.QtWidgets import (
 
 # project
 from carto_france_outremer.__about__ import __icon_path__, __title__
+from carto_france_outremer.core.basemaps import (
+    IGN_ORTHOPHOTOS,
+    NATURAL_EARTH,
+    PLAN_IGN_RASTER,
+    PLAN_IGN_VECTOR,
+    is_basemap_layer,
+)
 from carto_france_outremer.core.composition import (
     PAGE_FORMATS,
     Arrangement,
@@ -93,6 +101,7 @@ class DlgMain(QDialog):
         self._fill_territories()
         self._fill_scale_and_layout()
         self._fill_decorations()
+        self._fill_basemaps()
 
         self.btn_create = self.btn_box.addButton(
             translate("DlgMain", "Create layout"),
@@ -165,7 +174,7 @@ class DlgMain(QDialog):
         """Vector layers for the legend and map themes of the project."""
         self.lst_legend_layers.clear()
         for layer in self.project.mapLayers().values():
-            if not isinstance(layer, QgsVectorLayer):
+            if not isinstance(layer, QgsVectorLayer) or is_basemap_layer(layer):
                 continue
             item = QListWidgetItem(layer.name())
             item.setData(Qt.ItemDataRole.UserRole, layer.id())
@@ -177,7 +186,55 @@ class DlgMain(QDialog):
         for theme in self.project.mapThemeCollection().mapThemes():
             self.cbb_map_theme.addItem(theme, theme)
 
+    def _fill_basemaps(self) -> None:
+        """Basemaps of the catalogue and Natural Earth styles."""
+        for label, basemap_id in (
+            (translate("DlgMain", "None (project layers only)"), None),
+            (translate("DlgMain", "Natural Earth - countries"), NATURAL_EARTH),
+            (translate("DlgMain", "IGN - Plan IGN (vector tiles)"), PLAN_IGN_VECTOR),
+            (translate("DlgMain", "IGN - Plan IGN v2 (raster tiles)"), PLAN_IGN_RASTER),
+            (translate("DlgMain", "IGN - orthophotos"), IGN_ORTHOPHOTOS),
+        ):
+            self.cbb_basemap.addItem(label, basemap_id)
+        for label, style_id in (
+            (translate("DlgMain", "Neutral grey"), "grey"),
+            (translate("DlgMain", "Blue sea"), "blue"),
+            (translate("DlgMain", "Dark"), "dark"),
+        ):
+            self.cbb_basemap_style.addItem(label, style_id)
+        self.cbb_basemap.currentIndexChanged.connect(self._update_basemap_info)
+
     # -- Widgets state -------------------------------------------------------------
+
+    def _update_basemap_info(self) -> None:
+        basemap_id = self.cbb_basemap.currentData()
+        ign = translate(
+            "DlgMain",
+            "IGN Géoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the "
+            "DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, not "
+            "the COM of the Pacific. Needs a network connection.",
+        )
+        infos = {
+            None: translate(
+                "DlgMain", "The maps show the layers of the project only."
+            ),
+            NATURAL_EARTH: translate(
+                "DlgMain",
+                "Natural Earth countries at 1:10m, public domain. Downloaded once "
+                "(about 5 MB) and kept in the profile cache. The sea is the "
+                "background colour of the maps.",
+            ),
+            PLAN_IGN_VECTOR: ign,
+            PLAN_IGN_RASTER: ign
+            + " "
+            + translate(
+                "DlgMain",
+                "Raster tiles can look blurry when printed: prefer the vector tiles.",
+            ),
+            IGN_ORTHOPHOTOS: ign,
+        }
+        self.lbl_basemap_info.setText(infos.get(basemap_id, ""))
+        self.cbb_basemap_style.setEnabled(basemap_id == NATURAL_EARTH)
 
     def _update_scale_help(self) -> None:
         helps = {
@@ -209,9 +266,11 @@ class DlgMain(QDialog):
 
     @staticmethod
     def _select_data(combo, value) -> None:
-        index = combo.findData(value)
-        if index >= 0:
-            combo.setCurrentIndex(index)
+        """Select the item holding a value (None included)."""
+        for index in range(combo.count()):
+            if combo.itemData(index) == value:
+                combo.setCurrentIndex(index)
+                return
 
     def options(self) -> LayoutOptions:
         """Read the user choices from the widgets."""
@@ -245,6 +304,8 @@ class DlgMain(QDialog):
             legend_title=self.le_legend_title.text(),
             legend_layers=legend_layers,
             map_theme=self.cbb_map_theme.currentData(),
+            basemap=self.cbb_basemap.currentData(),
+            basemap_style=self.cbb_basemap_style.currentData(),
         )
 
     def apply_options(self, options: LayoutOptions) -> None:
@@ -266,6 +327,9 @@ class DlgMain(QDialog):
         self.le_sources.setText(options.sources)
         self.chk_legend.setChecked(options.show_legend)
         self.le_legend_title.setText(options.legend_title)
+        self._select_data(self.cbb_basemap, options.basemap)
+        self._select_data(self.cbb_basemap_style, options.basemap_style)
+        self._update_basemap_info()
         self._update_scale_help()
         self._update_enabled_widgets()
 
@@ -328,13 +392,17 @@ class DlgMain(QDialog):
     def create_layout(self) -> None:
         """Build the layout from the widgets and open it in the layout designer."""
         options = self.options()
+        # the first use of Natural Earth downloads it: show that QGIS is busy
+        QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
         try:
             result = self.build_layout(options)
         except (LayoutBuildError, ValueError) as err:
+            QApplication.restoreOverrideCursor()
             QMessageBox.warning(
                 self, translate("DlgMain", "Layout not created"), str(err)
             )
             return
+        QApplication.restoreOverrideCursor()
 
         self.last_result = result
         self._save_last_options(options)

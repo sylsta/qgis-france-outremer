@@ -4,6 +4,10 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Style</source>
+        <translation>Style</translation>
+    </message>
+    <message>
         <source>Create a layout</source>
         <translation>Créer une mise en page</translation>
     </message>
@@ -95,6 +99,54 @@
 <context>
     <name>DlgMain</name>
     <message>
+        <source>None (project layers only)</source>
+        <translation>Aucun (couches du projet seulement)</translation>
+    </message>
+    <message>
+        <source>Natural Earth - countries</source>
+        <translation>Natural Earth - pays</translation>
+    </message>
+    <message>
+        <source>IGN - Plan IGN (vector tiles)</source>
+        <translation>IGN - Plan IGN (tuiles vectorielles)</translation>
+    </message>
+    <message>
+        <source>IGN - Plan IGN v2 (raster tiles)</source>
+        <translation>IGN - Plan IGN v2 (tuiles raster)</translation>
+    </message>
+    <message>
+        <source>IGN - orthophotos</source>
+        <translation>IGN - orthophotographies</translation>
+    </message>
+    <message>
+        <source>Neutral grey</source>
+        <translation>Gris neutre</translation>
+    </message>
+    <message>
+        <source>Blue sea</source>
+        <translation>Mer bleutée</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>IGN Géoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, not the COM of the Pacific. Needs a network connection.</source>
+        <translation>IGN Géoplateforme, Licence Ouverte 2.0. Couvre la métropole, les DROM, Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, pas les COM du Pacifique. Nécessite une connexion réseau.</translation>
+    </message>
+    <message>
+        <source>The maps show the layers of the project only.</source>
+        <translation>Les cartes n'affichent que les couches du projet.</translation>
+    </message>
+    <message>
+        <source>Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps.</source>
+        <translation>Pays Natural Earth au 1:10 000 000, domaine public. Téléchargés une seule fois (environ 5 Mo) et conservés dans le cache du profil. La mer est la couleur de fond des cartes.</translation>
+    </message>
+    <message>
+        <source>Raster tiles can look blurry when printed: prefer the vector tiles.</source>
+        <translation>Les tuiles raster peuvent paraître floues à l'impression : préférez les tuiles vectorielles.</translation>
+    </message>
+    <message>
         <source>Create layout</source>
         <translation>Créer la mise en page</translation>
     </message>
@@ -170,6 +222,10 @@
 <context>
     <name>LayoutBuilder</name>
     <message>
+        <source>The basemap does not cover: {}.</source>
+        <translation>Le fond de carte ne couvre pas : {}.</translation>
+    </message>
+    <message>
         <source>Title</source>
         <translation>Titre</translation>
     </message>
@@ -217,6 +273,10 @@
 <context>
     <name>CartoFranceOutremerPlugin</name>
     <message>
+        <source>Everything ran OK.</source>
+        <translation>Tout s'est bien passé.</translation>
+    </message>
+    <message>
         <source>Create a layout...</source>
         <translation>Créer une mise en page…</translation>
     </message>
@@ -231,6 +291,41 @@
     <message>
         <source>Settings</source>
         <translation>Paramètres</translation>
+    </message>
+</context>
+<context>
+    <name>Basemaps</name>
+    <message>
+        <source>Natural Earth could not be downloaded from {}: {}</source>
+        <translation>Impossible de télécharger Natural Earth depuis {} : {}</translation>
+    </message>
+    <message>
+        <source>Other countries</source>
+        <translation>Autres pays</translation>
+    </message>
+    <message>
+        <source>Unknown basemap: {}</source>
+        <translation>Fond de carte inconnu : {}</translation>
+    </message>
+    <message>
+        <source>Unknown style: {}</source>
+        <translation>Style inconnu : {}</translation>
+    </message>
+    <message>
+        <source>Natural Earth - countries</source>
+        <translation>Natural Earth - pays</translation>
+    </message>
+    <message>
+        <source>Invalid Natural Earth file: {}</source>
+        <translation>Fichier Natural Earth invalide : {}</translation>
+    </message>
+    <message>
+        <source>IGN orthophotos</source>
+        <translation>Orthophotographies IGN</translation>
+    </message>
+    <message>
+        <source>The IGN service could not be reached: check the network connection.</source>
+        <translation>Le service de l'IGN est injoignable : vérifiez la connexion réseau.</translation>
     </message>
 </context>
 </TS>

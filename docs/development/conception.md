@@ -117,7 +117,7 @@ carto_france_outremer/
 │   ├── territories.py    # lecture et validation de territoires.json (sans QGIS)
 │   ├── composition.py    # taille et position des cadres, échelle commune (sans QGIS)
 │   ├── layout_builder.py # création des objets QGIS (cartes, titres, échelles, groupes)
-│   └── basemaps.py       # à créer : fonds de carte et attributions
+│   └── basemaps.py       # fonds de carte : catalogue, couverture, couches, attributions
 ├── gui/                  # interface : dlg_main (fenêtre principale), dlg_settings (modèle)
 ├── processing/           # fournisseur Processing (modèle) et algorithme (version 2)
 ├── resources/
@@ -204,6 +204,22 @@ Des fichiers JSON enregistrent une combinaison d'options (« Rapport A4 », « D
 ### C. Relief
 
 Un estompage IGN ou Esri, en surimpression transparente.
+
+### Ce qui est en place (version 1)
+
+| Fond | Source | Couverture | Remarques |
+|---|---|---|---|
+| Natural Earth - pays | `ne_10m_admin_0_countries.zip` (naciscdn.org), domaine public | monde | téléchargé une fois dans `<profil>/cache/carto_france_outremer/` ; styles gris neutre, mer bleutée, sombre ; la France (avec l'outre-mer) se distingue des autres pays ; la mer est la couleur de fond des cadres |
+| Plan IGN (tuiles vectorielles) | `https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf`, style `standard.json` | métropole, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy (à confirmer) | net à toutes les échelles |
+| Plan IGN v2 (tuiles raster) | WMTS `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2`, `image/png` | idem | peut être flou à l'impression |
+| Orthophotographies IGN | WMTS `ORTHOIMAGERY.ORTHOPHOTOS`, `image/jpeg` | idem | |
+
+Principes de mise en œuvre :
+
+- **Rangement :** les couches de fond sont ajoutées dans un groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches.
+- **Marquage :** elles portent la propriété `carto_france_outremer/basemap`. Elles sont ainsi exclues de la légende et de la liste des couches de la fenêtre, et réutilisées au lieu d'être ajoutées deux fois.
+- **Attribution :** elle est ajoutée sous les sources.
+- **Couverture :** un avertissement signale les encarts que le fond ne couvre pas.
 
 ### Pièges
 
