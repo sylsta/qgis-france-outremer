@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Carto France Outre-mer (DROM &amp; COM)</title>
+  <!-- metropolitan France, simplified hexagon -->
+  <path d="M20 24 L26 21 L31 20 L32 15 L35 17 L38 14 L42 7 L46 6 L49 10 L57 14 L56 23 L53 30 L57 37 L59 45 L51 48 L45 47 L41 49 L40 55 L32 54 L25 51 L27 42 L24 35 L22 30 L19 27 Z"
+        fill="#2b7a78" stroke="#1d5452" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Corsica -->
+  <path d="M60 50 L62 53 L61 59 L58 57 Z" fill="#2b7a78"/>
+  <!-- inset frames (overseas territories) -->
+  <g fill="#ffffff" stroke="#3a3a3a" stroke-width="1.5">
+    <rect x="2" y="6" width="15" height="15" rx="1"/>
+    <rect x="2" y="25" width="15" height="15" rx="1"/>
+    <rect x="2" y="44" width="15" height="15" rx="1"/>
+  </g>
+  <!-- islands in the insets -->
+  <g fill="#e07a5f">
+    <path d="M6 15 L9 10 L11 13 L13 11 L14 15 L10 17 Z"/>
+    <path d="M7 30 L12 29 L13 35 L9 37 L6 34 Z"/>
+    <ellipse cx="9.5" cy="51.5" rx="4" ry="3.5"/>
+  </g>
+</svg>

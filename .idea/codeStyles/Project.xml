@@ -1,0 +1,16 @@
+<component name="ProjectCodeStyleConfiguration">
+  <code_scheme name="Project" version="173">
+    <!-- aligned on Black / isort (profile black): 88 characters -->
+    <option name="RIGHT_MARGIN" value="88" />
+    <Python>
+      <option name="OPTIMIZE_IMPORTS_SORT_NAMES_IN_FROM_IMPORTS" value="true" />
+      <option name="OPTIMIZE_IMPORTS_JOIN_FROM_IMPORTS_WITH_SAME_SOURCE" value="true" />
+      <option name="USE_CONTINUATION_INDENT_FOR_ARGUMENTS" value="true" />
+      <option name="USE_CONTINUATION_INDENT_FOR_COLLECTION_AND_COMPREHENSIONS" value="true" />
+    </Python>
+    <codeStyleSettings language="Python">
+      <option name="RIGHT_MARGIN" value="88" />
+      <option name="SOFT_MARGINS" value="88" />
+    </codeStyleSettings>
+  </code_scheme>
+</component>

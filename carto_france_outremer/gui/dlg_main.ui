@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>dlg_carto_france_outremer_main</class>
+ <widget class="QDialog" name="dlg_carto_france_outremer_main">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>640</width>
+    <height>480</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Create a layout</string>
+  </property>
+  <layout class="QVBoxLayout" name="lyt_main">
+   <item>
+    <widget class="QTabWidget" name="tab_main">
+     <property name="currentIndex">
+      <number>0</number>
+     </property>
+     <widget class="QWidget" name="tab_territories">
+      <attribute name="title">
+       <string>Territories</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="lyt_territories">
+       <item>
+        <widget class="QLabel" name="lbl_territories_todo">
+         <property name="text">
+          <string>Coming soon.</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_scale_layout">
+      <attribute name="title">
+       <string>Scale and layout</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="lyt_scale_layout">
+       <item>
+        <widget class="QLabel" name="lbl_scale_layout_todo">
+         <property name="text">
+          <string>Coming soon.</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_decorations">
+      <attribute name="title">
+       <string>Decorations</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="lyt_decorations">
+       <item>
+        <widget class="QLabel" name="lbl_decorations_todo">
+         <property name="text">
+          <string>Coming soon.</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="tab_basemap">
+      <attribute name="title">
+       <string>Basemap</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="lyt_basemap">
+       <item>
+        <widget class="QLabel" name="lbl_basemap_todo">
+         <property name="text">
+          <string>Coming soon.</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="btn_box">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Close</set>
+     </property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

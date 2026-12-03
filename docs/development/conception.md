@@ -1,0 +1,218 @@
+# Conception
+
+*Statut : conception. Le dépôt ne contient encore que la structure du modèle Oslandia, le branchement du plugin dans QGIS (menu, barre d'outils, fenêtre vide) et ce document. Dernière mise à jour : 3 décembre 2026.*
+
+## 0. Décisions prises
+
+| Sujet | Décision |
+|---|---|
+| Nom affiché | Carto France Outre-mer (DROM & COM) |
+| Paquet Python | `carto_france_outremer` |
+| Dépôt | <https://github.com/sylsta/qgis-france-outremer> |
+| Versions de QGIS | 3.40 LTR minimum, compatible QGIS 4.x (`qgisMaximumVersion=4.99`) |
+| Licence | GPLv2+ |
+| Structure | [QGIS Plugin Templater](https://oslandia.gitlab.io/qgis/template-qgis-plugin/) d'Oslandia, variante GitHub |
+| Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
+| IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
+| Publication | plugins.qgis.org à chaque tag, documentation sur GitHub Pages |
+| SCR des Antilles | EPSG:5490 (RGAF09 / UTM 20N) |
+| Intégration QGIS | Sous-menu dans le menu Extensions, barre d'outils propre, icône propre |
+
+### Conséquences de la compatibilité QGIS 4 (Qt6)
+
+- **Imports Qt :** toujours passer par `qgis.PyQt`, jamais par `PyQt5` directement.
+- **Énumérations Qt :** utiliser les noms complets, par exemple `Qt.AlignmentFlag.AlignLeft` plutôt que `Qt.AlignLeft`.
+- **Exécution des fenêtres :** utiliser `exec()`, pas `exec_()`.
+- **Énumérations QGIS :** utiliser celles de `Qgis.*` (`Qgis.DistanceUnit.Kilometers`, `Qgis.LayoutUnit.Millimeters`…), et non les anciennes `QgsUnitTypes.*`.
+- **Méthodes dépréciées :** n'utiliser aucune méthode dépréciée en 3.40. Par exemple, `setTextFormat` remplace `setFont` sur les étiquettes et la légende.
+- **`metadata.txt` :** l'ancienne clé `supportsQt6` n'est plus reconnue. Seul `qgisMaximumVersion=4.99` déclare la compatibilité QGIS 4.
+- **Intégration continue :** le workflow `linter.yml` lance le vérificateur PyQGIS 4 (`pyqt5_to_pyqt6.py`), et `tester.yml` exécute les tests QGIS sous 3.40 et sous la dernière version.
+
+## 1. Objectif
+
+Créer en quelques clics une mise en page « France + outre-mer » qui fonctionne du premier coup : SCR, emprises, échelles, légende et sources réglés.
+
+Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS et une échelle définie par expression.
+
+### Leçons des premiers essais
+
+- **Ne pas écrire le XML des .qpt à la main.** Un bloc `<crs>` incomplet (sans `srsid` valide ni WKT) laisse le cadre dans le SCR du projet. Avec des données en EPSG:4326, les emprises et les échelles deviennent alors fausses.
+- **Barre d'échelle en km :** laisser le multiplicateur d'unité de l'étiquette (`mapUnitsPerScaleBarUnit`) à 1. QGIS convertit déjà les mètres en kilomètres, et une valeur de 1000 divise les distances une seconde fois.
+- **Légende :** désactiver la mise à jour automatique et retirer les fonds de carte.
+- **Emprises :** les calculer par `QgsCoordinateTransform.transformBoundingBox` à partir de limites en longitude et latitude.
+- **Échelle commune :** utiliser une échelle définie par expression sur la variable `@layout_scale` pour chaque cadre, comme dans le modèle de Cédric Rossi (CC BY-SA 4.0).
+
+## 2. Interface
+
+### 2.1 Points d'entrée dans QGIS
+
+- **Menu Extensions :** un sous-menu « Carto France Outre-mer (DROM & COM) » avec l'action principale « Créer une mise en page… », puis les réglages et l'aide fournis par le modèle Oslandia.
+- **Barre d'outils propre :** elle porte le nom du plugin et contient un bouton avec l'icône du plugin, qui ouvre la fenêtre principale.
+- **Menu Aide :** le lien vers la documentation, fourni par le modèle.
+- **Réglages :** une page dans les options de QGIS, fournie par le modèle.
+
+### 2.2 Fenêtre principale, en 4 onglets
+
+#### Territoires
+
+- **La métropole**, avec une option pour mettre la Corse en encart.
+- **Les DROM** : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte.
+- **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie. En option : TAAF et Clipperton.
+- **Le cadrage de la Polynésie**, au choix : tout le territoire, l'archipel de la Société seul, ou Tahiti seule.
+- **L'option « Seulement les territoires où la couche X a des entités »**, pour éviter les cadres vides.
+
+#### Échelle et disposition
+
+Trois modes d'échelle :
+
+- **Commune** : toutes les cartes à la même échelle (`@layout_scale`), avec une seule barre d'échelle.
+- **Indépendante** : chaque encart est cadré au mieux et a sa propre barre d'échelle.
+- **Mixte** : les DROM à l'échelle de la métropole, les COM agrandies et signalées comme telles.
+
+Il faut prévenir l'utilisateur qu'avec une échelle commune de 1:5 600 000 :
+
+- la Polynésie entière mesure environ 450 mm et ne tient pas sur la page ;
+- la Nouvelle-Calédonie mesure environ 95 × 70 mm ;
+- Saint-Pierre-et-Miquelon et Saint-Martin–Saint-Barthélemy mesurent 5 à 9 mm.
+
+Autres réglages :
+
+- **Formats de page** : A4 ou A3 (portrait ou paysage), carré, 16:9.
+- **Dispositions** : colonne à gauche, colonne à droite, bandeau en bas, ou placement automatique. Le placement automatique calcule la taille de chaque cadre d'après son emprise, puis les range dans l'espace libre.
+
+#### Habillage
+
+- **Les textes et éléments généraux** : titre, légende filtrée sur les couches choisies, sources, auteur (`@project_author`) et date.
+- **Les éléments de chaque cadre** : son nom, plus sa barre d'échelle si l'échelle n'est pas commune. Les deux sont groupés avec la carte.
+- **Le choix des couches visibles** : un thème de cartes (map theme) à appliquer aux cadres.
+
+#### Fond de carte
+
+Voir la section 4.
+
+### 2.3 Sorties
+
+- **La mise en page**, créée dans le projet.
+- **Un modèle .qpt**, en option, exporté dans `composer_templates` du profil actif.
+- **Un algorithme Processing**, pour l'utiliser dans un modèle ou en traitement par lot.
+
+## 3. Architecture
+
+### 3.1 Organisation du dépôt
+
+Le dépôt suit la structure du modèle Oslandia. Le seul ajout prévu est le sous-paquet `core/`.
+
+```text
+carto_france_outremer/
+├── __about__.py, __init__.py, metadata.txt, plugin_main.py   # modèle Oslandia
+├── core/                 # à créer : logique métier, sans interface
+│   ├── territories.py    # lecture et validation de territoires.json
+│   ├── sizing.py         # taille de chaque cadre selon l'emprise et le mode d'échelle
+│   ├── placement.py      # disposition des cadres sur la page
+│   ├── layout_builder.py # création des objets QGIS (cartes, titres, échelles, groupes)
+│   └── basemaps.py       # gestionnaire de fonds de carte et attributions
+├── gui/                  # interface : dlg_main (fenêtre principale), dlg_settings (modèle)
+├── processing/           # fournisseur Processing (modèle) et algorithme (version 2)
+├── resources/
+│   ├── data/             # à créer : territoires.json, préréglages, contours simplifiés
+│   ├── styles/           # à créer : styles .qml des fonds
+│   ├── help/, i18n/      # modèle Oslandia
+│   └── images/           # icône du plugin (icon.svg, icon.png)
+└── toolbelt/             # modèle Oslandia : journal, préférences
+tests/
+├── unit/                 # sans QGIS : territoires.json, calcul des tailles, placement
+└── qgis/                 # avec QGIS : construction réelle des mises en page
+```
+
+`core/` est séparé de `gui/` pour que la fenêtre et l'algorithme Processing appellent le même moteur, et pour que les calculs puissent être testés sans QGIS.
+
+### 3.2 `territoires.json`
+
+C'est le seul endroit à maintenir. Chaque territoire y a une fiche : son nom, son groupe (DROM ou COM), son code EPSG local, ses limites en longitude et latitude, et ses sous-parties (archipels, Saint-Martin et Saint-Barthélemy).
+
+SCR prévus :
+
+| Territoire | EPSG |
+|---|---|
+| Métropole | 2154 (Lambert-93) |
+| Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy | 5490 (RGAF09 / UTM 20N) |
+| Guyane | 2972 (RGFG95 / UTM 22N) |
+| La Réunion | 2975 (RGR92 / UTM 40S) |
+| Mayotte | 4471 (RGM04 / UTM 38S) |
+| Saint-Pierre-et-Miquelon | 4467 (RGSPM06 / UTM 21N) |
+| Wallis-et-Futuna | 32701 (générique) ou le SCR RGWF96 local, à vérifier |
+| Polynésie française | 3297 (RGPF / UTM 6S), à revoir si la Polynésie est affichée en entier |
+| Nouvelle-Calédonie | 3163 (RGNC91-93 / Lambert NC) |
+
+Limites en longitude et latitude déjà utilisées dans le script de test :
+
+| Territoire | lon min | lat min | lon max | lat max |
+|---|---|---|---|---|
+| Métropole | -5,2 | 41,3 | 9,6 | 51,15 |
+| Guadeloupe | -61,82 | 15,83 | -60,99 | 16,52 |
+| Martinique | -61,24 | 14,38 | -60,80 | 14,89 |
+| Guyane | -54,62 | 2,11 | -51,60 | 5,78 |
+| La Réunion | 55,21 | -21,40 | 55,84 | -20,86 |
+| Mayotte | 45,01 | -13,02 | 45,31 | -12,63 |
+| Saint-Pierre-et-Miquelon | -56,42 | 46,74 | -56,12 | 47,15 |
+| Saint-Martin, Saint-Barthélemy | -63,16 | 17,86 | -62,78 | 18,13 |
+| Wallis-et-Futuna | -178,20 | -14,37 | -176,11 | -13,18 |
+| Polynésie française | -154,8 | -27,7 | -134,4 | -7,8 |
+| Nouvelle-Calédonie | 163,55 | -22,75 | 168,15 | -19,5 |
+
+### 3.3 Préréglages
+
+Des fichiers JSON enregistrent une combinaison d'options (« Rapport A4 », « Diapo 16:9 »…), à partager en équipe. Les derniers choix de l'utilisateur sont gardés dans les préférences du plugin (`toolbelt/preferences.py`).
+
+## 4. Fonds de carte
+
+### A. Fonds vectoriels légers, à privilégier pour une carte thématique
+
+- **Natural Earth**, dans le domaine public.
+  - Il couvre le monde entier, COM comprises, et sert pour les pays voisins grisés et le trait de côte.
+  - Son niveau de détail est faible pour les petites îles.
+- **ADMIN EXPRESS (IGN)**, sous Licence ouverte Etalab 2.0.
+  - Il donne les limites des communes, départements et régions de métropole et des DROM, très précises.
+  - Il ne couvre a priori pas les COM, à vérifier.
+- **La distribution des contours** : un petit GeoPackage de contours simplifiés fourni pour fonctionner hors connexion, ou téléchargé à la première utilisation pour garder le plugin léger.
+- **Des styles tout prêts** : gris neutre, mer bleutée, sombre.
+
+### B. Tuiles en ligne, pour du contexte ou une vue rapide
+
+- **La Géoplateforme de l'IGN** : Plan IGN (aussi en tuiles vectorielles) et les orthophotos. C'est un service ouvert, qui couvre bien la métropole et les DROM.
+- **OpenStreetMap** : sa politique d'usage des tuiles est restrictive. Le plugin doit le signaler.
+- **CARTO (Positron, Dark Matter), Esri, Stadia (ex-Stamen)** : chacun a ses conditions, une attribution obligatoire et parfois une clé d'API. Le plugin affiche ces conditions au moment du choix.
+
+### C. Relief
+
+Un estompage IGN ou Esri, en surimpression transparente.
+
+### Pièges
+
+- **Reprojection** : les tuiles raster sont en EPSG:3857. Reprojetées dans les SCR locaux, elles se déforment, surtout les étiquettes. Les tuiles vectorielles et les fonds vectoriels n'ont pas ce problème.
+- **Impression** : à 300 dpi, les tuiles raster peuvent paraître floues ou avoir des libellés minuscules.
+- **Couverture** : elle est inégale outre-mer. Il faut une matrice « fond × territoire » pour griser les combinaisons qui ne marchent pas.
+- **Attribution** : elle est obligatoire pour la plupart des sources, et le plugin l'écrit automatiquement dans les sources.
+
+## 5. Points encore ouverts
+
+1. **L'usage principal** : impression, diapositives ou web. La réponse change les formats par défaut et la place des tuiles raster.
+2. **La reprise du modèle de Cédric Rossi** : il est sous CC BY-SA 4.0, alors que le plugin est sous GPLv2+. Si on reprend sa disposition, il faut le citer, et idéalement lui demander son accord.
+3. **Wallis-et-Futuna** : utiliser le SCR local RGWF96 plutôt que l'UTM générique.
+
+## 6. Feuille de route
+
+**Version 1**
+
+- La métropole, la Corse en encart et les DROM.
+- Les trois modes d'échelle.
+- Deux dispositions : colonne à gauche, bandeau en bas.
+- Les fonds Natural Earth et IGN (Géoplateforme).
+- L'export .qpt.
+
+**Version 2**
+
+- Les COM, avec la gestion de la Polynésie.
+- Le placement automatique.
+- Les autres fonds et la matrice de couverture.
+- Les préréglages partagés et l'algorithme Processing.

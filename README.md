@@ -1,0 +1,70 @@
+# Carto France Outre-mer (DROM & COM) - plugin QGIS
+
+[![Linter](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml)
+[![Tester](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml)
+[![Package & Release](https://github.com/sylsta/qgis-france-outremer/actions/workflows/package_and_release.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/package_and_release.yml)
+
+[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Imports: isort](https://img.shields.io/badge/%20imports-isort-%231674b1?style=flat&labelColor=ef8336)](https://pycqa.github.io/isort/)
+[![flake8](https://img.shields.io/badge/linter-flake8-green)](https://flake8.pycqa.org/)
+[![pylint](https://img.shields.io/badge/linter-pylint-yellowgreen)](https://pylint.readthedocs.io/)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
+
+Plugin QGIS qui crée en quelques clics une mise en page de la France métropolitaine avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque encart est dans sa projection locale, avec des emprises, des échelles, une légende et des sources cohérentes.
+
+> **État du projet :** en conception. Le dépôt contient la structure du plugin, son intégration dans QGIS (menu, barre d'outils, fenêtre encore vide) et le [document de conception](docs/development/conception.md). Le moteur de mise en page n'est pas encore écrit.
+
+## Fonctionnalités prévues
+
+- **Territoires :** la métropole (avec la Corse en encart si on veut), les 5 DROM, et les COM (Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie).
+- **Projection :** chaque encart est dans son SCR local (Lambert-93, RGAF09 / UTM 20N, RGFG95 / UTM 22N…).
+- **Trois modes d'échelle :**
+  - commune, avec toutes les cartes à la même échelle et une seule barre d'échelle ;
+  - indépendante, avec une barre d'échelle par encart ;
+  - mixte.
+- **Dispositions et formats :** plusieurs dispositions des encarts, formats A4, A3, carré et 16:9.
+- **Habillage :** titre, légende filtrée, sources, auteur et date.
+- **Fonds de carte :** Natural Earth, IGN (Géoplateforme)…, avec l'attribution écrite automatiquement dans les sources.
+- **Sorties :** une mise en page dans le projet, un export en modèle .qpt, et un algorithme Processing.
+
+Le détail est dans la [conception](docs/development/conception.md).
+
+## Compatibilité
+
+- QGIS 3.40 LTR et versions suivantes, y compris QGIS 4.x (Qt6).
+- Licence : [GPLv2+](LICENSE).
+
+## Installation
+
+Le plugin n'est pas encore publié. Une fois publié, il s'installera depuis le gestionnaire d'extensions de QGIS. Voir la [documentation](https://sylsta.github.io/qgis-france-outremer/).
+
+## Développement
+
+La structure du dépôt suit le [QGIS Plugin Templater](https://oslandia.gitlab.io/qgis/template-qgis-plugin/) d'Oslandia (variante GitHub).
+
+- **Code :** dossier [`carto_france_outremer/`](carto_france_outremer/).
+- **Documentation :** Sphinx et MyST, dossier [`docs/`](docs/), publiée sur GitHub Pages.
+- **Tests :** `tests/unit` pour les tests sans QGIS, `tests/qgis` pour ceux qui ont besoin de QGIS.
+- **Qualité :** Black, isort, Ruff, Flake8 et PyLint ([`linters/pylintrc`](linters/pylintrc)), appliqués par pre-commit.
+- **PyCharm :** le dossier `.idea/` partage le style de code, le profil d'inspections, les outils externes Flake8 et PyLint, et les configurations d'exécution des tests. Les réglages propres à chaque poste, comme l'interpréteur, ne sont pas versionnés.
+
+Mise en place de l'environnement : voir [docs/development/environment.md](docs/development/environment.md), puis :
+
+```sh
+python -m pip install -U -r requirements/development.txt
+pre-commit install
+pre-commit run -a
+```
+
+### Intégration et publication continues
+
+- **Linter :** Flake8, plus le vérificateur de compatibilité PyQGIS 4.
+- **Tester :** les tests unitaires, et les tests QGIS dans les images Docker `qgis/qgis` 3.40 et `latest`.
+- **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org.
+- **Documentation :** construite et publiée sur GitHub Pages.
+
+La publication sur plugins.qgis.org demande d'enregistrer les identifiants OSGeo comme secrets du dépôt, sous les noms `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`. Pour la documentation, la source de GitHub Pages doit être réglée sur « GitHub Actions ».
+
+## Auteur
+
+Sylvain Théry - CNRS - UMR 5281 ART-Dev - <sylvain.thery@cnrs.fr>
