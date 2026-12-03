@@ -9,9 +9,8 @@ on:
       - .github/workflows/tester.yml
       - requirements/testing.txt
 
+  # every pull request, including those stacked on another branch
   pull_request:
-    branches:
-      - main
     paths:
       - '**.py'
       - .github/workflows/tester.yml

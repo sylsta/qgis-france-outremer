@@ -8,9 +8,8 @@ on:
       - '**.py'
       - .github/workflows/linter.yml
 
+  # every pull request, including those stacked on another branch
   pull_request:
-    branches:
-      - main
     paths:
       - '**.py'
       - .github/workflows/linter.yml
