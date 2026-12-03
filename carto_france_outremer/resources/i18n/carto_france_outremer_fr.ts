@@ -88,10 +88,6 @@
         <translation>Fond de carte</translation>
     </message>
     <message>
-        <source>Basemaps will come in a next version. For now, the maps show the layers of the project.</source>
-        <translation>Les fonds de carte arriveront dans une prochaine version. Pour l'instant, les cartes affichent les couches du projet.</translation>
-    </message>
-    <message>
         <source>Also save as a layout template (.qpt) in my templates</source>
         <translation>Enregistrer aussi comme modèle de mise en page (.qpt) dans mes modèles</translation>
     </message>
