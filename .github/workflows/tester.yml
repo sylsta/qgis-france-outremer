@@ -46,13 +46,24 @@ jobs:
         run: pytest -p no:qgis tests/unit/
 
   test-qgis:
+    name: test-qgis (${{ matrix.qgis_version }})
     runs-on: ubuntu-latest
+    # the development version of QGIS only warns: a failure there does not fail the run
+    continue-on-error: ${{ matrix.experimental }}
 
     strategy:
       fail-fast: false
       matrix:
-        # minimum supported version (LTR) and latest release (QGIS 4.x)
-        qgis_version: ["3.40", "latest"]
+        include:
+          # minimum supported version
+          - qgis_version: "3.40"
+            experimental: false
+          # latest released version (QGIS 4.x), follows new releases automatically
+          - qgis_version: "stable"
+            experimental: false
+          # development version (master): early warning only
+          - qgis_version: "latest"
+            experimental: true
 
     container:
       image: qgis/qgis:${{ matrix.qgis_version }}

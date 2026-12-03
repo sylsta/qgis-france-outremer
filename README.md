@@ -59,7 +59,7 @@ pre-commit run -a
 ### Intégration et publication continues
 
 - **Linter :** Flake8, plus le vérificateur de compatibilité PyQGIS 4.
-- **Tester :** les tests unitaires, et les tests QGIS dans les images Docker `qgis/qgis` 3.40 et `latest`.
+- **Tester :** les tests unitaires, puis les tests QGIS dans les images Docker `qgis/qgis` : 3.40 (version minimale), `stable` (dernière version publiée, QGIS 4.x) et `latest` (version en développement, à titre d'avertissement : un échec n'y bloque pas).
 - **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org.
 - **Documentation :** construite et publiée sur GitHub Pages.
 

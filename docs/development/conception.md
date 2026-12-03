@@ -27,7 +27,7 @@
 - **Énumérations QGIS :** utiliser celles de `Qgis.*` (`Qgis.DistanceUnit.Kilometers`, `Qgis.LayoutUnit.Millimeters`…), et non les anciennes `QgsUnitTypes.*`.
 - **Méthodes dépréciées :** n'utiliser aucune méthode dépréciée en 3.40. Par exemple, `setTextFormat` remplace `setFont` sur les étiquettes et la légende.
 - **`metadata.txt` :** l'ancienne clé `supportsQt6` n'est plus reconnue. Seul `qgisMaximumVersion=4.99` déclare la compatibilité QGIS 4.
-- **Intégration continue :** le workflow `linter.yml` lance le vérificateur PyQGIS 4 (`pyqt5_to_pyqt6.py`), et `tester.yml` exécute les tests QGIS sous 3.40 et sous la dernière version.
+- **Intégration continue :** le workflow `linter.yml` lance le vérificateur PyQGIS 4 (`pyqt5_to_pyqt6.py`), et `tester.yml` exécute les tests QGIS sous 3.40, sous la dernière version publiée (`stable`) et, à titre d'avertissement, sous la version en développement (`latest`).
 
 ### Conséquences du dépôt privé pendant le développement
 
