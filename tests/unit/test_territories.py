@@ -1,0 +1,137 @@
+#! python3  # noqa E265
+
+"""Tests of the territories file and its loader (no QGIS needed).
+
+.. code-block:: bash
+
+    python -m pytest -p no:qgis tests/unit/test_territories.py
+"""
+
+# standard
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+# project
+from carto_france_outremer.core.territories import (
+    GROUP_COM,
+    GROUP_DROM,
+    GROUP_METROPOLE,
+    BBox,
+    TerritoryError,
+    load_territories,
+    territories_by_group,
+)
+
+
+class TestShippedTerritories(unittest.TestCase):
+    """The file shipped with the plugin."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.territories = load_territories()
+
+    def test_expected_territories(self):
+        """Every territory of the design document is there, in the right group."""
+        expected = {
+            GROUP_METROPOLE: ["metropole", "corse"],
+            GROUP_DROM: ["guadeloupe", "martinique", "guyane", "reunion", "mayotte"],
+            GROUP_COM: [
+                "saint_pierre_et_miquelon",
+                "saint_martin_saint_barthelemy",
+                "wallis_et_futuna",
+                "polynesie_francaise",
+                "nouvelle_caledonie",
+            ],
+        }
+        for group, ids in expected.items():
+            self.assertEqual(
+                [t.id for t in territories_by_group(self.territories, group)], ids
+            )
+
+    def test_antilles_crs(self):
+        """Decision: RGAF09 / UTM 20N (EPSG:5490) for the French Antilles."""
+        for territory_id in (
+            "guadeloupe",
+            "martinique",
+            "saint_martin_saint_barthelemy",
+        ):
+            self.assertEqual(self.territories[territory_id].crs, "EPSG:5490")
+
+    def test_metropole_contains_corse(self):
+        """Corsica is inside the metropole extent, not inside the 'sans_corse' view."""
+        metropole = self.territories["metropole"]
+        corse = self.territories["corse"].bbox
+        self.assertLessEqual(metropole.bbox.lon_min, corse.lon_min)
+        self.assertGreaterEqual(metropole.bbox.lon_max, corse.lon_max)
+        self.assertLess(metropole.view("sans_corse").bbox.lon_max, corse.lon_min)
+
+    def test_views(self):
+        """Default view and alternative views of French Polynesia."""
+        polynesie = self.territories["polynesie_francaise"]
+        self.assertEqual(polynesie.view().bbox, polynesie.bbox)
+        tahiti = polynesie.view("tahiti").bbox
+        societe = polynesie.view("societe").bbox
+        # Tahiti is inside the Society Islands, themselves inside the territory
+        for inner, outer in ((tahiti, societe), (societe, polynesie.bbox)):
+            self.assertGreaterEqual(inner.lon_min, outer.lon_min)
+            self.assertLessEqual(inner.lon_max, outer.lon_max)
+            self.assertGreaterEqual(inner.lat_min, outer.lat_min)
+            self.assertLessEqual(inner.lat_max, outer.lat_max)
+        with self.assertRaises(KeyError):
+            polynesie.view("unknown")
+
+
+class TestValidation(unittest.TestCase):
+    """Malformed files are rejected with a clear error."""
+
+    def _load(self, data: dict):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "territoires.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            return load_territories(path)
+
+    @staticmethod
+    def _territory(**changes) -> dict:
+        territory = {
+            "id": "test",
+            "name": "Test",
+            "name_en": "Test",
+            "group": "drom",
+            "crs": "EPSG:2154",
+            "bbox": [0, 0, 1, 1],
+        }
+        territory.update(changes)
+        return territory
+
+    def test_valid(self):
+        territories = self._load({"territories": [self._territory()]})
+        self.assertEqual(list(territories), ["test"])
+
+    def test_invalid_files(self):
+        cases = {
+            "no list": {"territories": {}},
+            "missing key": {"territories": [{"id": "x"}]},
+            "bad group": {"territories": [self._territory(group="dom")]},
+            "bad crs": {"territories": [self._territory(crs="2154")]},
+            "bad bbox size": {"territories": [self._territory(bbox=[0, 0, 1])]},
+            "inverted bbox": {"territories": [self._territory(bbox=[1, 0, 0, 1])]},
+            "latitude out of range": {
+                "territories": [self._territory(bbox=[0, 0, 1, 95])]
+            },
+            "duplicated id": {"territories": [self._territory(), self._territory()]},
+            "bad view": {
+                "territories": [self._territory(views={"v": {"name": "V"}})]
+            },
+        }
+        for label, data in cases.items():
+            with self.subTest(label), self.assertRaises(TerritoryError):
+                self._load(data)
+
+    def test_bbox_tuple(self):
+        self.assertEqual(BBox.from_list([1, 2, 3, 4]).as_tuple(), (1.0, 2.0, 3.0, 4.0))
+
+
+if __name__ == "__main__":
+    unittest.main()

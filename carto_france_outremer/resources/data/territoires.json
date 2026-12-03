@@ -1,0 +1,118 @@
+{
+    "version": 1,
+    "description": "Territoires de la France : SCR local et emprise en longitude/latitude (WGS 84, ordre lon_min, lat_min, lon_max, lat_max). Les 'views' sont des cadrages alternatifs d'un même territoire.",
+    "territories": [
+        {
+            "id": "metropole",
+            "name": "France métropolitaine",
+            "name_en": "Metropolitan France",
+            "group": "metropole",
+            "crs": "EPSG:2154",
+            "bbox": [-5.2, 41.3, 9.6, 51.15],
+            "views": {
+                "sans_corse": {
+                    "name": "France métropolitaine (sans la Corse)",
+                    "bbox": [-5.2, 42.3, 8.3, 51.15]
+                }
+            }
+        },
+        {
+            "id": "corse",
+            "name": "Corse",
+            "name_en": "Corsica",
+            "group": "metropole",
+            "crs": "EPSG:2154",
+            "bbox": [8.5, 41.3, 9.6, 43.05]
+        },
+        {
+            "id": "guadeloupe",
+            "name": "Guadeloupe",
+            "name_en": "Guadeloupe",
+            "group": "drom",
+            "crs": "EPSG:5490",
+            "bbox": [-61.82, 15.83, -60.99, 16.52]
+        },
+        {
+            "id": "martinique",
+            "name": "Martinique",
+            "name_en": "Martinique",
+            "group": "drom",
+            "crs": "EPSG:5490",
+            "bbox": [-61.24, 14.38, -60.8, 14.89]
+        },
+        {
+            "id": "guyane",
+            "name": "Guyane",
+            "name_en": "French Guiana",
+            "group": "drom",
+            "crs": "EPSG:2972",
+            "bbox": [-54.62, 2.11, -51.6, 5.78]
+        },
+        {
+            "id": "reunion",
+            "name": "La Réunion",
+            "name_en": "Réunion",
+            "group": "drom",
+            "crs": "EPSG:2975",
+            "bbox": [55.21, -21.4, 55.84, -20.86]
+        },
+        {
+            "id": "mayotte",
+            "name": "Mayotte",
+            "name_en": "Mayotte",
+            "group": "drom",
+            "crs": "EPSG:4471",
+            "bbox": [45.01, -13.02, 45.31, -12.63]
+        },
+        {
+            "id": "saint_pierre_et_miquelon",
+            "name": "Saint-Pierre-et-Miquelon",
+            "name_en": "Saint Pierre and Miquelon",
+            "group": "com",
+            "crs": "EPSG:4467",
+            "bbox": [-56.42, 46.74, -56.12, 47.15]
+        },
+        {
+            "id": "saint_martin_saint_barthelemy",
+            "name": "Saint-Martin, Saint-Barthélemy",
+            "name_en": "Saint Martin, Saint Barthélemy",
+            "group": "com",
+            "crs": "EPSG:5490",
+            "bbox": [-63.16, 17.86, -62.78, 18.13]
+        },
+        {
+            "id": "wallis_et_futuna",
+            "name": "Wallis-et-Futuna",
+            "name_en": "Wallis and Futuna",
+            "group": "com",
+            "crs": "EPSG:32701",
+            "bbox": [-178.2, -14.37, -176.11, -13.18]
+        },
+        {
+            "id": "polynesie_francaise",
+            "name": "Polynésie française",
+            "name_en": "French Polynesia",
+            "group": "com",
+            "crs": "EPSG:3297",
+            "bbox": [-154.8, -27.7, -134.4, -7.8],
+            "views": {
+                "societe": {
+                    "name": "Polynésie française (îles de la Société)",
+                    "bbox": [-154.8, -18.0, -148.0, -15.8]
+                },
+                "tahiti": {
+                    "name": "Polynésie française (Tahiti, Moorea)",
+                    "bbox": [-149.95, -17.9, -149.1, -17.45]
+                }
+            }
+        },
+        {
+            "id": "nouvelle_caledonie",
+            "name": "Nouvelle-Calédonie",
+            "name_en": "New Caledonia",
+            "group": "com",
+            "crs": "EPSG:3163",
+            "bbox": [163.55, -22.75, 168.15, -19.5]
+        }
+    ]
+}
