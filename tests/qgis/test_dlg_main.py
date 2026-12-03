@@ -54,7 +54,8 @@ class TestDlgMain(unittest.TestCase):
         """Options shown in the widgets are read back unchanged."""
         dialog = DlgMain()
         options = dialog.options()
-        options.territories = ["guyane", "nouvelle_caledonie", "polynesie_francaise"]
+        # in the order of territoires.json, as the dialog lists them
+        options.territories = ["guyane", "polynesie_francaise", "nouvelle_caledonie"]
         options.views = {"polynesie_francaise": "tahiti"}
         options.corsica_inset = True
         options.scale_mode = ScaleMode.MIXED
@@ -80,7 +81,8 @@ class TestDlgMain(unittest.TestCase):
         self.assertIn("Corse", map_ids)
 
         # a new dialog starts from the last choices
-        self.assertTrue(DlgMain().chk_corsica_inset.isChecked())
+        new_dialog = DlgMain()
+        self.assertTrue(new_dialog.chk_corsica_inset.isChecked())
 
     def test_template_path(self):
         path = DlgMain.template_path("Carte : DROM / COM")
