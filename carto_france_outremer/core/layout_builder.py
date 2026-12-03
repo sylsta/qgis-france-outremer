@@ -62,6 +62,9 @@ from carto_france_outremer.core.territories import (
 # ########## Globals ###############
 # ##################################
 
+# Qt translation function: pylupdate extracts the strings of translate("Context", ...)
+translate = QCoreApplication.translate
+
 MM = Qgis.LayoutUnit.Millimeters
 WGS84 = "EPSG:4326"
 LAYOUT_SCALE_VARIABLE = "layout_scale"
@@ -141,11 +144,6 @@ class _MapSpec:
 # ############################################################################
 # ########## Functions #############
 # ##################################
-
-
-def tr(message: str) -> str:
-    """Translate a message with the Qt translation API."""
-    return QCoreApplication.translate("LayoutBuilder", message)
 
 
 def _text_format(size: float, bold: bool = False, color: str = "#323232"):
@@ -254,10 +252,10 @@ class LayoutBuilder:
 
         self._add_label(
             layout, options.title, composition.title, _text_format(16, bold=True)
-        ).setId(tr("Title"))
+        ).setId(translate("LayoutBuilder", "Title"))
         self._add_label(
             layout, options.sources, composition.footer, _text_format(7)
-        ).setId(tr("Sources"))
+        ).setId(translate("LayoutBuilder", "Sources"))
         if options.show_legend:
             self._add_legend(layout, main_map, composition.main, options)
 
@@ -286,7 +284,7 @@ class LayoutBuilder:
             return self.territories[territory_id]
         except KeyError as exc:
             raise LayoutBuildError(
-                tr("Unknown territory: {}").format(territory_id)
+                translate("LayoutBuilder", "Unknown territory: {}").format(territory_id)
             ) from exc
 
     def _spec(
@@ -300,7 +298,9 @@ class LayoutBuilder:
         crs = QgsCoordinateReferenceSystem(territory.crs)
         if not crs.isValid():
             raise LayoutBuildError(
-                tr("Invalid CRS {} for {}").format(territory.crs, territory.name)
+                translate("LayoutBuilder", "Invalid CRS {} for {}").format(
+                    territory.crs, territory.name
+                )
             )
         transform = QgsCoordinateTransform(
             QgsCoordinateReferenceSystem(WGS84), crs, self.project.transformContext()
@@ -348,7 +348,7 @@ class LayoutBuilder:
                 view = territory.view(options.views.get(territory_id))
             except KeyError as exc:
                 raise LayoutBuildError(
-                    tr("Unknown view {} for {}").format(
+                    translate("LayoutBuilder", "Unknown view {} for {}").format(
                         options.views.get(territory_id), territory.name
                     )
                 ) from exc
@@ -403,7 +403,7 @@ class LayoutBuilder:
             _text_format(7),
             background=True,
         )
-        title.setId(tr("Title {}").format(spec.title))
+        title.setId(translate("LayoutBuilder", "Title {}").format(spec.title))
         title.adjustSizeToText()
         members.append(title)
 
@@ -411,7 +411,7 @@ class LayoutBuilder:
             members.append(self._add_scalebar(layout, layout_map, spec.title, rect))
 
         group = layout.groupItems(members)
-        group.setId(tr("Group {}").format(spec.title))
+        group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
 
     @staticmethod
@@ -420,7 +420,7 @@ class LayoutBuilder:
     ) -> QgsLayoutItemScaleBar:
         """Scale bar in kilometres, in the bottom-right corner of a map."""
         scalebar = QgsLayoutItemScaleBar(layout)
-        scalebar.setId(tr("Scale bar {}").format(name))
+        scalebar.setId(translate("LayoutBuilder", "Scale bar {}").format(name))
         scalebar.setStyle("Line Ticks Up")
         scalebar.setUnits(Qgis.DistanceUnit.Kilometers)
         scalebar.setUnitLabel("km")
@@ -477,7 +477,7 @@ class LayoutBuilder:
     ) -> QgsLayoutItemLegend:
         """Legend linked to the main map, without basemaps, bottom-left corner."""
         legend = QgsLayoutItemLegend(layout)
-        legend.setId(tr("Legend"))
+        legend.setId(translate("LayoutBuilder", "Legend"))
         legend.setTitle(options.legend_title)
         legend.setLinkedMap(main_map)
         layout.addLayoutItem(legend)
@@ -534,14 +534,16 @@ class LayoutBuilder:
         for code, map_id in composition.warnings:
             if code == "too_small":
                 messages.append(
-                    tr(
+                    translate(
+                        "LayoutBuilder",
                         "{} is very small at the common scale: "
                         "consider the mixed or independent scale mode."
                     ).format(titles.get(map_id, map_id))
                 )
             elif code == "main_reduced":
                 messages.append(
-                    tr(
+                    translate(
+                        "LayoutBuilder",
                         "The common scale had to be reduced so that the insets fit: "
                         "the main map is smaller than its frame."
                     )
