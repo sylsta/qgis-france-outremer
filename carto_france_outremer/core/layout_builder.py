@@ -93,7 +93,6 @@ CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET
 CORSICA_MOVED_GAP_M = 2000.0
 
 
-
 def _segment_mode(name: str):
     """Scale bar segment size mode, wherever this QGIS version defines it."""
     for owner, enum_name in (
@@ -436,9 +435,7 @@ class LayoutBuilder:
         )
         sources_label.setId(translate("LayoutBuilder", "Sources"))
         if options.show_legend:
-            legend = self._add_legend(
-                layout, main_map, main_rect, composition, options
-            )
+            legend = self._add_legend(layout, main_map, main_rect, composition, options)
             self._place_legend(
                 legend, self._estimate_legend_size(legend), main_rect, composition
             )
@@ -982,16 +979,19 @@ class LayoutBuilder:
                 spec.title for spec in insets if not basemap.basemap.covers(spec.id)
             ]
             if uncovered:
-                messages.append(
-                    translate("LayoutBuilder", "The basemap does not cover: {}.").format(", ".join(uncovered))  # noqa: E501
-                )
+                message = translate("LayoutBuilder", "The basemap does not cover: {}.")
+                messages.append(message.format(", ".join(uncovered)))
         for code, map_id in composition.warnings:
             if code == "too_small":
-                messages.append(
-                    translate("LayoutBuilder", "{} is very small at the common scale: consider the mixed or independent scale mode.").format(titles.get(map_id, map_id))  # noqa: E501
+                message = translate(
+                    "LayoutBuilder",
+                    "{} is very small at the common scale: consider the mixed or independent scale mode.",
                 )
+                messages.append(message.format(titles.get(map_id, map_id)))
             elif code == "main_reduced":
-                messages.append(
-                    translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # noqa: E501
+                message = translate(
+                    "LayoutBuilder",
+                    "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.",
                 )
+                messages.append(message)
         return messages

@@ -15,16 +15,16 @@ from pathlib import Path
 # PyQGIS
 from qgis.core import (
     Qgis,
-    QgsLegendStyle,
     QgsLayoutExporter,
     QgsLayoutItem,
     QgsLayoutItemGroup,
-    QgsLayoutItemPage,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutItemPage,
     QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
+    QgsLegendStyle,
     QgsPointXY,
     QgsPrintLayout,
     QgsProject,
@@ -42,8 +42,8 @@ from carto_france_outremer.core.layout_builder import (
     CORSICA_IN_PLACE,
     CORSICA_INSET,
     CORSICA_MOVED,
-    LayoutBuildError,
     LayoutBuilder,
+    LayoutBuildError,
     LayoutOptions,
 )
 
@@ -139,9 +139,7 @@ class TestLayoutBuilder(unittest.TestCase):
             self.assertEqual(scalebar.labelBarSpace(), 1.0)
             self.assertIn(round(mantissa, 6), (1.0, 2.0, 5.0), scalebar.id())
             frame = scalebar.linkedMap().sceneBoundingRect()
-            self.assertTrue(
-                frame.contains(scalebar.sceneBoundingRect()), scalebar.id()
-            )
+            self.assertTrue(frame.contains(scalebar.sceneBoundingRect()), scalebar.id())
         self.assertEqual(len(maps), 6)
 
     def test_mixed_mode_with_com_and_views(self):

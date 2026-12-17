@@ -287,9 +287,11 @@ def _pack(
                 return None
         if new_scale <= scale * (1 + 1e-9):
             free_widths = [w for w, free in zip(widths, has_free) if free]
-            return _Packing(groups, widths, scale, free_factor) if (
-                free_widths or not free_count
-            ) else None
+            return (
+                _Packing(groups, widths, scale, free_factor)
+                if (free_widths or not free_count)
+                else None
+            )
         scale = new_scale
     return None
 

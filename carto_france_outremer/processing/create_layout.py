@@ -46,8 +46,8 @@ from carto_france_outremer.core.layout_builder import (
     CORSICA_INSET,
     CORSICA_MOVED,
     DROM_IDS,
-    LayoutBuildError,
     LayoutBuilder,
+    LayoutBuildError,
     LayoutOptions,
 )
 from carto_france_outremer.core.territories import (

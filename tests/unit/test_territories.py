@@ -121,9 +121,7 @@ class TestValidation(unittest.TestCase):
                 "territories": [self._territory(bbox=[0, 0, 1, 95])]
             },
             "duplicated id": {"territories": [self._territory(), self._territory()]},
-            "bad view": {
-                "territories": [self._territory(views={"v": {"name": "V"}})]
-            },
+            "bad view": {"territories": [self._territory(views={"v": {"name": "V"}})]},
         }
         for label, data in cases.items():
             with self.subTest(label), self.assertRaises(TerritoryError):

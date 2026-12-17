@@ -104,9 +104,7 @@ class TestCompose(unittest.TestCase):
                             composition = compose(
                                 width,
                                 height,
-                                MapRequest(
-                                    "metropole", *SIZES["metropole"], common
-                                ),
+                                MapRequest("metropole", *SIZES["metropole"], common),
                                 requests(DROM, common),
                                 arrangement,
                             )

@@ -124,9 +124,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
             path = Path(tmp) / "carte.qpt"
             results = self.run_algorithm({"OUTPUT_TEMPLATE": str(path)})
             self.assertTrue(path.is_file())
-            self.assertEqual(
-                results[CreateLayoutAlgorithm.OUTPUT_TEMPLATE], str(path)
-            )
+            self.assertEqual(results[CreateLayoutAlgorithm.OUTPUT_TEMPLATE], str(path))
 
     def test_error_becomes_processing_exception(self):
         """A layout that cannot be built fails the algorithm with a clear error."""
