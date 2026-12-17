@@ -13,7 +13,6 @@ from pathlib import Path
 # PyQGIS
 from qgis.core import (
     Qgis,
-    QgsProcessing,
     QgsProcessingAlgorithm,
     QgsProcessingException,
     QgsProcessingOutputString,
@@ -71,22 +70,6 @@ ARRANGEMENTS = [Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND]
 ORIENTATIONS = [Orientation.LANDSCAPE, Orientation.PORTRAIT]
 BASEMAPS = [None, NATURAL_EARTH, PLAN_IGN_VECTOR, PLAN_IGN_RASTER, IGN_ORTHOPHOTOS]
 BASEMAP_STYLES = ["grey", "blue", "dark"]
-
-
-def _no_threading_flag():
-    """Algorithm flag to run in the main thread (QGIS 3.36+ or older API)."""
-    flags = getattr(Qgis, "ProcessingAlgorithmFlag", None)
-    if flags is not None and hasattr(flags, "NoThreading"):
-        return flags.NoThreading
-    return QgsProcessingAlgorithm.FlagNoThreading
-
-
-def _vector_layer_type():
-    """Any vector layer, for layer parameters (QGIS 3.36+ or older API)."""
-    types = getattr(Qgis, "ProcessingSourceType", None)
-    if types is not None and hasattr(types, "VectorAnyGeometry"):
-        return types.VectorAnyGeometry
-    return QgsProcessing.TypeVectorAnyGeometry
 
 
 # ############################################################################
@@ -154,7 +137,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
 
     def flags(self):
         # layouts and project layers must be created in the main thread
-        return super().flags() | _no_threading_flag()
+        return super().flags() | Qgis.ProcessingAlgorithmFlag.NoThreading
 
     # -- Parameters -----------------------------------------------------------------
 
@@ -274,7 +257,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterMultipleLayers(
                 self.LEGEND_LAYERS,
                 self.tr("Layers in the legend (all vector layers if empty)"),
-                layerType=_vector_layer_type(),
+                layerType=Qgis.ProcessingSourceType.VectorAnyGeometry,
                 optional=True,
             )
         )

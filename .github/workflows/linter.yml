@@ -74,6 +74,8 @@ jobs:
         run: |
           # write the report into a log file
           pyqt5_to_pyqt6.py --dry_run --logfile pyqt6_checker.log ${{ env.PROJECT_FOLDER }}/
+          # show the report in the job log
+          cat pyqt6_checker.log || true
           # trigger an exit code if some incompatibility has been spotted
           pyqt5_to_pyqt6.py ${{ env.PROJECT_FOLDER }}/
 
