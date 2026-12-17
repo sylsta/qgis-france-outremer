@@ -226,7 +226,8 @@ class TestLayoutBuilder(unittest.TestCase):
         result = self.builder.build(LayoutOptions(), add_to_project=False)
         main = self.maps(result.layout)["France métropolitaine"]
         area = result.composition.main
-        frame = main.sceneBoundingRect()
+        # size of the item itself, without its border stroke
+        frame = main.sizeWithUnits()
         self.assertLessEqual(frame.width(), area.width + 1e-3)
         self.assertLessEqual(frame.height(), area.height + 1e-3)
         # at the common scale, the frame is the metropole extent
