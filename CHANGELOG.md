@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 -->
 
+## Unreleased
+
+- Presets: named sets of options, kept in the QGIS profile, exported to and imported from JSON files, also usable from the Processing algorithm (`PRESET` parameter)
+
 ## 0.1.0 - 2026-12-17
 
 First release, experimental.

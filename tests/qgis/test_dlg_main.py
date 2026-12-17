@@ -7,6 +7,10 @@
     python -m pytest tests/qgis/test_dlg_main.py
 """
 
+# standard
+import tempfile
+from pathlib import Path
+
 # PyQGIS
 from qgis.core import QgsLayoutItemMap, QgsProject, QgsSettings, QgsVectorLayer
 from qgis.testing import start_app, unittest
@@ -14,6 +18,7 @@ from qgis.testing import start_app, unittest
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
 from carto_france_outremer.core.layout_builder import CORSICA_INSET, CORSICA_MOVED
+from carto_france_outremer.core.presets import PRESETS_KEY, write_preset_file
 from carto_france_outremer.gui.dlg_main import SETTINGS_KEY, DlgMain
 
 start_app()
@@ -24,6 +29,7 @@ class TestDlgMain(unittest.TestCase):
 
     def setUp(self) -> None:
         QgsSettings().remove(SETTINGS_KEY)
+        QgsSettings().remove(PRESETS_KEY)
         self.project = QgsProject.instance()
         self.project.clear()
         self.layer = QgsVectorLayer("Polygon?crs=EPSG:4326", "zones", "memory")
@@ -31,6 +37,7 @@ class TestDlgMain(unittest.TestCase):
 
     def tearDown(self) -> None:
         QgsSettings().remove(SETTINGS_KEY)
+        QgsSettings().remove(PRESETS_KEY)
         self.project.clear()
 
     def test_defaults(self):
@@ -96,6 +103,48 @@ class TestDlgMain(unittest.TestCase):
         dialog = DlgMain()
         self.assertEqual(dialog.cbb_corsica.currentData(), CORSICA_INSET)
         self.assertEqual(dialog.le_title.text(), "T")
+
+    def test_presets(self):
+        """Save, select, rename, export, import and delete presets."""
+        dialog = DlgMain()
+        self.assertEqual(dialog.cbb_preset.count(), 1)  # (no preset)
+        self.assertIsNone(dialog.selected_preset())
+        self.assertFalse(dialog.act_preset_delete.isEnabled())
+
+        dialog._select_data(dialog.cbb_page_format, "A3")
+        dialog.territory_checkboxes["mayotte"].setChecked(False)
+        dialog.save_preset("DROM A3")
+        self.assertEqual(dialog.selected_preset(), "DROM A3")
+        self.assertTrue(dialog.act_preset_delete.isEnabled())
+
+        # selecting the preset fills the dialog, legend layers are kept
+        dialog._select_data(dialog.cbb_page_format, "A4")
+        dialog.territory_checkboxes["mayotte"].setChecked(True)
+        dialog._apply_selected_preset()
+        options = dialog.options()
+        self.assertEqual(options.page_format, "A3")
+        self.assertNotIn("mayotte", options.territories)
+        self.assertEqual(options.legend_layers, [self.layer.id()])
+
+        dialog.rename_preset("DROM A3", "DROM seuls A3")
+        self.assertEqual(dialog.selected_preset(), "DROM seuls A3")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "presets.json"
+            dialog.export_preset_file(path)
+            dialog.delete_preset("DROM seuls A3")
+            self.assertEqual(dialog.cbb_preset.count(), 1)
+            self.assertEqual(
+                dialog.import_preset_file(path, replace=False),
+                (["DROM seuls A3"], []),
+            )
+            write_preset_file(path, {"DROM seuls A3": dialog.options()})
+            self.assertEqual(
+                dialog.import_preset_file(path, replace=True),
+                ([], ["DROM seuls A3"]),
+            )
+        # a new dialog lists the stored presets
+        self.assertEqual(DlgMain().cbb_preset.itemData(1), "DROM seuls A3")
 
     def test_template_path(self):
         path = DlgMain.template_path("Carte : DROM / COM")

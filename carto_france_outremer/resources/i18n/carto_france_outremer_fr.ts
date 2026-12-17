@@ -4,6 +4,26 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Preset</source>
+        <translation>Préréglage</translation>
+    </message>
+    <message>
+        <source>...</source>
+        <translation>...</translation>
+    </message>
+    <message>
+        <source>Fill the dialog with the options of a saved preset</source>
+        <translation>Remplir la fenêtre avec les options d'un préréglage enregistré</translation>
+    </message>
+    <message>
+        <source>Save the current options as a preset</source>
+        <translation>Enregistrer les options actuelles comme préréglage</translation>
+    </message>
+    <message>
+        <source>Manage the presets: update, rename, delete, import, export</source>
+        <translation>Gérer les préréglages : mettre à jour, renommer, supprimer, importer, exporter</translation>
+    </message>
+    <message>
         <source>Fit the page to its content (no empty margins)</source>
         <translation>Ajuster la page au contenu (sans marges vides)</translation>
     </message>
@@ -98,6 +118,74 @@
 </context>
 <context>
     <name>DlgMain</name>
+    <message>
+        <source>(no preset)</source>
+        <translation>(aucun préréglage)</translation>
+    </message>
+    <message>
+        <source>A preset named {} already exists. Replace it?</source>
+        <translation>Un préréglage nommé {} existe déjà. Le remplacer ?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Delete the preset {}?</source>
+        <translation>Supprimer le préréglage {} ?</translation>
+    </message>
+    <message>
+        <source>Export presets</source>
+        <translation>Exporter les préréglages</translation>
+    </message>
+    <message>
+        <source>Export presets...</source>
+        <translation>Exporter les préréglages...</translation>
+    </message>
+    <message>
+        <source>Import presets</source>
+        <translation>Importer des préréglages</translation>
+    </message>
+    <message>
+        <source>Import presets...</source>
+        <translation>Importer des préréglages...</translation>
+    </message>
+    <message>
+        <source>Preset name:</source>
+        <translation>Nom du préréglage :</translation>
+    </message>
+    <message>
+        <source>Presets</source>
+        <translation>Préréglages</translation>
+    </message>
+    <message>
+        <source>Presets (*{})</source>
+        <translation>Préréglages (*{})</translation>
+    </message>
+    <message>
+        <source>Presets imported: {} added, {} replaced.</source>
+        <translation>Préréglages importés : {} ajouté(s), {} remplacé(s).</translation>
+    </message>
+    <message>
+        <source>Rename the preset</source>
+        <translation>Renommer le préréglage</translation>
+    </message>
+    <message>
+        <source>Rename...</source>
+        <translation>Renommer...</translation>
+    </message>
+    <message>
+        <source>Save as a preset</source>
+        <translation>Enregistrer comme préréglage</translation>
+    </message>
+    <message>
+        <source>These presets already exist: {}. Replace them? (No: keep the existing presets and import the others)</source>
+        <translation>Ces préréglages existent déjà : {}. Les remplacer ? (Non : garder les préréglages existants et importer les autres)</translation>
+    </message>
+    <message>
+        <source>Update the selected preset</source>
+        <translation>Mettre à jour le préréglage choisi</translation>
+    </message>
     <message>
         <source>At its place</source>
         <translation>À sa place</translation>
@@ -351,6 +439,10 @@
 <context>
     <name>CreateLayoutAlgorithm</name>
     <message>
+        <source>Preset (if set, its options replace the layout parameters below)</source>
+        <translation>Préréglage (s'il est indiqué, ses options remplacent les paramètres de mise en page ci-dessous)</translation>
+    </message>
+    <message>
         <source>Whole territory</source>
         <translation>Tout le territoire</translation>
     </message>
@@ -359,8 +451,8 @@
         <translation>Créer une mise en page France et outre-mer</translation>
     </message>
     <message>
-        <source>Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt).</source>
-        <translation>Crée une mise en page de la France métropolitaine avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt).</translation>
+        <source>Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt). A preset saved in the dialog of the plugin can give every layout option at once.</source>
+        <translation>Crée une mise en page de la France métropolitaine avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt). Un préréglage enregistré dans la fenêtre de l'extension peut fournir toutes les options de mise en page d'un coup.</translation>
     </message>
     <message>
         <source>Layout name</source>
@@ -517,6 +609,41 @@
     <message>
         <source>Could not save the template: {}</source>
         <translation>Impossible d'enregistrer le modèle : {}</translation>
+    </message>
+</context>
+<context>
+    <name>Presets</name>
+    <message>
+        <source>A preset must be a JSON object.</source>
+        <translation>Un préréglage doit être un objet JSON.</translation>
+    </message>
+    <message>
+        <source>A preset needs a name.</source>
+        <translation>Un préréglage doit avoir un nom.</translation>
+    </message>
+    <message>
+        <source>Could not read {}: {}</source>
+        <translation>Impossible de lire {} : {}</translation>
+    </message>
+    <message>
+        <source>Could not write {}: {}</source>
+        <translation>Impossible d'écrire {} : {}</translation>
+    </message>
+    <message>
+        <source>Invalid preset: {}</source>
+        <translation>Préréglage invalide : {}</translation>
+    </message>
+    <message>
+        <source>This file does not hold presets of this plugin.</source>
+        <translation>Ce fichier ne contient pas de préréglages de cette extension.</translation>
+    </message>
+    <message>
+        <source>This file was written by a newer version of the plugin: update it.</source>
+        <translation>Ce fichier a été écrit par une version plus récente de l'extension : mettez-la à jour.</translation>
+    </message>
+    <message>
+        <source>Unknown preset: {}</source>
+        <translation>Préréglage inconnu : {}</translation>
     </message>
 </context>
 </TS>

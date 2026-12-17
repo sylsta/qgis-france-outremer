@@ -50,6 +50,7 @@ from carto_france_outremer.core.layout_builder import (
     LayoutBuildError,
     LayoutOptions,
 )
+from carto_france_outremer.core.presets import PresetError, PresetStore
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     GROUP_DROM,
@@ -80,6 +81,7 @@ BASEMAP_STYLES = ["grey", "blue", "dark"]
 class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     """Create a print layout of France with its overseas territories as insets."""
 
+    PRESET = "PRESET"
     NAME = "NAME"
     TERRITORIES = "TERRITORIES"
     CORSICA = "CORSICA"
@@ -129,7 +131,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
 
     def shortHelpString(self) -> str:  # noqa: N802
         return self.tr(
-            "Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt)."  # noqa: E501
+            "Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt). A preset saved in the dialog of the plugin can give every layout option at once."  # noqa: E501
         )
 
     def icon(self) -> QIcon:
@@ -142,6 +144,15 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     # -- Parameters -----------------------------------------------------------------
 
     def initAlgorithm(self, config=None):  # noqa: N802
+        self.addParameter(
+            QgsProcessingParameterString(
+                self.PRESET,
+                self.tr(
+                    "Preset (if set, its options replace the layout parameters below)"
+                ),
+                optional=True,
+            )
+        )
         self.addParameter(
             QgsProcessingParameterString(
                 self.NAME, self.tr("Layout name"), defaultValue="France et outre-mer"
@@ -308,7 +319,24 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     # -- Processing -------------------------------------------------------------------
 
     def options_from_parameters(self, parameters, context) -> LayoutOptions:
-        """Translate the algorithm parameters into layout options."""
+        """Translate the algorithm parameters into layout options.
+
+        With a preset, the options come from the preset, except the legend layers
+        and the map theme, which belong to the project.
+        """
+        layers = self.parameterAsLayerList(parameters, self.LEGEND_LAYERS, context)
+        legend_layers = [layer.id() for layer in layers] if layers else None
+        map_theme = self.parameterAsString(parameters, self.MAP_THEME, context) or None
+        preset = self.parameterAsString(parameters, self.PRESET, context).strip()
+        if preset:
+            try:
+                options = PresetStore().get(preset)
+            except PresetError as err:
+                raise QgsProcessingException(str(err)) from err
+            options.legend_layers = legend_layers
+            options.map_theme = map_theme
+            return options
+
         territories = [
             self.inset_territories[index].id
             for index in self.parameterAsEnums(parameters, self.TERRITORIES, context)
@@ -316,7 +344,6 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
         view = self.polynesia_views[
             self.parameterAsEnum(parameters, self.POLYNESIA_VIEW, context)
         ]
-        layers = self.parameterAsLayerList(parameters, self.LEGEND_LAYERS, context)
         return LayoutOptions(
             name=self.parameterAsString(parameters, self.NAME, context).strip()
             or "France et outre-mer",
@@ -344,9 +371,8 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             sources=self.parameterAsString(parameters, self.SOURCES, context),
             show_legend=self.parameterAsBool(parameters, self.LEGEND, context),
             legend_title=self.parameterAsString(parameters, self.LEGEND_TITLE, context),
-            legend_layers=[layer.id() for layer in layers] if layers else None,
-            map_theme=self.parameterAsString(parameters, self.MAP_THEME, context)
-            or None,
+            legend_layers=legend_layers,
+            map_theme=map_theme,
             basemap=BASEMAPS[self.parameterAsEnum(parameters, self.BASEMAP, context)],
             basemap_style=BASEMAP_STYLES[
                 self.parameterAsEnum(parameters, self.BASEMAP_STYLE, context)

@@ -19,13 +19,15 @@ from qgis.core import (
     QgsProcessingException,
     QgsProcessingFeedback,
     QgsProject,
+    QgsSettings,
     QgsVectorLayer,
 )
 from qgis.testing import start_app, unittest
 
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
-from carto_france_outremer.core.layout_builder import CORSICA_MOVED
+from carto_france_outremer.core.layout_builder import CORSICA_MOVED, LayoutOptions
+from carto_france_outremer.core.presets import PRESETS_KEY, PresetStore
 from carto_france_outremer.processing.create_layout import CreateLayoutAlgorithm
 from carto_france_outremer.processing.provider import CartoFranceOutremerProvider
 
@@ -138,6 +140,44 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         self.algorithm.options_from_parameters = broken
         with self.assertRaises(QgsProcessingException):
             self.algorithm.processAlgorithm({}, self.context, self.feedback)
+
+    def test_preset(self):
+        """A preset gives the layout options; legend layers come from parameters."""
+        QgsSettings().remove(PRESETS_KEY)
+        try:
+            PresetStore().save(
+                "COM",
+                LayoutOptions(
+                    name="Preset layout",
+                    territories=["nouvelle_caledonie", "guyane"],
+                    scale_mode=ScaleMode.INDEPENDENT,
+                ),
+            )
+            results = self.run_algorithm(
+                {
+                    CreateLayoutAlgorithm.PRESET: "COM",
+                    CreateLayoutAlgorithm.NAME: "ignored",
+                    CreateLayoutAlgorithm.LEGEND_LAYERS: [self.layer.id()],
+                }
+            )
+            self.assertEqual(
+                results[CreateLayoutAlgorithm.LAYOUT_NAME], "Preset layout"
+            )
+            options = self.algorithm.options_from_parameters(
+                {
+                    CreateLayoutAlgorithm.PRESET: "COM",
+                    CreateLayoutAlgorithm.LEGEND_LAYERS: [self.layer.id()],
+                },
+                self.context,
+            )
+            self.assertEqual(options.territories, ["nouvelle_caledonie", "guyane"])
+            self.assertEqual(options.legend_layers, [self.layer.id()])
+            with self.assertRaises(QgsProcessingException):
+                self.algorithm.options_from_parameters(
+                    {CreateLayoutAlgorithm.PRESET: "missing"}, self.context
+                )
+        finally:
+            QgsSettings().remove(PRESETS_KEY)
 
 
 if __name__ == "__main__":

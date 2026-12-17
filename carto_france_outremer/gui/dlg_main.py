@@ -8,7 +8,6 @@ decorations, then build the layout and open it in the layout designer.
 # standard
 import json
 import re
-from dataclasses import asdict
 from pathlib import Path
 
 # PyQGIS
@@ -27,8 +26,12 @@ from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
+    QInputDialog,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
+    QToolButton,
     QWidget,
 )
 
@@ -55,6 +58,15 @@ from carto_france_outremer.core.layout_builder import (
     LayoutBuildError,
     LayoutBuildResult,
     LayoutOptions,
+)
+from carto_france_outremer.core.presets import (
+    FILE_SUFFIX,
+    PresetError,
+    PresetStore,
+    options_from_dict,
+    options_to_dict,
+    read_preset_file,
+    write_preset_file,
 )
 from carto_france_outremer.core.territories import (
     GROUP_COM,
@@ -97,6 +109,7 @@ class DlgMain(QDialog):
         self.territories = load_territories()
         self.territory_checkboxes: dict[str, QCheckBox] = {}
         self.last_result: LayoutBuildResult | None = None
+        self.preset_store = PresetStore()
 
         self.setWindowTitle(f"{__title__} - {self.windowTitle()}")
         self.setWindowIcon(QIcon(str(__icon_path__)))
@@ -105,6 +118,7 @@ class DlgMain(QDialog):
         self._fill_scale_and_layout()
         self._fill_decorations()
         self._fill_basemaps()
+        self._fill_presets()
 
         self.btn_create = self.btn_box.addButton(
             translate("DlgMain", "Create layout"),
@@ -216,6 +230,214 @@ class DlgMain(QDialog):
         ):
             self.cbb_basemap_style.addItem(label, style_id)
         self.cbb_basemap.currentIndexChanged.connect(self._update_basemap_info)
+
+    def _fill_presets(self) -> None:
+        """Preset list, save button and preset menu."""
+        self.btn_preset_save.setIcon(QgsApplication.getThemeIcon("mActionFileSave.svg"))
+        self.btn_preset_save.clicked.connect(self._ask_save_preset)
+        menu = QMenu(self)
+        self.act_preset_update = menu.addAction(
+            translate("DlgMain", "Update the selected preset")
+        )
+        self.act_preset_update.triggered.connect(self._update_selected_preset)
+        self.act_preset_rename = menu.addAction(translate("DlgMain", "Rename..."))
+        self.act_preset_rename.triggered.connect(self._ask_rename_preset)
+        self.act_preset_delete = menu.addAction(translate("DlgMain", "Delete"))
+        self.act_preset_delete.triggered.connect(self._ask_delete_preset)
+        menu.addSeparator()
+        menu.addAction(translate("DlgMain", "Import presets...")).triggered.connect(
+            self._ask_import_presets
+        )
+        self.act_preset_export = menu.addAction(
+            translate("DlgMain", "Export presets...")
+        )
+        self.act_preset_export.triggered.connect(self._ask_export_presets)
+        self.btn_preset_menu.setMenu(menu)
+        self.btn_preset_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.cbb_preset.activated.connect(self._apply_selected_preset)
+        self.refresh_presets()
+
+    # -- Presets -------------------------------------------------------------------
+
+    def refresh_presets(self, selected: str | None = None) -> None:
+        """List the stored presets and select one of them (or none)."""
+        self.cbb_preset.blockSignals(True)
+        self.cbb_preset.clear()
+        self.cbb_preset.addItem(translate("DlgMain", "(no preset)"), None)
+        names = self.preset_store.names()
+        for name in names:
+            self.cbb_preset.addItem(name, name)
+        self._select_data(self.cbb_preset, selected if selected in names else None)
+        self.cbb_preset.blockSignals(False)
+        self._update_preset_actions()
+
+    def selected_preset(self) -> str | None:
+        return self.cbb_preset.currentData()
+
+    def _update_preset_actions(self) -> None:
+        selected = self.selected_preset() is not None
+        self.act_preset_update.setEnabled(selected)
+        self.act_preset_rename.setEnabled(selected)
+        self.act_preset_delete.setEnabled(selected)
+        self.act_preset_export.setEnabled(self.cbb_preset.count() > 1)
+
+    def _apply_selected_preset(self) -> None:
+        name = self.selected_preset()
+        self._update_preset_actions()
+        if name is None:
+            return
+        try:
+            self.apply_options(self.preset_store.get(name))
+        except PresetError as err:
+            self._warn(str(err))
+
+    def save_preset(self, name: str) -> None:
+        """Store the current options under a name and select that preset."""
+        name = name.strip()
+        self.preset_store.save(name, self.options())
+        self.refresh_presets(name)
+
+    def delete_preset(self, name: str) -> None:
+        self.preset_store.delete(name)
+        self.refresh_presets()
+
+    def rename_preset(self, old_name: str, new_name: str) -> None:
+        self.preset_store.rename(old_name, new_name)
+        self.refresh_presets(new_name.strip())
+
+    def import_preset_file(self, path: Path, replace: bool) -> tuple[list, list]:
+        """Add the presets of a file.
+
+        :param replace: replace the presets of the same name; otherwise keep them
+        :return: names added, names replaced
+        """
+        result = self.preset_store.import_presets(read_preset_file(path), replace)
+        self.refresh_presets(self.selected_preset())
+        return result
+
+    def export_preset_file(self, path: Path) -> None:
+        """Write every stored preset to a file."""
+        write_preset_file(path, self.preset_store.load())
+
+    def _warn(self, message: str) -> None:
+        QMessageBox.warning(self, translate("DlgMain", "Presets"), message)
+
+    def _ask_name(self, title: str, name: str) -> str | None:
+        """Ask a preset name; None if cancelled or empty."""
+        name, accepted = QInputDialog.getText(
+            self, title, translate("DlgMain", "Preset name:"), text=name
+        )
+        name = name.strip()
+        return name if accepted and name else None
+
+    def _confirm_replace(self, name: str) -> bool:
+        message = translate("DlgMain", "A preset named {} already exists. Replace it?")
+        answer = QMessageBox.question(
+            self, translate("DlgMain", "Presets"), message.format(name)
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _ask_save_preset(self) -> None:
+        current = self.selected_preset()
+        name = self._ask_name(
+            translate("DlgMain", "Save as a preset"), current or self.le_name.text()
+        )
+        if not name:
+            return
+        exists = name != current and name in self.preset_store.load()
+        if exists and not self._confirm_replace(name):
+            return
+        self.save_preset(name)
+
+    def _update_selected_preset(self) -> None:
+        name = self.selected_preset()
+        if name is not None:
+            self.save_preset(name)
+
+    def _ask_rename_preset(self) -> None:
+        old_name = self.selected_preset()
+        if old_name is None:
+            return
+        new_name = self._ask_name(translate("DlgMain", "Rename the preset"), old_name)
+        if not new_name or new_name == old_name:
+            return
+        exists = new_name in self.preset_store.load()
+        if exists and not self._confirm_replace(new_name):
+            return
+        try:
+            self.rename_preset(old_name, new_name)
+        except PresetError as err:
+            self._warn(str(err))
+
+    def _ask_delete_preset(self) -> None:
+        name = self.selected_preset()
+        if name is None:
+            return
+        message = translate("DlgMain", "Delete the preset {}?")
+        answer = QMessageBox.question(
+            self, translate("DlgMain", "Presets"), message.format(name)
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.delete_preset(name)
+
+    def _preset_file_filter(self) -> str:
+        return translate("DlgMain", "Presets (*{})").format(FILE_SUFFIX)
+
+    def _ask_import_presets(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            translate("DlgMain", "Import presets"),
+            "",
+            self._preset_file_filter(),
+        )
+        if not path:
+            return
+        try:
+            imported = read_preset_file(Path(path))
+        except PresetError as err:
+            self._warn(str(err))
+            return
+        existing = sorted(set(imported) & set(self.preset_store.load()))
+        replace = False
+        if existing:
+            message = translate(
+                "DlgMain",
+                "These presets already exist: {}. Replace them? (No: keep the existing presets and import the others)",
+            )
+            answer = QMessageBox.question(
+                self,
+                translate("DlgMain", "Import presets"),
+                message.format(", ".join(existing)),
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel,
+            )
+            if answer == QMessageBox.StandardButton.Cancel:
+                return
+            replace = answer == QMessageBox.StandardButton.Yes
+        added, replaced = self.import_preset_file(Path(path), replace)
+        message = translate("DlgMain", "Presets imported: {} added, {} replaced.")
+        self.log(
+            message=message.format(len(added), len(replaced)),
+            log_level=Qgis.MessageLevel.Success,
+            push=True,
+        )
+
+    def _ask_export_presets(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            translate("DlgMain", "Export presets"),
+            f"presets{FILE_SUFFIX}",
+            self._preset_file_filter(),
+        )
+        if not path:
+            return
+        if not path.endswith(FILE_SUFFIX):
+            path += FILE_SUFFIX
+        try:
+            self.export_preset_file(Path(path))
+        except PresetError as err:
+            self._warn(str(err))
 
     # -- Widgets state -------------------------------------------------------------
 
@@ -344,22 +566,14 @@ class DlgMain(QDialog):
         if not raw:
             return LayoutOptions()
         try:
-            data = json.loads(raw)
-            data.pop("legend_layers", None)  # layer ids belong to one project
-            # before version 0.2, Corsica was a checkbox
-            if data.pop("corsica_inset", False):
-                data["corsica"] = CORSICA_INSET
-            data.pop("map_theme", None)
-            return LayoutOptions(**data)
-        except (TypeError, ValueError):
+            # layer ids and map themes belong to one project: not restored
+            return options_from_dict(json.loads(raw))
+        except (PresetError, ValueError):
             return LayoutOptions()
 
     @staticmethod
     def _save_last_options(options: LayoutOptions) -> None:
-        data = asdict(options)
-        for key in ("scale_mode", "arrangement", "orientation"):
-            data[key] = getattr(options, key).value
-        QgsSettings().setValue(SETTINGS_KEY, json.dumps(data))
+        QgsSettings().setValue(SETTINGS_KEY, json.dumps(options_to_dict(options)))
 
     # -- Actions -------------------------------------------------------------------
 

@@ -16,6 +16,16 @@ Dans les deux cas, la mise en page est ajoutée au projet. Les cartes affichent 
 
 La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Tes choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
 
+## Préréglages
+
+Un préréglage enregistre toutes les options de la fenêtre sous un nom, par exemple « DROM seuls A4 » ou « France + COM A3 ». Les couches de la légende et le thème de carte n'en font pas partie, car ils dépendent du projet.
+
+- **Choisir un préréglage** dans la liste en haut de la fenêtre remplit tous les onglets. Tu peux encore modifier les options avant de créer la mise en page.
+- **Le bouton Enregistrer**, à droite de la liste, enregistre les options actuelles sous un nom. Si ce nom existe déjà, la fenêtre demande confirmation avant de remplacer le préréglage.
+- **Le bouton « … »** ouvre un menu pour mettre à jour, renommer ou supprimer le préréglage choisi, et pour importer ou exporter des préréglages.
+
+Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans tous les projets. Pour les partager, exporte-les dans un fichier `.json`, puis importe ce fichier sur un autre poste. À l'import, si des préréglages portent déjà le même nom, la fenêtre propose de les remplacer ou de les garder et d'importer seulement les autres.
+
 ## Onglet Territoires
 
 ### La Corse
@@ -110,6 +120,7 @@ Ses paramètres reprennent les options de la fenêtre :
 
 | Paramètre | Valeurs |
 |---|---|
+| `PRESET` | Nom d'un préréglage (facultatif). S'il est indiqué, ses options remplacent tous les paramètres ci-dessous, sauf `LEGEND_LAYERS`, `MAP_THEME` et `OUTPUT_TEMPLATE` |
 | `NAME` | Nom de la mise en page |
 | `TERRITORIES` | Liste d'indices des DROM et COM, dans l'ordre de la fenêtre (les 5 DROM par défaut) |
 | `CORSICA` | 0 : à sa place ; 1 : rapprochée ; 2 : encart séparé |
