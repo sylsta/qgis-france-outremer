@@ -1,0 +1,301 @@
+diff --git a/carto_france_outremer/core/basemaps.py b/carto_france_outremer/core/basemaps.py
+index bca7b0a..6280e9e 100644
+--- a/carto_france_outremer/core/basemaps.py
++++ b/carto_france_outremer/core/basemaps.py
+@@ -202,7 +202,11 @@ def download_natural_earth(cache_dir: Path) -> Path:
+     content = bytes(reply.content())
+     if reply.error() != QNetworkReply.NetworkError.NoError or not content:
+         raise BasemapError(
+-            translate("Basemaps", "Natural Earth could not be downloaded from {}: {}").format(NATURAL_EARTH_URL, reply.errorString())  # noqa: E501
++            translate(
++                "Basemaps", "Natural Earth could not be downloaded from {}: {}"
++            ).format(
++                NATURAL_EARTH_URL, reply.errorString()
++            )  # noqa: E501
+         )
+     cache_dir.mkdir(parents=True, exist_ok=True)
+     target.write_bytes(content)
+@@ -325,7 +329,10 @@ def load_basemap(
+             )
+         if not layer.isValid():
+             raise BasemapError(
+-                translate("Basemaps", "The IGN service could not be reached: check the network connection.")  # noqa: E501
++                translate(
++                    "Basemaps",
++                    "The IGN service could not be reached: check the network connection.",
++                )  # noqa: E501
+             )
+         _add(project, layer, basemap_id)
+     result.layers.append(layer)
+diff --git a/carto_france_outremer/core/composition.py b/carto_france_outremer/core/composition.py
+index 569c131..ad3c6d6 100644
+--- a/carto_france_outremer/core/composition.py
++++ b/carto_france_outremer/core/composition.py
+@@ -287,9 +287,11 @@ def _pack(
+                 return None
+         if new_scale <= scale * (1 + 1e-9):
+             free_widths = [w for w, free in zip(widths, has_free) if free]
+-            return _Packing(groups, widths, scale, free_factor) if (
+-                free_widths or not free_count
+-            ) else None
++            return (
++                _Packing(groups, widths, scale, free_factor)
++                if (free_widths or not free_count)
++                else None
++            )
+         scale = new_scale
+     return None
+ 
+diff --git a/carto_france_outremer/core/layout_builder.py b/carto_france_outremer/core/layout_builder.py
+index bf3a111..35bc134 100644
+--- a/carto_france_outremer/core/layout_builder.py
++++ b/carto_france_outremer/core/layout_builder.py
+@@ -93,7 +93,6 @@ CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET
+ CORSICA_MOVED_GAP_M = 2000.0
+ 
+ 
+-
+ def _segment_mode(name: str):
+     """Scale bar segment size mode, wherever this QGIS version defines it."""
+     for owner, enum_name in (
+@@ -436,9 +435,7 @@ class LayoutBuilder:
+         )
+         sources_label.setId(translate("LayoutBuilder", "Sources"))
+         if options.show_legend:
+-            legend = self._add_legend(
+-                layout, main_map, main_rect, composition, options
+-            )
++            legend = self._add_legend(layout, main_map, main_rect, composition, options)
+             self._place_legend(
+                 legend, self._estimate_legend_size(legend), main_rect, composition
+             )
+@@ -983,15 +980,27 @@ class LayoutBuilder:
+             ]
+             if uncovered:
+                 messages.append(
+-                    translate("LayoutBuilder", "The basemap does not cover: {}.").format(", ".join(uncovered))  # noqa: E501
++                    translate(
++                        "LayoutBuilder", "The basemap does not cover: {}."
++                    ).format(
++                        ", ".join(uncovered)
++                    )  # noqa: E501
+                 )
+         for code, map_id in composition.warnings:
+             if code == "too_small":
+                 messages.append(
+-                    translate("LayoutBuilder", "{} is very small at the common scale: consider the mixed or independent scale mode.").format(titles.get(map_id, map_id))  # noqa: E501
++                    translate(
++                        "LayoutBuilder",
++                        "{} is very small at the common scale: consider the mixed or independent scale mode.",
++                    ).format(
++                        titles.get(map_id, map_id)
++                    )  # noqa: E501
+                 )
+             elif code == "main_reduced":
+                 messages.append(
+-                    translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # noqa: E501
++                    translate(
++                        "LayoutBuilder",
++                        "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.",
++                    )  # noqa: E501
+                 )
+         return messages
+diff --git a/carto_france_outremer/gui/dlg_main.py b/carto_france_outremer/gui/dlg_main.py
+index 5420fd8..56a859b 100644
+--- a/carto_france_outremer/gui/dlg_main.py
++++ b/carto_france_outremer/gui/dlg_main.py
+@@ -51,8 +51,8 @@ from carto_france_outremer.core.layout_builder import (
+     CORSICA_IN_PLACE,
+     CORSICA_INSET,
+     CORSICA_MOVED,
+-    LayoutBuildError,
+     LayoutBuilder,
++    LayoutBuildError,
+     LayoutBuildResult,
+     LayoutOptions,
+ )
+@@ -221,14 +221,23 @@ class DlgMain(QDialog):
+ 
+     def _update_basemap_info(self) -> None:
+         basemap_id = self.cbb_basemap.currentData()
+-        ign = translate("DlgMain", "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.")  # noqa: E501
++        ign = translate(
++            "DlgMain",
++            "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.",
++        )  # noqa: E501
+         infos = {
+             None: translate("DlgMain", "The maps show the layers of the project only."),
+-            NATURAL_EARTH: translate("DlgMain", "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps."),  # noqa: E501
++            NATURAL_EARTH: translate(
++                "DlgMain",
++                "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps.",
++            ),  # noqa: E501
+             PLAN_IGN_VECTOR: ign,
+             PLAN_IGN_RASTER: ign
+             + " "
+-            + translate("DlgMain", "Raster tiles can look blurry when printed: prefer the vector tiles."),  # noqa: E501
++            + translate(
++                "DlgMain",
++                "Raster tiles can look blurry when printed: prefer the vector tiles.",
++            ),  # noqa: E501
+             IGN_ORTHOPHOTOS: ign,
+         }
+         self.lbl_basemap_info.setText(infos.get(basemap_id, ""))
+@@ -236,9 +245,17 @@ class DlgMain(QDialog):
+ 
+     def _update_scale_help(self) -> None:
+         helps = {
+-            ScaleMode.COMMON.value: translate("DlgMain", "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny."),  # noqa: E501
+-            ScaleMode.INDEPENDENT.value: translate("DlgMain", "Every inset map framed on its own, with its own scale bar."),  # noqa: E501
+-            ScaleMode.MIXED.value: translate("DlgMain", "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar."),  # noqa: E501
++            ScaleMode.COMMON.value: translate(
++                "DlgMain",
++                "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny.",
++            ),  # noqa: E501
++            ScaleMode.INDEPENDENT.value: translate(
++                "DlgMain", "Every inset map framed on its own, with its own scale bar."
++            ),  # noqa: E501
++            ScaleMode.MIXED.value: translate(
++                "DlgMain",
++                "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.",
++            ),  # noqa: E501
+         }
+         self.lbl_scale_help.setText(helps.get(self.cbb_scale_mode.currentData(), ""))
+ 
+@@ -303,13 +320,9 @@ class DlgMain(QDialog):
+         self._select_data(self.cbb_corsica, options.corsica)
+         self._select_data(self.cbb_polynesia_view, options.views.get(POLYNESIA_ID))
+         self._select_data(self.cbb_scale_mode, ScaleMode(options.scale_mode).value)
+-        self._select_data(
+-            self.cbb_arrangement, Arrangement(options.arrangement).value
+-        )
++        self._select_data(self.cbb_arrangement, Arrangement(options.arrangement).value)
+         self._select_data(self.cbb_page_format, options.page_format)
+-        self._select_data(
+-            self.cbb_orientation, Orientation(options.orientation).value
+-        )
++        self._select_data(self.cbb_orientation, Orientation(options.orientation).value)
+         self.le_name.setText(options.name)
+         self.le_title.setText(options.title)
+         self.le_sources.setText(options.sources)
+@@ -373,7 +386,11 @@ class DlgMain(QDialog):
+                 )
+             else:
+                 self.log(
+-                    message=translate("DlgMain", "Could not save the template: {}").format(path),  # noqa: E501
++                    message=translate(
++                        "DlgMain", "Could not save the template: {}"
++                    ).format(
++                        path
++                    ),  # noqa: E501
+                     log_level=Qgis.MessageLevel.Warning,
+                     push=True,
+                 )
+@@ -401,4 +418,3 @@ class DlgMain(QDialog):
+         if self.iface is not None:
+             self.iface.openLayoutDesigner(result.layout)
+         self.accept()
+-
+diff --git a/carto_france_outremer/processing/create_layout.py b/carto_france_outremer/processing/create_layout.py
+index 85f8993..1ac19b6 100644
+--- a/carto_france_outremer/processing/create_layout.py
++++ b/carto_france_outremer/processing/create_layout.py
+@@ -46,8 +46,8 @@ from carto_france_outremer.core.layout_builder import (
+     CORSICA_INSET,
+     CORSICA_MOVED,
+     DROM_IDS,
+-    LayoutBuildError,
+     LayoutBuilder,
++    LayoutBuildError,
+     LayoutOptions,
+ )
+ from carto_france_outremer.core.territories import (
+diff --git a/tests/qgis/test_create_layout_algorithm.py b/tests/qgis/test_create_layout_algorithm.py
+index 1833432..ccee62b 100644
+--- a/tests/qgis/test_create_layout_algorithm.py
++++ b/tests/qgis/test_create_layout_algorithm.py
+@@ -124,9 +124,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
+             path = Path(tmp) / "carte.qpt"
+             results = self.run_algorithm({"OUTPUT_TEMPLATE": str(path)})
+             self.assertTrue(path.is_file())
+-            self.assertEqual(
+-                results[CreateLayoutAlgorithm.OUTPUT_TEMPLATE], str(path)
+-            )
++            self.assertEqual(results[CreateLayoutAlgorithm.OUTPUT_TEMPLATE], str(path))
+ 
+     def test_error_becomes_processing_exception(self):
+         """A layout that cannot be built fails the algorithm with a clear error."""
+diff --git a/tests/qgis/test_layout_builder.py b/tests/qgis/test_layout_builder.py
+index 1a385d9..9c1f611 100644
+--- a/tests/qgis/test_layout_builder.py
++++ b/tests/qgis/test_layout_builder.py
+@@ -15,16 +15,16 @@ from pathlib import Path
+ # PyQGIS
+ from qgis.core import (
+     Qgis,
+-    QgsLegendStyle,
+     QgsLayoutExporter,
+     QgsLayoutItem,
+     QgsLayoutItemGroup,
+-    QgsLayoutItemPage,
+     QgsLayoutItemLabel,
+     QgsLayoutItemLegend,
+     QgsLayoutItemMap,
++    QgsLayoutItemPage,
+     QgsLayoutItemPolyline,
+     QgsLayoutItemScaleBar,
++    QgsLegendStyle,
+     QgsPointXY,
+     QgsPrintLayout,
+     QgsProject,
+@@ -42,8 +42,8 @@ from carto_france_outremer.core.layout_builder import (
+     CORSICA_IN_PLACE,
+     CORSICA_INSET,
+     CORSICA_MOVED,
+-    LayoutBuildError,
+     LayoutBuilder,
++    LayoutBuildError,
+     LayoutOptions,
+ )
+ 
+@@ -139,9 +139,7 @@ class TestLayoutBuilder(unittest.TestCase):
+             self.assertEqual(scalebar.labelBarSpace(), 1.0)
+             self.assertIn(round(mantissa, 6), (1.0, 2.0, 5.0), scalebar.id())
+             frame = scalebar.linkedMap().sceneBoundingRect()
+-            self.assertTrue(
+-                frame.contains(scalebar.sceneBoundingRect()), scalebar.id()
+-            )
++            self.assertTrue(frame.contains(scalebar.sceneBoundingRect()), scalebar.id())
+         self.assertEqual(len(maps), 6)
+ 
+     def test_mixed_mode_with_com_and_views(self):
+diff --git a/tests/unit/test_composition.py b/tests/unit/test_composition.py
+index fe0e650..20be062 100644
+--- a/tests/unit/test_composition.py
++++ b/tests/unit/test_composition.py
+@@ -104,9 +104,7 @@ class TestCompose(unittest.TestCase):
+                             composition = compose(
+                                 width,
+                                 height,
+-                                MapRequest(
+-                                    "metropole", *SIZES["metropole"], common
+-                                ),
++                                MapRequest("metropole", *SIZES["metropole"], common),
+                                 requests(DROM, common),
+                                 arrangement,
+                             )
+diff --git a/tests/unit/test_territories.py b/tests/unit/test_territories.py
+index d52bae1..c7cbc66 100644
+--- a/tests/unit/test_territories.py
++++ b/tests/unit/test_territories.py
+@@ -121,9 +121,7 @@ class TestValidation(unittest.TestCase):
+                 "territories": [self._territory(bbox=[0, 0, 1, 95])]
+             },
+             "duplicated id": {"territories": [self._territory(), self._territory()]},
+-            "bad view": {
+-                "territories": [self._territory(views={"v": {"name": "V"}})]
+-            },
++            "bad view": {"territories": [self._territory(views={"v": {"name": "V"}})]},
+         }
+         for label, data in cases.items():
+             with self.subTest(label), self.assertRaises(TerritoryError):
