@@ -165,6 +165,23 @@ Le cadre principal est ensuite resserré sur la métropole à son échelle, et c
 
 Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme 1, 2 ou 5 × 10ⁿ qui tient dans environ 30 % de la largeur du cadre, en km, ou en m sous 1 km.
 
+**Ordre des encarts.** L'ordre de `LayoutOptions.territories` est l'ordre de lecture. La Corse y figure quand elle est en encart ; sinon, elle vient en tête. Dans la fenêtre, un territoire coché se place juste après celui qui le précède dans l'ordre par défaut (l'ordre du fichier), ou en tête si aucun ne le précède (`insert_at_default_place`).
+
+#### Encarts en mer (`compose_sea`)
+
+La carte principale remplit la zone des cartes. Son emprise s'agrandit jusqu'à la forme de la page : 2/3 de l'agrandissement horizontal vont à l'ouest, et tout va à l'ouest quand la Corse est rapprochée (la carte est alors ancrée sur son bord est). L'agrandissement vertical est partagé moitié-moitié.
+
+Les zones que les encarts peuvent couvrir sont définies dans `territoires.json` (`sea_areas` de la métropole). Ce sont des rectangles en Lambert-93, ouverts sur un ou plusieurs côtés, tracés à 15 km au moins des côtes et frontières françaises. Ils ont été calculés à partir de points de référence (Ouessant, île d'Yeu, Hendaye, Lamanère, Cerbère, Porquerolles, Givet, Lauterbourg, Menton, cap Corse, Bonifacio, etc.). Des rectangles plutôt que des polygones : le calcul reste en Python pur, rapide et testable sans QGIS.
+
+Le placement suit ces règles :
+
+1. Chaque encart, dans l'ordre, prend la première zone où il tient. Dans la zone, il prend la place la plus proche du coin de départ, colonne après colonne ou rangée après rangée (heuristique « bottom-left fill » : positions candidates aux bords des zones et des éléments déjà posés).
+2. Le coin haut gauche est réservé au titre et à la barre d'échelle de la carte principale. La Corse rapprochée est un obstacle.
+3. Les encarts à échelle commune ont l'échelle de la carte principale. Les encarts indépendants ont tous le même grand côté, le plus grand qui permet de tout placer (recherche par dichotomie, entre 15 mm et 32 % du petit côté du cadre).
+4. Si cela ne tient pas, la carte principale est dézoomée par étapes (× 1 à × 1,7).
+5. Si cela ne tient toujours pas : sans débordement autorisé, `InsetsDoNotFitError` (puis `SeaOverflowError` côté constructeur, et la fenêtre propose de déborder) ; avec débordement, les derniers encarts vont dans une colonne à gauche (composition classique), et les autres en mer.
+6. La légende, mesurée avant la composition, prend une place libre en partant des dernières zones (est et sud), sinon le coin bas gauche de la carte principale.
+
 ### 3.2 `territoires.json`
 
 C'est le seul endroit à maintenir. Chaque territoire y a une fiche : son nom, son groupe (DROM ou COM), son code EPSG local, ses limites en longitude et latitude, et ses sous-parties (archipels, Saint-Martin et Saint-Barthélemy).
@@ -201,7 +218,9 @@ Limites en longitude et latitude déjà utilisées dans le script de test :
 
 ### 3.3 Préréglages
 
-Des fichiers JSON enregistrent une combinaison d'options (« Rapport A4 », « Diapo 16:9 »…), à partager en équipe. Les derniers choix de l'utilisateur sont gardés dans les préférences du plugin (`toolbelt/preferences.py`).
+Un préréglage est un jeu d'options nommé (« DROM seuls A4 », « France + COM A3 »…). Il exclut les couches de légende et le thème de carte, qui dépendent du projet (`core/presets.py`). Les préréglages sont gardés dans le profil QGIS (`plugins/carto_france_outremer/presets`). Ils s'échangent par fichiers JSON (`format: carto_france_outremer.presets`, `version: 1`). La lecture est tolérante : une clé inconnue est ignorée, et l'ancienne case « Corse en encart » est convertie. Un fichier d'une version plus récente est refusé. Les derniers choix de l'utilisateur sont gardés dans le profil (`plugins/carto_france_outremer/last_options`), avec la même conversion.
+
+**Traductions.** pylupdate5 n'extrait pas un appel `translate()` écrit sur plusieurs lignes avec une virgule finale, la forme que Black impose aux longues chaînes. Ces appels tiennent donc sur une ligne marquée `# fmt: skip`. `tests/unit/test_translations.py` vérifie cette forme pour chaque appel, ainsi que la présence de la traduction française.
 
 ## 4. Fonds de carte
 
