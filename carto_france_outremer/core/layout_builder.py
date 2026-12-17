@@ -19,16 +19,17 @@ from qgis.core import (
     QgsCoordinateTransform,
     QgsExpressionContextUtils,
     QgsLayoutItem,
+    QgsLayoutItemGroup,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutItemPage,
     QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsLayoutMeasurement,
     QgsLayoutObject,
     QgsLayoutPoint,
     QgsLayoutSize,
-    QgsMargins,
     QgsLegendStyle,
     QgsLineSymbol,
     QgsPrintLayout,
@@ -258,6 +259,43 @@ def _free_rects(composition: Composition, gap: float = 3.0) -> list[Rect]:
     return sorted(free, key=lambda r: r.width * r.height, reverse=True)
 
 
+def _fit_page(layout: QgsPrintLayout, margin: float) -> None:
+    """Shrink the page around its items, with a margin (mm).
+
+    QgsLayoutPageCollection.resizeToContents() moves grouped items twice (with
+    their group and on their own): only top-level items are moved here.
+    """
+    items = [
+        item
+        for item in layout.items()
+        if isinstance(item, QgsLayoutItem)
+        and not isinstance(item, (QgsLayoutItemPage, QgsLayoutItemGroup))
+    ]
+    if not items:
+        return
+    bounds = items[0].sceneBoundingRect()
+    for item in items[1:]:
+        bounds = bounds.united(item.sceneBoundingRect())
+    dx, dy = margin - bounds.left(), margin - bounds.top()
+
+    top_level = [
+        item
+        for item in layout.items()
+        if isinstance(item, QgsLayoutItem)
+        and not isinstance(item, QgsLayoutItemPage)
+        and item.parentGroup() is None
+    ]
+    for item in top_level:
+        position = item.positionWithUnits()
+        item.attemptMove(
+            QgsLayoutPoint(position.x() + dx, position.y() + dy, MM),
+            useReferencePoint=True,
+        )
+    layout.pageCollection().page(0).setPageSize(
+        QgsLayoutSize(bounds.width() + 2 * margin, bounds.height() + 2 * margin, MM)
+    )
+
+
 def _place(item: QgsLayoutItem, rect: Rect) -> None:
     item.attemptMove(QgsLayoutPoint(rect.x, rect.y, MM))
     item.attemptResize(QgsLayoutSize(rect.width, rect.height, MM))
@@ -410,9 +448,7 @@ class LayoutBuilder:
             # width, then the page around every item
             title.adjustSizeToText()
             sources_label.adjustSizeToText()
-            layout.pageCollection().resizeToContents(
-                QgsMargins(8.0, 8.0, 8.0, 8.0), MM
-            )
+            _fit_page(layout, margin=8.0)
 
         if add_to_project:
             self.project.layoutManager().addLayout(layout)
