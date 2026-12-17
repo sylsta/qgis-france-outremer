@@ -126,6 +126,8 @@ class TestLayoutBuilder(unittest.TestCase):
         for scalebar in scalebars:
             value = scalebar.unitsPerSegment()
             mantissa = value / 10 ** math.floor(math.log10(value))
+            self.assertEqual(scalebar.boxContentSpace(), 0.5)
+            self.assertEqual(scalebar.labelBarSpace(), 1.0)
             self.assertIn(round(mantissa, 6), (1.0, 2.0, 5.0), scalebar.id())
             frame = scalebar.linkedMap().sceneBoundingRect()
             self.assertTrue(

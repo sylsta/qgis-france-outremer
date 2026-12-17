@@ -729,6 +729,8 @@ class LayoutBuilder:
         if _SEGMENT_FIXED is not None:
             scalebar.setSegmentSizeMode(_SEGMENT_FIXED)
         scalebar.setHeight(1.2)
+        scalebar.setBoxContentSpace(0.5)  # box margin, mm
+        scalebar.setLabelBarSpace(1.0)  # label margin, mm
         scalebar.setTextFormat(_text_format(6))
         scalebar.setBackgroundEnabled(True)
         scalebar.setBackgroundColor(QColor(255, 255, 255, 200))
