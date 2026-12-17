@@ -98,6 +98,9 @@ class TestLayoutBuilder(unittest.TestCase):
         self.assertEqual(len(scalebars), 1)
         self.assertEqual(scalebars[0].linkedMap().id(), "France métropolitaine")
         self.assertEqual(scalebars[0].mapUnitsPerScaleBarUnit(), 1)
+        # every map has a border, the main one included
+        for name, layout_map in maps.items():
+            self.assertTrue(layout_map.frameEnabled(), name)
         # registered in the project
         self.assertIs(self.project.layoutManager().layoutByName(layout.name()), layout)
         # tiny islands are reported to the user

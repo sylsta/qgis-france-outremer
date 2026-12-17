@@ -388,7 +388,7 @@ class LayoutBuilder:
             main_rect,
             composition.common_scale,
             options,
-            frame=False,
+            frame=True,
             scalebar=True,
             background=background,
         )
