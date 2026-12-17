@@ -396,7 +396,10 @@ class LayoutBuilder:
         )
         sources_label.setId(translate("LayoutBuilder", "Sources"))
         if options.show_legend:
-            self._add_legend(layout, main_map, main_rect, composition, options)
+            legend = self._add_legend(
+                layout, main_map, main_rect, composition, options
+            )
+            self._place_legend(layout, legend, main_rect, composition)
 
         if options.fit_page_to_content:
             # texts as wide as their content, so that they do not hold the page
@@ -804,6 +807,22 @@ class LayoutBuilder:
         legend.setBackgroundEnabled(True)
         legend.setBackgroundColor(QColor(255, 255, 255, 220))
         legend.setResizeToContents(True)
+        return legend
+
+    @staticmethod
+    def _place_legend(
+        layout: QgsPrintLayout,
+        legend: QgsLayoutItemLegend,
+        main_rect: Rect,
+        composition: Composition,
+    ) -> None:
+        """Size the legend, then put it in the free room left by the insets if it
+        fits there, otherwise in the bottom-left corner of the main map.
+
+        The legend items are only built when the layout is refreshed: measuring it
+        before gives a size that is too small.
+        """
+        layout.refresh()
         if hasattr(legend, "updateLegend"):
             legend.updateLegend()
         legend.adjustBoxSize()
@@ -818,7 +837,6 @@ class LayoutBuilder:
         if place is None:
             place = (main_rect.x + 2, main_rect.bottom - height - 2)
         legend.attemptMove(QgsLayoutPoint(*place, MM))
-        return legend
 
     # -- Helpers -------------------------------------------------------------------
 

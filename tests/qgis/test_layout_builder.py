@@ -198,8 +198,10 @@ class TestLayoutBuilder(unittest.TestCase):
         ):
             layout = self.builder.build(options, add_to_project=False).layout
             legend = items_of(layout, QgsLayoutItemLegend)[0]
+            layout.refresh()  # as when the layout is opened or exported
             self.assertTrue(
-                self._page_rect(layout).contains(legend.sceneBoundingRect())
+                self._page_rect(layout).contains(legend.sceneBoundingRect()),
+                (self._page_rect(layout), legend.sceneBoundingRect()),
             )
 
     def test_main_frame_fitted_to_metropole(self):
@@ -225,6 +227,7 @@ class TestLayoutBuilder(unittest.TestCase):
                     LayoutOptions(corsica=corsica, fit_page_to_content=True),
                     add_to_project=False,
                 ).layout
+                layout.refresh()  # as when the layout is opened or exported
                 page = self._page_rect(layout)
                 self.assertLess(page.width(), 297)
                 for item in layout.items():
@@ -234,7 +237,8 @@ class TestLayoutBuilder(unittest.TestCase):
                         continue
                     rect = item.sceneBoundingRect()
                     self.assertTrue(
-                        page.adjusted(7, 7, -7, -7).contains(rect), item.id()
+                        page.adjusted(7, 7, -7, -7).contains(rect),
+                        (item.id(), page, rect),
                     )
 
     def test_unknown_corsica_option(self):
