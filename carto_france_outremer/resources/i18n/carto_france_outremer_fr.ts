@@ -4,6 +4,34 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Order of the inset maps</source>
+        <translation>Ordre des encarts</translation>
+    </message>
+    <message>
+        <source>Reading order of the inset maps: drag them, or use the arrows</source>
+        <translation>Ordre de lecture des encarts : à modifier par glisser-déposer ou avec les flèches</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>Monter</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>Descendre</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Haut</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Default order</source>
+        <translation>Ordre par défaut</translation>
+    </message>
+    <message>
         <source>Preset</source>
         <translation>Préréglage</translation>
     </message>
@@ -442,6 +470,14 @@
 </context>
 <context>
     <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Order of the inset maps (territory ids separated by commas, default order if empty)</source>
+        <translation>Ordre des encarts (identifiants de territoires séparés par des virgules, ordre par défaut si vide)</translation>
+    </message>
+    <message>
+        <source>Unknown territories in the order: {}. Known ids: {}</source>
+        <translation>Territoires inconnus dans l'ordre : {}. Identifiants connus : {}</translation>
+    </message>
     <message>
         <source>Preset (if set, its options replace the layout parameters below)</source>
         <translation>Préréglage (s'il est indiqué, ses options remplacent les paramètres de mise en page ci-dessous)</translation>

@@ -8,6 +8,7 @@ decorations, then build the layout and open it in the layout designer.
 # standard
 import json
 import re
+from functools import partial
 from pathlib import Path
 
 # PyQGIS
@@ -71,6 +72,8 @@ from carto_france_outremer.core.presets import (
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     GROUP_DROM,
+    default_inset_order,
+    insert_at_default_place,
     load_territories,
     territories_by_group,
 )
@@ -108,6 +111,7 @@ class DlgMain(QDialog):
         self.project = QgsProject.instance()
         self.territories = load_territories()
         self.territory_checkboxes: dict[str, QCheckBox] = {}
+        self.default_order = default_inset_order(self.territories)
         self.last_result: LayoutBuildResult | None = None
         self.preset_store = PresetStore()
 
@@ -144,6 +148,7 @@ class DlgMain(QDialog):
             (translate("DlgMain", "In a separate inset map"), CORSICA_INSET),
         ):
             self.cbb_corsica.addItem(label, mode)
+        self.cbb_corsica.currentIndexChanged.connect(self._corsica_changed)
 
         for group, grid in ((GROUP_DROM, self.lyt_drom), (GROUP_COM, self.lyt_com)):
             for index, territory in enumerate(
@@ -153,6 +158,13 @@ class DlgMain(QDialog):
                 checkbox.setObjectName(f"chk_{territory.id}")
                 grid.addWidget(checkbox, index // 2, index % 2)
                 self.territory_checkboxes[territory.id] = checkbox
+                checkbox.toggled.connect(partial(self._territory_toggled, territory.id))
+
+        self.btn_inset_up.setIcon(QgsApplication.getThemeIcon("mActionArrowUp.svg"))
+        self.btn_inset_down.setIcon(QgsApplication.getThemeIcon("mActionArrowDown.svg"))
+        self.btn_inset_up.clicked.connect(partial(self.move_inset, -1))
+        self.btn_inset_down.clicked.connect(partial(self.move_inset, 1))
+        self.btn_inset_default_order.clicked.connect(self.reset_inset_order)
 
         polynesia = self.territories.get(POLYNESIA_ID)
         self.cbb_polynesia_view.addItem(translate("DlgMain", "Whole territory"), None)
@@ -256,6 +268,59 @@ class DlgMain(QDialog):
         self.btn_preset_menu.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.cbb_preset.activated.connect(self._apply_selected_preset)
         self.refresh_presets()
+
+    # -- Order of the inset maps ---------------------------------------------------
+
+    def inset_order(self) -> list[str]:
+        """Territory ids of the inset maps, in the order of the list."""
+        return [
+            self.lst_inset_order.item(row).data(Qt.ItemDataRole.UserRole)
+            for row in range(self.lst_inset_order.count())
+        ]
+
+    def set_inset_order(self, territory_ids: list[str]) -> None:
+        current = self.lst_inset_order.currentItem()
+        selected = current.data(Qt.ItemDataRole.UserRole) if current else None
+        self.lst_inset_order.clear()
+        for territory_id in territory_ids:
+            territory = self.territories.get(territory_id)
+            item = QListWidgetItem(territory.name if territory else territory_id)
+            item.setData(Qt.ItemDataRole.UserRole, territory_id)
+            self.lst_inset_order.addItem(item)
+            if territory_id == selected:
+                self.lst_inset_order.setCurrentItem(item)
+
+    def _show_inset(self, territory_id: str, shown: bool) -> None:
+        """Add a territory to the order at its default place, or remove it."""
+        order = self.inset_order()
+        if shown:
+            order = insert_at_default_place(order, territory_id, self.default_order)
+        else:
+            order = [i for i in order if i != territory_id]
+        self.set_inset_order(order)
+
+    def _territory_toggled(self, territory_id: str, checked: bool) -> None:
+        self._show_inset(territory_id, checked)
+
+    def _corsica_changed(self) -> None:
+        self._show_inset("corse", self.cbb_corsica.currentData() == CORSICA_INSET)
+
+    def move_inset(self, step: int) -> None:
+        """Move the selected inset up (-1) or down (+1)."""
+        row = self.lst_inset_order.currentRow()
+        target = row + step
+        if row < 0 or not 0 <= target < self.lst_inset_order.count():
+            return
+        item = self.lst_inset_order.takeItem(row)
+        self.lst_inset_order.insertItem(target, item)
+        self.lst_inset_order.setCurrentRow(target)
+
+    def reset_inset_order(self) -> None:
+        """Put the insets back in the default order."""
+        rank = {tid: index for index, tid in enumerate(self.default_order)}
+        self.set_inset_order(
+            sorted(self.inset_order(), key=lambda tid: rank.get(tid, len(rank)))
+        )
 
     # -- Presets -------------------------------------------------------------------
 
@@ -483,11 +548,8 @@ class DlgMain(QDialog):
 
     def options(self) -> LayoutOptions:
         """Read the user choices from the widgets."""
-        territories = [
-            territory_id
-            for territory_id, checkbox in self.territory_checkboxes.items()
-            if checkbox.isChecked()
-        ]
+        # in the chosen order; Corsica is listed only when it is in an inset
+        territories = self.inset_order()
         views = {}
         if self.cbb_polynesia_view.currentData():
             views[POLYNESIA_ID] = self.cbb_polynesia_view.currentData()
@@ -523,6 +585,18 @@ class DlgMain(QDialog):
         for territory_id, checkbox in self.territory_checkboxes.items():
             checkbox.setChecked(territory_id in options.territories)
         self._select_data(self.cbb_corsica, options.corsica)
+        # the order of the options, then any inset missing from it at its place
+        shown = [
+            territory_id
+            for territory_id, checkbox in self.territory_checkboxes.items()
+            if checkbox.isChecked()
+        ]
+        if options.corsica == CORSICA_INSET:
+            shown.append("corse")
+        order = [i for i in dict.fromkeys(options.territories) if i in shown]
+        for territory_id in shown:
+            order = insert_at_default_place(order, territory_id, self.default_order)
+        self.set_inset_order(order)
         self._select_data(self.cbb_polynesia_view, options.views.get(POLYNESIA_ID))
         self._select_data(self.cbb_scale_mode, ScaleMode(options.scale_mode).value)
         self._select_data(self.cbb_arrangement, Arrangement(options.arrangement).value)

@@ -20,6 +20,8 @@ from carto_france_outremer.core.territories import (
     GROUP_METROPOLE,
     BBox,
     TerritoryError,
+    default_inset_order,
+    insert_at_default_place,
     load_territories,
     territories_by_group,
 )
@@ -81,6 +83,34 @@ class TestShippedTerritories(unittest.TestCase):
             self.assertLessEqual(inner.lat_max, outer.lat_max)
         with self.assertRaises(KeyError):
             polynesie.view("unknown")
+
+
+class TestInsetOrder(unittest.TestCase):
+    """Default inset order and default place of a ticked territory."""
+
+    def test_default_order(self):
+        order = default_inset_order(load_territories())
+        self.assertNotIn("metropole", order)
+        self.assertEqual(order[:3], ["corse", "guadeloupe", "martinique"])
+        self.assertEqual(order[-1], "nouvelle_caledonie")
+
+    def test_insert_at_default_place(self):
+        default = ["a", "b", "c", "d", "e"]
+        for order, territory, expected in (
+            ([], "c", ["c"]),
+            (["a", "d"], "c", ["a", "c", "d"]),
+            (["b", "d"], "a", ["a", "b", "d"]),
+            (["a", "b"], "e", ["a", "b", "e"]),
+            # the user moved d before a: c still goes right after a
+            (["d", "a"], "c", ["d", "a", "c"]),
+            (["d", "b"], "a", ["a", "d", "b"]),  # first: nothing precedes it
+            (["a", "c"], "c", ["a", "c"]),  # already there
+            (["a"], "unknown", ["a", "unknown"]),  # unknown ids go last
+        ):
+            with self.subTest(order=order, territory=territory):
+                self.assertEqual(
+                    insert_at_default_place(order, territory, default), expected
+                )
 
 
 class TestValidation(unittest.TestCase):

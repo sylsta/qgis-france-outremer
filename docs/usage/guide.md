@@ -54,6 +54,16 @@ Chaque territoire utilise son SCR local :
 | Polynésie française | EPSG:3297 (RGPF / UTM 6S) |
 | Nouvelle-Calédonie | EPSG:3163 (RGNC91-93 / Lambert NC) |
 
+### L'ordre des encarts
+
+La liste **Ordre des encarts**, à droite de l'onglet, montre les encarts dans leur ordre de lecture : de haut en bas dans une colonne, puis la colonne suivante ; de gauche à droite dans un bandeau, puis la rangée suivante. La Corse y figure quand elle est dans un encart séparé.
+
+- Pour changer l'ordre, fais glisser un territoire dans la liste, ou sélectionne-le et utilise les flèches.
+- Un territoire que tu coches se place juste après celui qui le précède dans l'ordre par défaut (Corse, puis les DROM, puis les COM, comme dans les cases à cocher). Si aucun territoire de la liste ne le précède, il se place en tête.
+- Le bouton **Ordre par défaut** remet tous les encarts dans cet ordre.
+
+L'ordre est mémorisé avec les autres choix et dans les préréglages.
+
 ### Le cadrage de la Polynésie
 
 La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscules. Quand elle est cochée, tu peux choisir de la cadrer en entier, sur les îles de la Société, ou sur Tahiti et Moorea.
@@ -123,6 +133,7 @@ Ses paramètres reprennent les options de la fenêtre :
 | `PRESET` | Nom d'un préréglage (facultatif). S'il est indiqué, ses options remplacent tous les paramètres ci-dessous, sauf `LEGEND_LAYERS`, `MAP_THEME` et `OUTPUT_TEMPLATE` |
 | `NAME` | Nom de la mise en page |
 | `TERRITORIES` | Liste d'indices des DROM et COM, dans l'ordre de la fenêtre (les 5 DROM par défaut) |
+| `INSET_ORDER` | Ordre des encarts : identifiants séparés par des virgules, par exemple `mayotte, guadeloupe` (facultatif). Les territoires non cités suivent, dans l'ordre par défaut ; `corse` place la Corse quand elle est en encart. Identifiants : `corse`, `guadeloupe`, `martinique`, `guyane`, `reunion`, `mayotte`, `saint_pierre_et_miquelon`, `saint_martin_saint_barthelemy`, `wallis_et_futuna`, `polynesie_francaise`, `nouvelle_caledonie` |
 | `CORSICA` | 0 : à sa place ; 1 : rapprochée ; 2 : encart séparé |
 | `POLYNESIA_VIEW` | 0 : tout le territoire ; 1 : îles de la Société ; 2 : Tahiti et Moorea |
 | `SCALE_MODE` | 0 : commune ; 1 : indépendantes ; 2 : mixte |

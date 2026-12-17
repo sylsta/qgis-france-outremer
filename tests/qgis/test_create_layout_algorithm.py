@@ -141,6 +141,24 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         with self.assertRaises(QgsProcessingException):
             self.algorithm.processAlgorithm({}, self.context, self.feedback)
 
+    def test_inset_order(self):
+        """The order parameter sorts the insets; unnamed ones keep their order."""
+        options = self.algorithm.options_from_parameters(
+            {
+                CreateLayoutAlgorithm.TERRITORIES: [0, 2, 4],
+                CreateLayoutAlgorithm.INSET_ORDER: "mayotte, corse",
+                CreateLayoutAlgorithm.CORSICA: 2,
+            },
+            self.context,
+        )
+        self.assertEqual(
+            options.territories, ["mayotte", "corse", "guadeloupe", "guyane"]
+        )
+        with self.assertRaises(QgsProcessingException):
+            self.algorithm.options_from_parameters(
+                {CreateLayoutAlgorithm.INSET_ORDER: "atlantide"}, self.context
+            )
+
     def test_preset(self):
         """A preset gives the layout options; legend layers come from parameters."""
         QgsSettings().remove(PRESETS_KEY)

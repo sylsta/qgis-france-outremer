@@ -54,6 +54,7 @@ from carto_france_outremer.core.presets import PresetError, PresetStore
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     GROUP_DROM,
+    default_inset_order,
     load_territories,
     territories_by_group,
 )
@@ -84,6 +85,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     PRESET = "PRESET"
     NAME = "NAME"
     TERRITORIES = "TERRITORIES"
+    INSET_ORDER = "INSET_ORDER"
     CORSICA = "CORSICA"
     POLYNESIA_VIEW = "POLYNESIA_VIEW"
     SCALE_MODE = "SCALE_MODE"
@@ -105,6 +107,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     def __init__(self) -> None:
         super().__init__()
         territories = load_territories()
+        self.default_order = default_inset_order(territories)
         self.inset_territories = territories_by_group(
             territories, GROUP_DROM
         ) + territories_by_group(territories, GROUP_COM)
@@ -169,6 +172,15 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                     for index, territory in enumerate(self.inset_territories)
                     if territory.id in DROM_IDS
                 ],
+                optional=True,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterString(
+                self.INSET_ORDER,
+                self.tr(
+                    "Order of the inset maps (territory ids separated by commas, default order if empty)"
+                ),
                 optional=True,
             )
         )
@@ -318,6 +330,33 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
 
     # -- Processing -------------------------------------------------------------------
 
+    def ordered_territories(self, territories: list[str], order: str) -> list[str]:
+        """Sort the inset territories by the order parameter.
+
+        :param territories: ids of the ticked territories
+        :param order: ids separated by commas; the territories it does not name
+            come after, in the default order; ``corse`` places Corsica when it is in
+            an inset
+        """
+        wanted = [i.strip() for i in order.split(",") if i.strip()]
+        if not wanted:
+            return territories
+        unknown = [i for i in wanted if i not in self.default_order]
+        if unknown:
+            message = self.tr("Unknown territories in the order: {}. Known ids: {}")
+            raise QgsProcessingException(
+                message.format(", ".join(unknown), ", ".join(self.default_order))
+            )
+        if "corse" in wanted and "corse" not in territories:
+            territories = [*territories, "corse"]
+        rank = {tid: index for index, tid in enumerate(self.default_order)}
+        return sorted(
+            territories,
+            key=lambda tid: (
+                wanted.index(tid) if tid in wanted else len(wanted) + rank[tid]
+            ),
+        )
+
     def options_from_parameters(self, parameters, context) -> LayoutOptions:
         """Translate the algorithm parameters into layout options.
 
@@ -337,10 +376,15 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             options.map_theme = map_theme
             return options
 
-        territories = [
-            self.inset_territories[index].id
-            for index in self.parameterAsEnums(parameters, self.TERRITORIES, context)
-        ]
+        territories = self.ordered_territories(
+            [
+                self.inset_territories[index].id
+                for index in self.parameterAsEnums(
+                    parameters, self.TERRITORIES, context
+                )
+            ],
+            self.parameterAsString(parameters, self.INSET_ORDER, context),
+        )
         view = self.polynesia_views[
             self.parameterAsEnum(parameters, self.POLYNESIA_VIEW, context)
         ]

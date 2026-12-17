@@ -317,6 +317,49 @@ class TestLayoutBuilder(unittest.TestCase):
                         (item.id(), page, rect),
                     )
 
+    def test_inset_order(self):
+        """Insets follow the chosen order, Corsica included."""
+        for arrangement in (Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND):
+            for corsica, territories, expected in (
+                (
+                    CORSICA_INSET,
+                    ["mayotte", "corse", "guadeloupe"],
+                    ["mayotte", "corse", "guadeloupe"],
+                ),
+                (
+                    CORSICA_INSET,
+                    ["mayotte", "guadeloupe"],
+                    ["corse", "mayotte", "guadeloupe"],
+                ),
+                (
+                    CORSICA_MOVED,
+                    ["mayotte", "corse", "guadeloupe"],
+                    ["mayotte", "guadeloupe"],
+                ),
+            ):
+                with self.subTest(arrangement=arrangement, corsica=corsica):
+                    result = self.builder.build(
+                        LayoutOptions(
+                            territories=territories,
+                            corsica=corsica,
+                            arrangement=arrangement,
+                            scale_mode=ScaleMode.INDEPENDENT,
+                        ),
+                        add_to_project=False,
+                    )
+                    insets = result.composition.insets
+                    self.assertEqual(list(insets), expected)
+                    # reading order: each inset is below the previous one or in the
+                    # next sub-column (right of it, or in the next row of a band)
+                    column = arrangement == Arrangement.LEFT_COLUMN
+                    for first, second in zip(expected, expected[1:]):
+                        a, b = insets[first], insets[second]
+                        if column:
+                            later = b.y > a.y or b.x + b.width / 2 > a.x + a.width / 2
+                        else:
+                            later = b.x > a.x or b.y + b.height / 2 > a.y + a.height / 2
+                        self.assertTrue(later, (first, second))
+
     def test_unknown_corsica_option(self):
         with self.assertRaises(LayoutBuildError):
             self.builder.build(LayoutOptions(corsica="atlantis"))

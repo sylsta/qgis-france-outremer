@@ -121,7 +121,8 @@ class LayoutOptions:
     """Everything the user can choose for a layout."""
 
     name: str = "France et outre-mer"
-    # inset territories, in display order (ids of territoires.json)
+    # inset territories, in display order (ids of territoires.json); Corsica may be
+    # listed to set its place when it is in an inset, otherwise it comes first
     territories: list[str] = field(default_factory=lambda: list(DROM_IDS))
     # where Corsica goes: CORSICA_IN_PLACE, CORSICA_MOVED or CORSICA_INSET
     corsica: str = CORSICA_IN_PLACE
@@ -533,9 +534,11 @@ class LayoutBuilder:
             east = self._spec(metropole, main_view, True, 0.0).extent.xMaximum()
             main.extent.setXMaximum(east)
 
-        inset_ids = [i for i in options.territories if i != "corse"]
-        if options.corsica == CORSICA_INSET:
-            inset_ids.insert(0, "corse")
+        inset_ids = list(dict.fromkeys(options.territories))  # in order, no repeats
+        if options.corsica != CORSICA_INSET:
+            inset_ids = [i for i in inset_ids if i != "corse"]
+        elif "corse" not in inset_ids:
+            inset_ids.insert(0, "corse")  # first, unless the user placed it
         insets: list[_MapSpec] = []
         for territory_id in inset_ids:
             if territory_id == "metropole":

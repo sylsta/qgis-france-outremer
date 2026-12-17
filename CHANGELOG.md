@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## Unreleased
 
 - Presets: named sets of options, kept in the QGIS profile, exported to and imported from JSON files, also usable from the Processing algorithm (`PRESET` parameter)
+- Order of the inset maps chosen by the user (drag and drop or arrows, default order button); a ticked territory goes right after the one that precedes it by default; `INSET_ORDER` parameter of the Processing algorithm
+- Translations: French translation of the settings page; a unit test checks that every translatable string can be extracted by pylupdate5 and is translated
 
 ## 0.1.0 - 2026-12-17
 

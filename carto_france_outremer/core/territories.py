@@ -24,6 +24,8 @@ GROUP_METROPOLE: str = "metropole"
 GROUP_DROM: str = "drom"
 GROUP_COM: str = "com"
 GROUPS: tuple[str, ...] = (GROUP_METROPOLE, GROUP_DROM, GROUP_COM)
+# the main map; every other territory can be an inset map
+MAINLAND_ID: str = "metropole"
 
 _CRS_PATTERN = re.compile(r"^EPSG:\d{4,5}$")
 
@@ -169,3 +171,40 @@ def territories_by_group(
 ) -> list[Territory]:
     """Return the territories of a group, in file order."""
     return [t for t in territories.values() if t.group == group]
+
+
+def default_inset_order(territories: dict[str, Territory]) -> list[str]:
+    """Ids of every territory that can be an inset map, in file order.
+
+    Corsica first, then the DROM, then the COM: the order used when the user has
+    not chosen another one.
+    """
+    return [territory_id for territory_id in territories if territory_id != MAINLAND_ID]
+
+
+def insert_at_default_place(
+    order: list[str], territory_id: str, default_order: list[str]
+) -> list[str]:
+    """Add a territory to an inset order, at its default place.
+
+    It goes right after the territory that precedes it in the default order (the
+    nearest one in the list), or first when no territory of the list precedes it,
+    so that a territory ticked again finds its usual neighbour even when the user
+    has moved the others.
+
+    :param order: current inset order (territory ids)
+    :param territory_id: territory to add; returned unchanged if already there
+    :param default_order: default inset order (see :func:`default_inset_order`)
+    :return: new order
+    """
+    if territory_id in order:
+        return list(order)
+    rank = {tid: index for index, tid in enumerate(default_order)}
+    if territory_id not in rank:
+        return [*order, territory_id]
+    own = rank[territory_id]
+    before = [tid for tid in order if rank.get(tid, len(rank)) < own]
+    if not before:
+        return [territory_id, *order]
+    index = order.index(max(before, key=lambda tid: rank[tid])) + 1
+    return [*order[:index], territory_id, *order[index:]]

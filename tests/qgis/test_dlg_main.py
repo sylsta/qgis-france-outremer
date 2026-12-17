@@ -104,6 +104,44 @@ class TestDlgMain(unittest.TestCase):
         self.assertEqual(dialog.cbb_corsica.currentData(), CORSICA_INSET)
         self.assertEqual(dialog.le_title.text(), "T")
 
+    def test_inset_order(self):
+        """Ticked territories go to their default place; the order can be changed."""
+        dialog = DlgMain()
+        drom = ["guadeloupe", "martinique", "guyane", "reunion", "mayotte"]
+        self.assertEqual(dialog.inset_order(), drom)
+
+        # move Mayotte to the top, then untick and tick Martinique again
+        dialog.lst_inset_order.setCurrentRow(4)
+        for _ in range(5):
+            dialog.move_inset(-1)  # stops at the top
+        self.assertEqual(dialog.inset_order()[0], "mayotte")
+        dialog.territory_checkboxes["martinique"].setChecked(False)
+        self.assertNotIn("martinique", dialog.inset_order())
+        dialog.territory_checkboxes["martinique"].setChecked(True)
+        self.assertEqual(
+            dialog.inset_order(),
+            ["mayotte", "guadeloupe", "martinique", "guyane", "reunion"],
+        )
+
+        # a COM goes after the territory that precedes it by default (Mayotte),
+        # Corsica in an inset goes first
+        dialog.territory_checkboxes["wallis_et_futuna"].setChecked(True)
+        self.assertEqual(dialog.inset_order()[:2], ["mayotte", "wallis_et_futuna"])
+        dialog._select_data(dialog.cbb_corsica, CORSICA_INSET)
+        self.assertEqual(dialog.inset_order()[0], "corse")
+        options = dialog.options()
+        self.assertEqual(options.territories, dialog.inset_order())
+
+        # the order comes back with the options
+        dialog.reset_inset_order()
+        self.assertEqual(
+            dialog.inset_order()[:3], ["corse", "guadeloupe", "martinique"]
+        )
+        dialog.apply_options(options)
+        self.assertEqual(dialog.inset_order(), options.territories)
+        dialog._select_data(dialog.cbb_corsica, CORSICA_MOVED)
+        self.assertNotIn("corse", dialog.options().territories)
+
     def test_presets(self):
         """Save, select, rename, export, import and delete presets."""
         dialog = DlgMain()

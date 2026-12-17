@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>620</width>
+    <width>760</width>
     <height>560</height>
    </rect>
   </property>
@@ -64,7 +64,9 @@
       <attribute name="title">
        <string>Territories</string>
       </attribute>
-      <layout class="QVBoxLayout" name="lyt_territories">
+      <layout class="QHBoxLayout" name="lyt_territories">
+       <item>
+        <layout class="QVBoxLayout" name="lyt_territories_choice">
        <item>
         <widget class="QGroupBox" name="grp_metropole">
          <property name="title">
@@ -130,6 +132,70 @@
           </size>
          </property>
         </spacer>
+       </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QGroupBox" name="grp_inset_order">
+         <property name="title">
+          <string>Order of the inset maps</string>
+         </property>
+         <layout class="QGridLayout" name="lyt_inset_order">
+          <item row="0" column="0" rowspan="3">
+           <widget class="QListWidget" name="lst_inset_order">
+            <property name="toolTip">
+             <string>Reading order of the inset maps: drag them, or use the arrows</string>
+            </property>
+            <property name="dragDropMode">
+             <enum>QAbstractItemView::InternalMove</enum>
+            </property>
+            <property name="defaultDropAction">
+             <enum>Qt::MoveAction</enum>
+            </property>
+           </widget>
+          </item>
+          <item row="0" column="1">
+           <widget class="QToolButton" name="btn_inset_up">
+            <property name="toolTip">
+             <string>Move up</string>
+            </property>
+            <property name="text">
+             <string>Up</string>
+            </property>
+           </widget>
+          </item>
+          <item row="1" column="1">
+           <widget class="QToolButton" name="btn_inset_down">
+            <property name="toolTip">
+             <string>Move down</string>
+            </property>
+            <property name="text">
+             <string>Down</string>
+            </property>
+           </widget>
+          </item>
+          <item row="2" column="1">
+           <spacer name="spc_inset_order">
+            <property name="orientation">
+             <enum>Qt::Vertical</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>20</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item row="3" column="0" colspan="2">
+           <widget class="QPushButton" name="btn_inset_default_order">
+            <property name="text">
+             <string>Default order</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
        </item>
       </layout>
      </widget>
