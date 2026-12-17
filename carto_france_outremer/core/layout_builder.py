@@ -55,6 +55,7 @@ from carto_france_outremer.core.composition import (
     Rect,
     ScaleMode,
     compose,
+    nice_distance,
     page_size,
 )
 from carto_france_outremer.core.territories import (
@@ -78,19 +79,19 @@ DROM_IDS: tuple[str, ...] = ("guadeloupe", "martinique", "guyane", "reunion", "m
 
 
 
-def _segment_fit_width():
-    """Scale bar "fit width" mode, wherever this QGIS version defines it."""
+def _segment_mode(name: str):
+    """Scale bar segment size mode, wherever this QGIS version defines it."""
     for owner, enum_name in (
         (Qgis, "ScaleBarSegmentSizeMode"),
         (QgsScaleBarSettings, "SegmentSizeMode"),
     ):
         enum = getattr(owner, enum_name, None)
-        if enum is not None and hasattr(enum, "FitWidth"):
-            return enum.FitWidth
+        if enum is not None and hasattr(enum, name):
+            return getattr(enum, name)
     return None
 
 
-_SEGMENT_FIT_WIDTH = _segment_fit_width()
+_SEGMENT_FIXED = _segment_mode("Fixed")
 
 # ############################################################################
 # ########## Classes ###############
@@ -455,21 +456,32 @@ class LayoutBuilder:
     def _add_scalebar(
         layout: QgsPrintLayout, layout_map: QgsLayoutItemMap, name: str, rect: Rect
     ) -> QgsLayoutItemScaleBar:
-        """Scale bar in kilometres, in the bottom-right corner of a map."""
+        """Scale bar with a round length, in the bottom-right corner of a map.
+
+        The length is the largest round distance (1, 2 or 5 x 10^n) that fits in
+        about 30 % of the frame width: in kilometres, or in metres under 1 km.
+        """
+        scale = layout_map.scale()
+        target_mm = max(8.0, min(35.0, rect.width * 0.3))
+        distance_m = nice_distance(target_mm * scale / 1000.0)
+
         scalebar = QgsLayoutItemScaleBar(layout)
         scalebar.setId(translate("LayoutBuilder", "Scale bar {}").format(name))
         scalebar.setStyle("Line Ticks Up")
-        scalebar.setUnits(Qgis.DistanceUnit.Kilometers)
-        scalebar.setUnitLabel("km")
-        # QGIS already converts metres to kilometres: keep the label multiplier at 1
+        if distance_m >= 1000:
+            scalebar.setUnits(Qgis.DistanceUnit.Kilometers)
+            scalebar.setUnitLabel("km")
+            scalebar.setUnitsPerSegment(distance_m / 1000.0)
+        else:
+            scalebar.setUnits(Qgis.DistanceUnit.Meters)
+            scalebar.setUnitLabel("m")
+            scalebar.setUnitsPerSegment(distance_m)
+        # QGIS already converts the map units: keep the label multiplier at 1
         scalebar.setMapUnitsPerScaleBarUnit(1)
         scalebar.setNumberOfSegments(1)
         scalebar.setNumberOfSegmentsLeft(0)
-        if _SEGMENT_FIT_WIDTH is not None:
-            scalebar.setSegmentSizeMode(_SEGMENT_FIT_WIDTH)
-        max_width = max(6.0, min(35.0, rect.width * 0.4))
-        scalebar.setMinimumBarWidth(min(6.0, max_width))
-        scalebar.setMaximumBarWidth(max_width)
+        if _SEGMENT_FIXED is not None:
+            scalebar.setSegmentSizeMode(_SEGMENT_FIXED)
         scalebar.setHeight(1.2)
         scalebar.setTextFormat(_text_format(6))
         scalebar.setBackgroundEnabled(True)
@@ -477,9 +489,12 @@ class LayoutBuilder:
         layout.addLayoutItem(scalebar)
         scalebar.setLinkedMap(layout_map)  # last: computes the bar length
         scalebar.update()
-        bar_width = max_width + 8
+        scalebar.resizeToMinimumWidth()
+        size = scalebar.sizeWithUnits()
         scalebar.attemptMove(
-            QgsLayoutPoint(rect.right - bar_width - 0.5, rect.bottom - 7.5, MM)
+            QgsLayoutPoint(
+                rect.right - size.width() - 1.0, rect.bottom - size.height() - 1.0, MM
+            )
         )
         return scalebar
 

@@ -8,6 +8,7 @@
 """
 
 # standard
+import math
 import tempfile
 from pathlib import Path
 
@@ -104,7 +105,19 @@ class TestLayoutBuilder(unittest.TestCase):
             LayoutOptions(scale_mode=ScaleMode.INDEPENDENT), add_to_project=False
         )
         self.assertIsNone(result.composition.common_scale)
-        self.assertEqual(len(items_of(result.layout, QgsLayoutItemScaleBar)), 6)
+        scalebars = items_of(result.layout, QgsLayoutItemScaleBar)
+        self.assertEqual(len(scalebars), 6)
+        # round lengths only (1, 2 or 5 x 10^n), inside their map frame
+        maps = {m.id(): m for m in items_of(result.layout, QgsLayoutItemMap)}
+        for scalebar in scalebars:
+            value = scalebar.unitsPerSegment()
+            mantissa = value / 10 ** math.floor(math.log10(value))
+            self.assertIn(round(mantissa, 6), (1.0, 2.0, 5.0), scalebar.id())
+            frame = scalebar.linkedMap().sceneBoundingRect()
+            self.assertTrue(
+                frame.contains(scalebar.sceneBoundingRect()), scalebar.id()
+            )
+        self.assertEqual(len(maps), 6)
 
     def test_mixed_mode_with_com_and_views(self):
         """Mixed mode: COM framed on their own, Polynesia framed on Tahiti."""
