@@ -148,6 +148,8 @@ tests/
 6. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
 7. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
 
+Le cadre principal est ensuite resserré sur la métropole à son échelle, et centré dans sa zone : il n'y a plus de bande vide entre les encarts et la métropole. La légende va dans l'espace libre sous les encarts si elle y tient, sinon dans le coin bas gauche du cadre principal. L'option « Ajuster la page au contenu » réduit la page autour de tous les éléments, avec une marge de 8 mm.
+
 Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme 1, 2 ou 5 × 10ⁿ qui tient dans environ 30 % de la largeur du cadre, en km, ou en m sous 1 km.
 
 ### 3.2 `territoires.json`

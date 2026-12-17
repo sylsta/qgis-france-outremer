@@ -293,6 +293,7 @@ class DlgMain(QDialog):
             map_theme=self.cbb_map_theme.currentData(),
             basemap=self.cbb_basemap.currentData(),
             basemap_style=self.cbb_basemap_style.currentData(),
+            fit_page_to_content=self.chk_fit_page.isChecked(),
         )
 
     def apply_options(self, options: LayoutOptions) -> None:
@@ -316,6 +317,7 @@ class DlgMain(QDialog):
         self.le_legend_title.setText(options.legend_title)
         self._select_data(self.cbb_basemap, options.basemap)
         self._select_data(self.cbb_basemap_style, options.basemap_style)
+        self.chk_fit_page.setChecked(options.fit_page_to_content)
         self._update_basemap_info()
         self._update_scale_help()
         self._update_enabled_widgets()

@@ -14,6 +14,9 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import (
+    QgsLayoutItem,
+    QgsLayoutItemGroup,
+    QgsLayoutItemPage,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsLayoutItemPolyline,
@@ -30,6 +33,7 @@ from qgis.testing import start_app, unittest
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
 from carto_france_outremer.core.layout_builder import (
+    CORSICA_IN_PLACE,
     CORSICA_INSET,
     CORSICA_MOVED,
     LayoutBuildError,
@@ -181,6 +185,56 @@ class TestLayoutBuilder(unittest.TestCase):
                         scalebar.sceneBoundingRect().intersects(
                             corsica.sceneBoundingRect()
                         )
+                    )
+
+    def _page_rect(self, layout):
+        return layout.pageCollection().page(0).sceneBoundingRect()
+
+    def test_legend_inside_page(self):
+        """Regression: the legend was measured too small and overflowed the page."""
+        for options in (
+            LayoutOptions(),
+            LayoutOptions(corsica=CORSICA_MOVED, scale_mode=ScaleMode.INDEPENDENT),
+        ):
+            layout = self.builder.build(options, add_to_project=False).layout
+            legend = items_of(layout, QgsLayoutItemLegend)[0]
+            self.assertTrue(
+                self._page_rect(layout).contains(legend.sceneBoundingRect())
+            )
+
+    def test_main_frame_fitted_to_metropole(self):
+        """The main frame hugs the metropole: no empty band beside it."""
+        result = self.builder.build(LayoutOptions(), add_to_project=False)
+        main = self.maps(result.layout)["France métropolitaine"]
+        area = result.composition.main
+        frame = main.sceneBoundingRect()
+        self.assertLessEqual(frame.width(), area.width + 1e-3)
+        self.assertLessEqual(frame.height(), area.height + 1e-3)
+        # at the common scale, the frame is the metropole extent
+        self.assertAlmostEqual(
+            main.extent().width() / frame.width(),
+            result.composition.common_scale / 1000,
+            delta=1,
+        )
+
+    def test_fit_page_to_content(self):
+        """The page shrinks around its items, with an 8 mm margin."""
+        for corsica in (CORSICA_IN_PLACE, CORSICA_MOVED):
+            with self.subTest(corsica):
+                layout = self.builder.build(
+                    LayoutOptions(corsica=corsica, fit_page_to_content=True),
+                    add_to_project=False,
+                ).layout
+                page = self._page_rect(layout)
+                self.assertLess(page.width(), 297)
+                for item in layout.items():
+                    if not isinstance(item, QgsLayoutItem) or isinstance(
+                        item, (QgsLayoutItemPage, QgsLayoutItemGroup)
+                    ):
+                        continue
+                    rect = item.sceneBoundingRect()
+                    self.assertTrue(
+                        page.adjusted(7, 7, -7, -7).contains(rect), item.id()
                     )
 
     def test_unknown_corsica_option(self):

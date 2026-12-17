@@ -28,6 +28,7 @@ from qgis.core import (
     QgsLayoutObject,
     QgsLayoutPoint,
     QgsLayoutSize,
+    QgsMargins,
     QgsLegendStyle,
     QgsLineSymbol,
     QgsPrintLayout,
@@ -140,6 +141,8 @@ class LayoutOptions:
     basemap: str | None = None
     # Natural Earth style: grey, blue or dark
     basemap_style: str = "grey"
+    # shrink the page around its content (maps, legend, texts)
+    fit_page_to_content: bool = False
     # margin around each territory, as a share of its extent
     extent_margin: float = 0.05
 
@@ -192,6 +195,65 @@ def _set_manual_legend(legend: QgsLayoutItemLegend) -> None:
         legend.setSyncMode(manual)
     else:
         legend.setAutoUpdateModel(False)
+
+
+def _free_rects(composition: Composition, gap: float = 3.0) -> list[Rect]:
+    """Free room left by the insets: under each sub-column (or right of each row).
+
+    Largest first.
+    """
+    insets = list(composition.insets.values())
+    if not insets:
+        return []
+    content_bottom = composition.footer.y
+    content_right = composition.footer.right
+    column = composition.main.x > min(r.x for r in insets)  # insets on the left
+    groups: dict[int, list[Rect]] = {}
+    for rect in insets:
+        centre = rect.x + rect.width / 2 if column else rect.y + rect.height / 2
+        key = round(centre)
+        groups.setdefault(key, []).append(rect)
+    # sub-columns share their centre only roughly: merge overlapping groups
+    lanes: list[list[Rect]] = []
+    for rects in groups.values():
+        for lane in lanes:
+            if column and any(
+                r.x < o.right and o.x < r.right for r in rects for o in lane
+            ):
+                lane.extend(rects)
+                break
+            if not column and any(
+                r.y < o.bottom and o.y < r.bottom for r in rects for o in lane
+            ):
+                lane.extend(rects)
+                break
+        else:
+            lanes.append(list(rects))
+    free: list[Rect] = []
+    for lane in lanes:
+        x = min(r.x for r in lane)
+        y = min(r.y for r in lane)
+        if column:
+            right = max(r.right for r in lane)
+            bottom = max(r.bottom for r in lane) + gap
+            free.append(Rect(x, bottom, right - x, content_bottom - bottom))
+        else:
+            bottom = max(r.bottom for r in lane)
+            right = max(r.right for r in lane) + gap
+            free.append(Rect(right, y, content_right - right, bottom - y))
+    # the whole column (or band) under (or right of) the last inset
+    if column:
+        x = min(r.x for r in insets)
+        bottom = max(r.bottom for r in insets) + gap
+        right = max(r.right for r in insets)
+        free.append(Rect(x, bottom, right - x, content_bottom - bottom))
+    else:
+        y = min(r.y for r in insets)
+        right = max(r.right for r in insets) + gap
+        bottom = max(r.bottom for r in insets)
+        free.append(Rect(right, y, content_right - right, bottom - y))
+    free = [r for r in free if r.width > 0 and r.height > 0]
+    return sorted(free, key=lambda r: r.width * r.height, reverse=True)
 
 
 def _place(item: QgsLayoutItem, rect: Rect) -> None:
@@ -276,32 +338,39 @@ class LayoutBuilder:
                 layout, LAYOUT_SCALE_VARIABLE, composition.common_scale
             )
 
+        # main frame fitted to the metropole at its scale, centred in its area
+        main_rect = self._fit_main_frame(main_spec, composition)
+
         # one scale bar for the maps at a common scale, one per map otherwise
         main_map = self._add_map(
             layout,
             main_spec,
-            composition.main,
+            main_rect,
             composition.common_scale,
             options,
             frame=False,
             scalebar=True,
             background=background,
         )
+        main_scalebar = self._last_scalebar
+        corsica_left: float | None = None
         if options.corsica == CORSICA_MOVED:
             corsica_map = self._add_moved_corsica(
-                layout, main_map, main_spec, composition.main, options
+                layout, main_map, main_spec, main_rect, options
             )
+            corsica_left = corsica_map.positionWithUnits().x()
+        elif options.corsica == CORSICA_IN_PLACE:
+            corsica_left = self._corsica_left(main_map, main_rect)
+        if main_scalebar is not None and corsica_left is not None:
             # the main scale bar goes just left of Corsica
-            scalebar = self._last_scalebar
-            if scalebar is not None:
-                size = scalebar.sizeWithUnits()
-                scalebar.attemptMove(
-                    QgsLayoutPoint(
-                        corsica_map.positionWithUnits().x() - size.width() - 4.0,
-                        composition.main.bottom - size.height() - 1.0,
-                        MM,
-                    )
+            size = main_scalebar.sizeWithUnits()
+            main_scalebar.attemptMove(
+                QgsLayoutPoint(
+                    max(main_rect.x, corsica_left - size.width() - 4.0),
+                    main_rect.bottom - size.height() - 1.0,
+                    MM,
                 )
+            )
         for spec in inset_specs:
             self._add_map(
                 layout,
@@ -314,18 +383,29 @@ class LayoutBuilder:
                 background=background,
             )
 
-        self._add_label(
+        title = self._add_label(
             layout, options.title, composition.title, _text_format(16, bold=True)
-        ).setId(translate("LayoutBuilder", "Title"))
+        )
+        title.setId(translate("LayoutBuilder", "Title"))
         sources = options.sources
         if basemap:
             attribution = basemap.basemap.attribution
             sources = f"{sources}\n{attribution}" if sources.strip() else attribution
-        self._add_label(
+        sources_label = self._add_label(
             layout, sources, composition.footer, _text_format(7)
-        ).setId(translate("LayoutBuilder", "Sources"))
+        )
+        sources_label.setId(translate("LayoutBuilder", "Sources"))
         if options.show_legend:
-            self._add_legend(layout, main_map, composition.main, options)
+            self._add_legend(layout, main_map, main_rect, composition, options)
+
+        if options.fit_page_to_content:
+            # texts as wide as their content, so that they do not hold the page
+            # width, then the page around every item
+            title.adjustSizeToText()
+            sources_label.adjustSizeToText()
+            layout.pageCollection().resizeToContents(
+                QgsMargins(8.0, 8.0, 8.0, 8.0), MM
+            )
 
         if add_to_project:
             self.project.layoutManager().addLayout(layout)
@@ -499,6 +579,37 @@ class LayoutBuilder:
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
 
+    @staticmethod
+    def _fit_main_frame(main_spec: _MapSpec, composition: Composition) -> Rect:
+        """Frame of the main map: its extent at its scale, centred in its area."""
+        area = composition.main
+        extent = main_spec.extent
+        if main_spec.common_scale and composition.common_scale:
+            scale_m_per_mm = composition.common_scale / 1000.0
+        else:
+            scale_m_per_mm = max(
+                extent.width() / area.width, extent.height() / area.height
+            )
+        width = min(area.width, extent.width() / scale_m_per_mm)
+        height = min(area.height, extent.height() / scale_m_per_mm)
+        return Rect(
+            area.x + (area.width - width) / 2,
+            area.y + (area.height - height) / 2,
+            width,
+            height,
+        )
+
+    def _corsica_left(self, main_map: QgsLayoutItemMap, rect: Rect) -> float | None:
+        """Page x (mm) of the west coast of Corsica in the main map, if visible."""
+        corsica = self._territory("corse")
+        spec = self._spec(corsica, corsica.view(), True, 0.0)
+        extent = main_map.extent()
+        if spec.extent.xMinimum() >= extent.xMaximum():
+            return None
+        return rect.x + (spec.extent.xMinimum() - extent.xMinimum()) / (
+            extent.width() / rect.width
+        )
+
     def _add_moved_corsica(
         self,
         layout: QgsPrintLayout,
@@ -655,9 +766,14 @@ class LayoutBuilder:
         layout: QgsPrintLayout,
         main_map: QgsLayoutItemMap,
         main_rect: Rect,
+        composition: Composition,
         options: LayoutOptions,
     ) -> QgsLayoutItemLegend:
-        """Legend linked to the main map, without basemaps, bottom-left corner."""
+        """Legend linked to the main map, without basemaps.
+
+        It goes in the free room left by the insets if it fits there, otherwise in
+        the bottom-left corner of the main map.
+        """
         legend = QgsLayoutItemLegend(layout)
         legend.setId(translate("LayoutBuilder", "Legend"))
         legend.setTitle(options.legend_title)
@@ -687,14 +803,21 @@ class LayoutBuilder:
             legend.rstyle(style).setTextFormat(_text_format(size, bold))
         legend.setBackgroundEnabled(True)
         legend.setBackgroundColor(QColor(255, 255, 255, 220))
+        legend.setResizeToContents(True)
+        if hasattr(legend, "updateLegend"):
+            legend.updateLegend()
         legend.adjustBoxSize()
-        legend.attemptMove(QgsLayoutPoint(main_rect.x + 2, main_rect.y + 2, MM))
         size = legend.sizeWithUnits()
-        legend.attemptMove(
-            QgsLayoutPoint(
-                main_rect.x + 2, main_rect.bottom - size.height() - 2, MM
-            )
-        )
+        width, height = size.width(), size.height()
+
+        place = None
+        for free in _free_rects(composition):
+            if width <= free.width + 1e-6 and height <= free.height + 1e-6:
+                place = (free.x, free.bottom - height)
+                break
+        if place is None:
+            place = (main_rect.x + 2, main_rect.bottom - height - 2)
+        legend.attemptMove(QgsLayoutPoint(*place, MM))
         return legend
 
     # -- Helpers -------------------------------------------------------------------

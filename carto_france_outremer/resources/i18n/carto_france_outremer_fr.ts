@@ -4,6 +4,10 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Fit the page to its content (no empty margins)</source>
+        <translation>Ajuster la page au contenu (sans marges vides)</translation>
+    </message>
+    <message>
         <source>Style</source>
         <translation>Style</translation>
     </message>
