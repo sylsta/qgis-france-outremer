@@ -32,6 +32,7 @@ from qgis.core import (
     QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QSize
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.testing import start_app, unittest
 
@@ -236,6 +237,26 @@ class TestLayoutBuilder(unittest.TestCase):
             result.composition.common_scale / 1000,
             delta=1,
         )
+
+    def test_main_frame_border_is_drawn(self):
+        """The border of the main map shows on the rendered page."""
+        for corsica in (CORSICA_IN_PLACE, CORSICA_MOVED):
+            with self.subTest(corsica):
+                layout = self.builder.build(
+                    LayoutOptions(corsica=corsica), add_to_project=False
+                ).layout
+                main = self.maps(layout)["France métropolitaine"]
+                dpi = 254  # 10 pixels per mm
+                image = QgsLayoutExporter(layout).renderPageToImage(0, QSize(), dpi)
+                position = main.positionWithUnits()
+                size = main.sizeWithUnits()
+                middle_y = int((position.y() + size.height() / 2) * 10)
+                for x_mm in (position.x(), position.x() + size.width()):
+                    darkest = min(
+                        QColor(image.pixel(int(x_mm * 10) + dx, middle_y)).lightness()
+                        for dx in range(-2, 3)
+                    )
+                    self.assertLess(darkest, 200, (corsica, x_mm))
 
     def test_gap_between_main_map_and_insets(self):
         """Same gap between the main map and the insets as between two insets,
