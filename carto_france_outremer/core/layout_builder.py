@@ -473,6 +473,7 @@ class LayoutBuilder:
         sources_label.setId(translate("LayoutBuilder", "Sources"))
         if legend is not None:
             layout.addLayoutItem(legend)
+            layout.moveItemToTop(legend)  # created first, drawn above the maps
             legend.setLinkedMap(main_map)
             if sea:
                 rect = composition.legend
