@@ -9,7 +9,7 @@ layout variable through a data-defined scale.
 """
 
 # standard
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 # PyQGIS
@@ -78,6 +78,8 @@ translate = QCoreApplication.translate
 MM = Qgis.LayoutUnit.Millimeters
 WGS84 = "EPSG:4326"
 LAYOUT_SCALE_VARIABLE = "layout_scale"
+# smallest font size used by QGIS dialogs (points), for an empty legend title
+MIN_FONT_SIZE = 1.0
 DROM_IDS: tuple[str, ...] = ("guadeloupe", "martinique", "guyane", "reunion", "mayotte")
 
 # where Corsica goes
@@ -339,7 +341,7 @@ class LayoutBuilder:
             )
 
         # main frame fitted to the metropole at its scale, centred in its area
-        main_rect = self._fit_main_frame(main_spec, composition)
+        main_rect, composition = self._fit_main_frame(main_spec, composition)
 
         # one scale bar for the maps at a common scale, one per map otherwise
         main_map = self._add_map(
@@ -585,8 +587,15 @@ class LayoutBuilder:
         return layout_map
 
     @staticmethod
-    def _fit_main_frame(main_spec: _MapSpec, composition: Composition) -> Rect:
-        """Frame of the main map: its extent at its scale, centred in its area."""
+    def _fit_main_frame(
+        main_spec: _MapSpec, composition: Composition, gap: float = 3.0
+    ) -> tuple[Rect, Composition]:
+        """Frame of the main map, and the composition with every frame in place.
+
+        The frame hugs the extent at its scale. It sits next to the insets, with the
+        same gap as between two insets, and the whole group (insets and main map) is
+        centred on the page.
+        """
         area = composition.main
         extent = main_spec.extent
         if main_spec.common_scale and composition.common_scale:
@@ -597,12 +606,54 @@ class LayoutBuilder:
             )
         width = min(area.width, extent.width() / scale_m_per_mm)
         height = min(area.height, extent.height() / scale_m_per_mm)
-        return Rect(
-            area.x + (area.width - width) / 2,
-            area.y + (area.height - height) / 2,
-            width,
-            height,
+
+        insets = composition.insets
+        if not insets:
+            centred = Rect(
+                area.x + (area.width - width) / 2,
+                area.y + (area.height - height) / 2,
+                width,
+                height,
+            )
+            return centred, replace(composition, main=centred)
+
+        content_left, content_right = composition.title.x, composition.title.right
+        content_top, content_bottom = composition.title.bottom, composition.footer.y
+        column = min(r.x for r in insets.values()) < area.x
+        if column:
+            # next to the column, vertically centred; then the group, horizontally
+            left = min(r.x for r in insets.values())
+            main = Rect(
+                left + max(r.right for r in insets.values()) - left + gap,
+                area.y + (area.height - height) / 2,
+                width,
+                height,
+            )
+            dx = ((content_right - main.right) - (left - content_left)) / 2
+            dy = 0.0
+        else:
+            # above the band, horizontally centred; then the group, vertically
+            top_band = min(r.y for r in insets.values())
+            bottom = max(r.bottom for r in insets.values())
+            main = Rect(
+                area.x + (area.width - width) / 2,
+                top_band - gap - height,
+                width,
+                height,
+            )
+            dx = 0.0
+            dy = ((content_bottom - bottom) - (main.y - content_top)) / 2
+
+        def shift(rect: Rect) -> Rect:
+            return Rect(rect.x + dx, rect.y + dy, rect.width, rect.height)
+
+        main = shift(main)
+        moved = replace(
+            composition,
+            main=main,
+            insets={key: shift(rect) for key, rect in insets.items()},
         )
+        return main, moved
 
     def _corsica_left(self, main_map: QgsLayoutItemMap, rect: Rect) -> float | None:
         """Page x (mm) of the west coast of Corsica in the main map, if visible."""
@@ -737,7 +788,8 @@ class LayoutBuilder:
         layout.addLayoutItem(scalebar)
         scalebar.setLinkedMap(layout_map)  # last: computes the bar length
         scalebar.update()
-        scalebar.resizeToMinimumWidth()
+        # as small as its content, in both directions (QGIS only fits the width)
+        scalebar.attemptResize(scalebar.minimumSize())
         size = scalebar.sizeWithUnits()
         scalebar.attemptMove(
             QgsLayoutPoint(
@@ -808,6 +860,11 @@ class LayoutBuilder:
             (components.SymbolLabel, 7, False),
         ):
             legend.rstyle(style).setTextFormat(_text_format(size, bold))
+        if not options.legend_title.strip():
+            # legend ticked but untitled: the title takes as little room as possible
+            title_style = legend.rstyle(components.Title)
+            title_style.setTextFormat(_text_format(MIN_FONT_SIZE))
+            title_style.setMargin(0.0)
         legend.setBackgroundEnabled(True)
         legend.setBackgroundColor(QColor(255, 255, 255, 220))
         legend.setResizeToContents(True)
@@ -821,7 +878,7 @@ class LayoutBuilder:
         choose where it goes.
         """
         model = legend.model()
-        lines = [(legend.title(), 9)]
+        lines = [(legend.title(), 9)] if legend.title().strip() else []
         for node in model.rootGroup().findLayers():
             lines.append((node.name(), 8))
             for legend_node in model.layerLegendNodes(node):

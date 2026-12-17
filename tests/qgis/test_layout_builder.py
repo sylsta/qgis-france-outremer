@@ -14,6 +14,8 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import (
+    Qgis,
+    QgsLegendStyle,
     QgsLayoutExporter,
     QgsLayoutItem,
     QgsLayoutItemGroup,
@@ -127,6 +129,8 @@ class TestLayoutBuilder(unittest.TestCase):
             value = scalebar.unitsPerSegment()
             mantissa = value / 10 ** math.floor(math.log10(value))
             self.assertEqual(scalebar.boxContentSpace(), 0.5)
+            # the box is as small as its content (it used to keep a default height)
+            self.assertLess(scalebar.sizeWithUnits().height(), 10)
             self.assertEqual(scalebar.labelBarSpace(), 1.0)
             self.assertIn(round(mantissa, 6), (1.0, 2.0, 5.0), scalebar.id())
             frame = scalebar.linkedMap().sceneBoundingRect()
@@ -227,6 +231,36 @@ class TestLayoutBuilder(unittest.TestCase):
             result.composition.common_scale / 1000,
             delta=1,
         )
+
+    def test_gap_between_main_map_and_insets(self):
+        """Same gap between the main map and the insets as between two insets,
+        and the whole group centred on the page."""
+        for scale_mode in (ScaleMode.COMMON, ScaleMode.INDEPENDENT):
+            with self.subTest(scale_mode):
+                result = self.builder.build(
+                    LayoutOptions(scale_mode=scale_mode), add_to_project=False
+                )
+                composition = result.composition
+                insets = list(composition.insets.values())
+                main = composition.main
+                self.assertAlmostEqual(
+                    main.x - max(r.right for r in insets), 3.0, places=3
+                )
+                left_margin = min(r.x for r in insets) - composition.title.x
+                right_margin = composition.title.right - main.right
+                self.assertAlmostEqual(left_margin, right_margin, places=3)
+                frame = self.maps(result.layout)["France métropolitaine"]
+                self.assertAlmostEqual(frame.positionWithUnits().x(), main.x, 3)
+
+    def test_empty_legend_title(self):
+        """Legend ticked without a title: the title font is as small as possible."""
+        layout = self.builder.build(
+            LayoutOptions(legend_title=""), add_to_project=False
+        ).layout
+        legend = items_of(layout, QgsLayoutItemLegend)[0]
+        components = getattr(Qgis, "LegendComponent", QgsLegendStyle.Style)
+        title_format = legend.rstyle(components.Title).textFormat()
+        self.assertEqual(title_format.size(), 1.0)
 
     def test_fit_page_to_content(self):
         """The page shrinks around its items, with an 8 mm margin."""
