@@ -54,11 +54,13 @@ from carto_france_outremer.core.basemaps import (
 from carto_france_outremer.core.composition import (
     Arrangement,
     Composition,
+    InsetsDoNotFitError,
     MapRequest,
     Orientation,
     Rect,
     ScaleMode,
     compose,
+    compose_sea,
     nice_distance,
     page_size,
 )
@@ -92,6 +94,11 @@ CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET
 # gap kept between the moved Corsica and the east edge of the main map, metres
 CORSICA_MOVED_GAP_M = 2000.0
 
+# insets in the sea: room for the title of the main map, then its scale bar, in the
+# top-left corner of the main frame (mm)
+SEA_TITLE_HEIGHT = 6.0
+SEA_SCALEBAR_WIDTH = 45.0
+
 
 def _segment_mode(name: str):
     """Scale bar segment size mode, wherever this QGIS version defines it."""
@@ -114,6 +121,18 @@ _SEGMENT_FIXED = _segment_mode("Fixed")
 
 class LayoutBuildError(Exception):
     """Raised when the layout cannot be built."""
+
+
+class SeaOverflowError(LayoutBuildError):
+    """Raised when the insets do not all fit in the sea and overflow is not allowed.
+
+    :param count: number of insets that would go in a column on the left
+    """
+
+    def __init__(self, count: int) -> None:
+        message = translate("LayoutBuilder", "{} inset map(s) do not fit in the sea. Allow them to go in a column on the left, or choose fewer inset maps, a larger page or another scale mode.")  # fmt: skip
+        super().__init__(message.format(count))
+        self.count = count
 
 
 @dataclass
@@ -148,6 +167,8 @@ class LayoutOptions:
     fit_page_to_content: bool = False
     # margin around each territory, as a share of its extent
     extent_margin: float = 0.05
+    # insets in the sea: put those that do not fit in a column on the left
+    sea_overflow: bool = False
 
 
 @dataclass
@@ -361,25 +382,35 @@ class LayoutBuilder:
         background = basemap.background_color if basemap else None
 
         width, height = page_size(options.page_format, options.orientation)
-        composition = compose(
-            width,
-            height,
-            self._request(main_spec),
-            [self._request(spec) for spec in inset_specs],
-            Arrangement(options.arrangement),
-        )
-
         layout = QgsPrintLayout(self.project)
         layout.initializeDefaults()
         layout.setName(self._unique_name(options.name))
         layout.pageCollection().page(0).setPageSize(QgsLayoutSize(width, height, MM))
+        # the legend is measured first: in the sea, it takes room like an inset
+        legend = self._new_legend(layout, options) if options.show_legend else None
+
+        sea = Arrangement(options.arrangement) == Arrangement.SEA
+        if sea:
+            composition = self._compose_sea(
+                options, main_spec, inset_specs, width, height, legend
+            )
+            # the main map fills its frame: its extent grows over the sea
+            main_spec.extent = QgsRectangle(*composition.main_extent)
+            main_rect = composition.main
+        else:
+            composition = compose(
+                width,
+                height,
+                self._request(main_spec),
+                [self._request(spec) for spec in inset_specs],
+                Arrangement(options.arrangement),
+            )
+            # main frame fitted to the metropole at its scale, centred in its area
+            main_rect, composition = self._fit_main_frame(main_spec, composition)
         if composition.common_scale:
             QgsExpressionContextUtils.setLayoutVariable(
                 layout, LAYOUT_SCALE_VARIABLE, composition.common_scale
             )
-
-        # main frame fitted to the metropole at its scale, centred in its area
-        main_rect, composition = self._fit_main_frame(main_spec, composition)
 
         # one scale bar for the maps at a common scale, one per map otherwise
         main_map = self._add_map(
@@ -401,7 +432,12 @@ class LayoutBuilder:
             corsica_left = corsica_map.positionWithUnits().x()
         elif options.corsica == CORSICA_IN_PLACE:
             corsica_left = self._corsica_left(main_map, main_rect)
-        if main_scalebar is not None and corsica_left is not None:
+        if sea and main_scalebar is not None:
+            # in the sea, the bottom of the map is for the insets: under the title
+            main_scalebar.attemptMove(
+                QgsLayoutPoint(main_rect.x + 0.5, main_rect.y + SEA_TITLE_HEIGHT, MM)
+            )
+        elif main_scalebar is not None and corsica_left is not None:
             # the main scale bar goes just left of Corsica
             size = main_scalebar.sizeWithUnits()
             main_scalebar.attemptMove(
@@ -435,11 +471,20 @@ class LayoutBuilder:
             layout, sources, composition.footer, _text_format(7)
         )
         sources_label.setId(translate("LayoutBuilder", "Sources"))
-        if options.show_legend:
-            legend = self._add_legend(layout, main_map, main_rect, composition, options)
-            self._place_legend(
-                legend, self._estimate_legend_size(legend), main_rect, composition
-            )
+        if legend is not None:
+            layout.addLayoutItem(legend)
+            legend.setLinkedMap(main_map)
+            if sea:
+                rect = composition.legend
+                anchor = (rect.x, rect.bottom) if rect else None
+                if anchor is None:
+                    anchor = (main_rect.x + 2, main_rect.bottom - 2)
+                legend.setReferencePoint(QgsLayoutItem.ReferencePoint.LowerLeft)
+                legend.attemptMove(QgsLayoutPoint(*anchor, MM))
+            else:
+                self._place_legend(
+                    legend, self._estimate_legend_size(legend), main_rect, composition
+                )
 
         if options.fit_page_to_content:
             # texts as wide as their content, so that they do not hold the page
@@ -558,6 +603,72 @@ class LayoutBuilder:
             spec.title = view.name if view.id != "default" else territory.name
             insets.append(spec)
         return main, insets
+
+    def _moved_corsica(
+        self, main_spec: _MapSpec, options: LayoutOptions
+    ) -> tuple[_MapSpec, float]:
+        """Corsica moved closer to the mainland: its framing and its x shift (m)."""
+        corsica = self._territory("corse")
+        spec = self._spec(
+            corsica, corsica.view(), main_spec.common_scale, options.extent_margin / 2
+        )
+        east = main_spec.extent.xMaximum()
+        return spec, (east - CORSICA_MOVED_GAP_M) - spec.extent.xMaximum()
+
+    def _compose_sea(
+        self,
+        options: LayoutOptions,
+        main_spec: _MapSpec,
+        inset_specs: list[_MapSpec],
+        width: float,
+        height: float,
+        legend: QgsLayoutItemLegend | None,
+    ) -> Composition:
+        """Composition with the insets over the main map, in the sea.
+
+        :raises SeaOverflowError: if the insets do not fit and overflow is not
+            allowed
+        """
+        obstacles = []
+        west_share = 2 / 3
+        if options.corsica == CORSICA_MOVED:
+            # the main map is anchored on its east edge: it grows westwards only
+            west_share = 1.0
+            spec, shift = self._moved_corsica(main_spec, options)
+            extent = spec.extent
+            obstacles.append(
+                (
+                    extent.xMinimum() + shift,
+                    extent.yMinimum(),
+                    extent.xMaximum() + shift,
+                    extent.yMaximum(),
+                )
+            )
+        # title of the main map and its scale bar, in the top-left corner
+        title_width = 3.0 + 1.4 * len(main_spec.title)
+        reserved = (max(title_width, SEA_SCALEBAR_WIDTH), SEA_TITLE_HEIGHT + 7.0)
+        extent = main_spec.extent
+        try:
+            return compose_sea(
+                width,
+                height,
+                self._request(main_spec),
+                (
+                    extent.xMinimum(),
+                    extent.yMinimum(),
+                    extent.xMaximum(),
+                    extent.yMaximum(),
+                ),
+                [self._request(spec) for spec in inset_specs],
+                list(self._territory("metropole").sea_areas),
+                obstacles,
+                reserved,
+                self._estimate_legend_size(legend) if legend is not None else None,
+                west_share,
+                options.sea_overflow,
+            )
+        except InsetsDoNotFitError as err:
+            raise SeaOverflowError(err.count) from err
 
     @staticmethod
     def _request(spec: _MapSpec) -> MapRequest:
@@ -735,11 +846,7 @@ class LayoutBuilder:
         )
         main_map.setExtent(main_extent)
 
-        corsica = self._territory("corse")
-        spec = self._spec(
-            corsica, corsica.view(), main_spec.common_scale, options.extent_margin / 2
-        )
-        shift = (east - CORSICA_MOVED_GAP_M) - spec.extent.xMaximum()
+        spec, shift = self._moved_corsica(main_spec, options)
         x_m = spec.extent.xMinimum() + shift - main_extent.xMinimum()
         x = rect.x + x_m / scale * 1000
         y = rect.y + (main_extent.yMaximum() - spec.extent.yMaximum()) / scale * 1000
@@ -864,24 +971,17 @@ class LayoutBuilder:
         _place(label, rect)
         return label
 
-    def _add_legend(
-        self,
-        layout: QgsPrintLayout,
-        main_map: QgsLayoutItemMap,
-        main_rect: Rect,
-        composition: Composition,
-        options: LayoutOptions,
+    @staticmethod
+    def _new_legend(
+        layout: QgsPrintLayout, options: LayoutOptions
     ) -> QgsLayoutItemLegend:
-        """Legend linked to the main map, without basemaps.
+        """Legend of the project layers, without basemaps, not yet in the layout.
 
-        It goes in the free room left by the insets if it fits there, otherwise in
-        the bottom-left corner of the main map.
+        It is added on top of the maps and linked to the main map once they exist.
         """
         legend = QgsLayoutItemLegend(layout)
         legend.setId(translate("LayoutBuilder", "Legend"))
         legend.setTitle(options.legend_title)
-        legend.setLinkedMap(main_map)
-        layout.addLayoutItem(legend)
 
         _set_manual_legend(legend)
         root = legend.model().rootGroup()
@@ -991,4 +1091,12 @@ class LayoutBuilder:
             elif code == "main_reduced":
                 message = translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # fmt: skip
                 messages.append(message)
+        overflow = [
+            titles.get(map_id, map_id)
+            for code, map_id in composition.warnings
+            if code == "sea_overflow"
+        ]
+        if overflow:
+            message = translate("LayoutBuilder", "Not enough room in the sea for: {}. These inset maps are in a column on the left.")  # fmt: skip
+            messages.append(message.format(", ".join(overflow)))
         return messages

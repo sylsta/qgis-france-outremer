@@ -12,6 +12,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# project
+from carto_france_outremer.core.composition import SeaArea
+
 # ############################################################################
 # ########## Globals ###############
 # ##################################
@@ -91,6 +94,9 @@ class Territory:
     crs: str
     bbox: BBox
     views: dict[str, TerritoryView] = field(default_factory=dict)
+    # parts of the map that inset maps may cover (sea, foreign land), in the CRS of
+    # the territory, in order of preference
+    sea_areas: tuple[SeaArea, ...] = ()
 
     def view(self, view_id: str | None = None) -> TerritoryView:
         """Return a framing of the territory.
@@ -132,6 +138,29 @@ def _parse_territory(raw: dict, index: int) -> Territory:
             bbox=BBox.from_list(raw_view["bbox"], f"{context}, view '{view_id}'"),
         )
 
+    sea_areas = []
+    for raw_area in raw.get("sea_areas", []):
+        area_context = f"{context}, sea area {raw_area.get('id')!r}"
+        bounds = raw_area.get("bounds", {})
+        if not isinstance(bounds, dict) or set(bounds) - {
+            "x_min",
+            "y_min",
+            "x_max",
+            "y_max",
+        }:
+            raise TerritoryError(f"{area_context}: bounds must be x_min, y_min, ...")
+        try:
+            sea_areas.append(
+                SeaArea(
+                    id=raw_area["id"],
+                    start=raw_area.get("start", "top_left"),
+                    flow=raw_area.get("flow", "column"),
+                    **{key: float(value) for key, value in bounds.items()},
+                )
+            )
+        except (KeyError, TypeError, ValueError) as err:
+            raise TerritoryError(f"{area_context}: {err}") from err
+
     return Territory(
         id=raw["id"],
         name=raw["name"],
@@ -140,6 +169,7 @@ def _parse_territory(raw: dict, index: int) -> Territory:
         crs=raw["crs"],
         bbox=BBox.from_list(raw["bbox"], context),
         views=views,
+        sea_areas=tuple(sea_areas),
     )
 
 

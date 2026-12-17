@@ -34,6 +34,17 @@ MIN_FREE_SHRINK: float = 0.3
 # the insets are arranged on 1 to MAX_SUB_COLUMNS sub-columns (or sub-rows in a band)
 MAX_SUB_COLUMNS: int = 4
 
+# insets in the sea: the main map is zoomed out step by step (factor of its scale)
+# until the insets fit, with free insets at least SEA_PREFERRED_SIZE wide (share of
+# the smaller side of the main frame, at least SEA_MIN_SIZE_MM); at the last step,
+# free insets may go down to SEA_MIN_SIZE_MM
+SEA_ZOOMS: tuple[float, ...] = (1.0, 1.1, 1.2, 1.35, 1.5, 1.7)
+SEA_MIN_SIZE_MM: float = 15.0
+SEA_PREFERRED_SIZE: float = 0.14
+SEA_MAX_SIZE: float = 0.32
+# room kept between the insets and the edge of the main frame, mm
+SEA_PADDING_MM: float = 2.0
+
 # ############################################################################
 # ########## Classes ###############
 # ##################################
@@ -52,6 +63,7 @@ class Arrangement(str, Enum):
 
     LEFT_COLUMN = "left_column"
     BOTTOM_BAND = "bottom_band"
+    SEA = "sea"  # over the main map, in the sea and abroad
 
 
 class Orientation(str, Enum):
@@ -89,6 +101,23 @@ class Rect:
             and other.bottom <= self.bottom + tolerance
         )
 
+    def inflated(self, margin: float) -> "Rect":
+        """The rectangle grown by a margin on every side."""
+        return Rect(
+            self.x - margin,
+            self.y - margin,
+            self.width + 2 * margin,
+            self.height + 2 * margin,
+        )
+
+    def clipped(self, other: "Rect") -> "Rect | None":
+        """Intersection with another rectangle, None if they do not overlap."""
+        x, y = max(self.x, other.x), max(self.y, other.y)
+        right, bottom = min(self.right, other.right), min(self.bottom, other.bottom)
+        if right <= x or bottom <= y:
+            return None
+        return Rect(x, y, right - x, bottom - y)
+
     def intersects(self, other: "Rect", tolerance: float = 1e-6) -> bool:
         """Tell if two rectangles overlap (touching sides do not count)."""
         return (
@@ -114,6 +143,39 @@ class MapRequest:
             raise ValueError(f"map '{self.id}': extent sizes must be positive")
 
 
+@dataclass(frozen=True)
+class SeaArea:
+    """Part of the main map that inset maps may cover: sea or foreign land.
+
+    Bounds in metres, in the CRS of the main map; None: unbounded on that side.
+    The insets fill an area from its start corner ("top_left", "top_right",
+    "bottom_left" or "bottom_right"), in columns or in rows (flow).
+    """
+
+    id: str
+    x_min: float | None = None
+    y_min: float | None = None
+    x_max: float | None = None
+    y_max: float | None = None
+    start: str = "top_left"
+    flow: str = "column"
+
+    def __post_init__(self) -> None:
+        """Check the start corner and the flow."""
+        if self.start not in ("top_left", "top_right", "bottom_left", "bottom_right"):
+            raise ValueError(f"sea area '{self.id}': unknown start '{self.start}'")
+        if self.flow not in ("column", "row"):
+            raise ValueError(f"sea area '{self.id}': unknown flow '{self.flow}'")
+
+
+class InsetsDoNotFitError(ValueError):
+    """Raised when the insets do not all fit in the sea areas."""
+
+    def __init__(self, count: int) -> None:
+        super().__init__(f"{count} inset map(s) do not fit in the sea areas")
+        self.count = count  # insets that would go in a column
+
+
 @dataclass
 class Composition:
     """Result: every frame of the page, in millimetres."""
@@ -126,8 +188,12 @@ class Composition:
     insets: dict[str, Rect]
     # scale denominator shared by the maps at a common scale (None if there is none)
     common_scale: float | None
-    # (code, map id) pairs: "too_small", "main_reduced"
+    # (code, map id) pairs: "too_small", "main_reduced", "sea_overflow"
     warnings: list[tuple[str, str]] = field(default_factory=list)
+    # insets in the sea: extent of the main map (x_min, y_min, x_max, y_max, metres),
+    # chosen to fill its frame, and frame of the legend if it found room in the sea
+    main_extent: tuple[float, float, float, float] | None = None
+    legend: Rect | None = None
 
 
 # ############################################################################
@@ -326,6 +392,8 @@ def compose(
     :return: the composition
     """
     arrangement = Arrangement(arrangement)
+    if arrangement == Arrangement.SEA:
+        raise ValueError("insets in the sea: use compose_sea")
     content = Rect(
         margin,
         margin + title_height,
@@ -478,4 +546,318 @@ def compose(
         insets=placed,
         common_scale=common_scale,
         warnings=warnings,
+    )
+
+
+# -- Insets in the sea -----------------------------------------------------------
+
+
+def _area_rect(area: SeaArea, frame: Rect, extent, scale: float) -> Rect | None:
+    """Area in page millimetres, inside the frame of the main map."""
+    x_min, y_min, x_max, y_max = extent
+    big = 1e12
+
+    def page_x(x: float | None, default: float) -> float:
+        return frame.x + ((default if x is None else x) - x_min) / scale
+
+    def page_y(y: float | None, default: float) -> float:
+        return frame.y + (y_max - (default if y is None else y)) / scale
+
+    left, top = page_x(area.x_min, -big), page_y(area.y_max, big)
+    right, bottom = page_x(area.x_max, big), page_y(area.y_min, -big)
+    if right <= left or bottom <= top:
+        return None
+    rect = Rect(left, top, right - left, bottom - top)
+    return rect.clipped(frame.inflated(-SEA_PADDING_MM))
+
+
+def _find_spot(
+    width: float,
+    height: float,
+    areas: list[tuple[Rect, SeaArea]],
+    blocked: list[Rect],
+) -> Rect | None:
+    """First free place for a rectangle, in the first area where it fits.
+
+    In an area, the place nearest to its start corner wins: column after column
+    (or row after row) from the start corner.
+    """
+    eps = 1e-6
+    for rect, area in areas:
+        if width > rect.width + eps or height > rect.height + eps:
+            continue
+        near = [b for b in blocked if b.intersects(rect)]
+        xs = {rect.x, rect.right - width}
+        ys = {rect.y, rect.bottom - height}
+        for b in near:
+            xs.update((b.right, b.x - width))
+            ys.update((b.bottom, b.y - height))
+        left = area.start.endswith("left")
+        top = area.start.startswith("top")
+        best, best_key = None, None
+        for x in xs:
+            if x < rect.x - eps or x + width > rect.right + eps:
+                continue
+            for y in ys:
+                if y < rect.y - eps or y + height > rect.bottom + eps:
+                    continue
+                spot = Rect(x, y, width, height)
+                if any(spot.intersects(b) for b in near):
+                    continue
+                across = (x - rect.x) if left else (rect.right - x - width)
+                along = (y - rect.y) if top else (rect.bottom - y - height)
+                if area.flow == "row":
+                    across, along = along, across
+                key = (round(across, 3), round(along, 3))
+                if best_key is None or key < best_key:
+                    best, best_key = spot, key
+        if best is not None:
+            return best
+    return None
+
+
+@dataclass
+class _SeaResult:
+    insets: dict[str, Rect]
+    legend: Rect | None
+    extent: tuple[float, float, float, float]
+
+
+def _pack_sea(
+    frame: Rect,
+    scale: float,
+    main_extent,
+    west_share: float,
+    insets: list[MapRequest],
+    areas: list[SeaArea],
+    blocked: list[Rect],
+    obstacles_m: list[tuple[float, float, float, float]],
+    legend_size: tuple[float, float] | None,
+    min_size: float,
+    gap: float,
+) -> _SeaResult | None:
+    """Insets in the sea areas of a main map filling its frame at a given scale.
+
+    The extent of the main map grows to the shape of the frame: horizontally,
+    west_share of the growth goes west; vertically, half goes north.
+    Free insets are as large as possible, their larger side between min_size and
+    SEA_MAX_SIZE of the smaller side of the frame.
+    """
+    x_min, y_min, x_max, y_max = main_extent
+    extra_w = frame.width * scale - (x_max - x_min)
+    extra_h = frame.height * scale - (y_max - y_min)
+    x_min -= extra_w * west_share
+    y_min -= extra_h / 2
+    extent = (x_min, y_min, x_min + frame.width * scale, y_min + frame.height * scale)
+
+    area_rects = []
+    for area in areas:
+        rect = _area_rect(area, frame, extent, scale)
+        if rect is not None:
+            area_rects.append((rect, area))
+    fixed = list(blocked)
+    for ox_min, oy_min, ox_max, oy_max in obstacles_m:
+        obstacle = Rect(
+            frame.x + (ox_min - extent[0]) / scale,
+            frame.y + (extent[3] - oy_max) / scale,
+            (ox_max - ox_min) / scale,
+            (oy_max - oy_min) / scale,
+        )
+        fixed.append(obstacle.inflated(gap))
+
+    def sizes(free_size: float) -> list[tuple[str, float, float]]:
+        result = []
+        for request in insets:
+            if request.common_scale:
+                width, height = request.width_m / scale, request.height_m / scale
+            else:
+                ratio = free_size / max(request.width_m, request.height_m)
+                width, height = request.width_m * ratio, request.height_m * ratio
+            result.append((request.id, width, height))
+        return result
+
+    def pack(free_size: float):
+        placed: dict[str, Rect] = {}
+        taken = list(fixed)
+        for map_id, width, height in sizes(free_size):
+            spot = _find_spot(width, height, area_rects, taken)
+            if spot is None:
+                return None
+            placed[map_id] = spot
+            taken.append(spot.inflated(gap))
+        return placed, taken
+
+    max_size = max(min_size, SEA_MAX_SIZE * min(frame.width, frame.height))
+    packed = pack(max_size)
+    if packed is None and any(not r.common_scale for r in insets):
+        low, high = min_size, max_size
+        packed = pack(low)
+        if packed is not None:
+            for _ in range(8):
+                middle = (low + high) / 2
+                attempt = pack(middle)
+                if attempt is None:
+                    high = middle
+                else:
+                    low, packed = middle, attempt
+    if packed is None:
+        return None
+    placed, taken = packed
+
+    legend = None
+    if legend_size is not None:
+        # the legend takes what the insets leave, starting from the last areas
+        legend = _find_spot(*legend_size, list(reversed(area_rects)), taken)
+    return _SeaResult(placed, legend, extent)
+
+
+def compose_sea(
+    page_width: float,
+    page_height: float,
+    main: MapRequest,
+    main_extent: tuple[float, float, float, float],
+    insets: list[MapRequest],
+    areas: list[SeaArea],
+    obstacles_m: list[tuple[float, float, float, float]] = (),
+    reserved: tuple[float, float] = (0.0, 0.0),
+    legend_size: tuple[float, float] | None = None,
+    west_share: float = 2 / 3,
+    overflow: bool = False,
+    margin: float = 8.0,
+    title_height: float = 14.0,
+    footer_height: float = 8.0,
+    gap: float = 3.0,
+) -> Composition:
+    """Compute the frames of the page, the insets over the main map, in the sea.
+
+    1. The main map fills the page: its extent grows to the shape of the page,
+       mostly westwards (west_share), and its scale is the largest that shows the
+       whole territory.
+    2. The insets, in display order, take the first sea area where they fit, as
+       near as possible to the start corner of the area. Free insets are as large
+       as possible; maps at a common scale share the scale of the main map.
+    3. If they do not fit, the main map is zoomed out step by step (SEA_ZOOMS).
+    4. If they still do not fit: with overflow, the last insets go in a column on
+       the left, beside the main map; otherwise InsetsDoNotFitError.
+
+    :param main_extent: extent of the main map (x_min, y_min, x_max, y_max), metres
+    :param areas: sea areas, in order of preference
+    :param obstacles_m: extents (metres, CRS of the main map) the insets must not
+        cover, such as Corsica moved closer to the mainland
+    :param reserved: size (mm) kept free in the top-left corner of the main frame,
+        for its title and scale bar
+    :param legend_size: estimated size of the legend (mm), placed in the sea after
+        the insets if it finds room there
+    :param west_share: share of the horizontal growth of the extent on the west side
+    :param overflow: put the insets that do not fit in a column on the left
+    :raises InsetsDoNotFitError: if the insets do not fit and overflow is False
+    """
+    content = Rect(
+        margin,
+        margin + title_height,
+        page_width - 2 * margin,
+        page_height - 2 * margin - title_height - footer_height,
+    )
+    if content.width <= 0 or content.height <= 0:
+        raise ValueError("page too small for its margins, title and footer")
+    title = Rect(margin, margin, page_width - 2 * margin, title_height)
+    footer = Rect(
+        margin,
+        page_height - margin - footer_height,
+        page_width - 2 * margin,
+        footer_height,
+    )
+    width_m = main_extent[2] - main_extent[0]
+    height_m = main_extent[3] - main_extent[1]
+    any_common = main.common_scale or any(r.common_scale for r in insets)
+
+    def round_scale(scale: float) -> float:
+        return nice_scale(scale * 1000.0) / 1000.0 if any_common else scale
+
+    def attempt(frame: Rect, scale: float, requests, min_size: float):
+        blocked = []
+        if reserved[0] > 0 and reserved[1] > 0:
+            blocked.append(Rect(frame.x, frame.y, *reserved).inflated(gap))
+        return _pack_sea(
+            frame,
+            scale,
+            main_extent,
+            west_share,
+            requests,
+            areas,
+            blocked,
+            list(obstacles_m),
+            legend_size,
+            min_size,
+            gap,
+        )
+
+    def scale_for(frame: Rect, zoom: float) -> float:
+        return round_scale(max(width_m / frame.width, height_m / frame.height) * zoom)
+
+    smaller = min(content.width, content.height)
+    preferred = max(SEA_MIN_SIZE_MM, SEA_PREFERRED_SIZE * smaller)
+    frame, result, scale = content, None, 0.0
+    column: Composition | None = None
+    for zoom in SEA_ZOOMS:
+        scale = scale_for(content, zoom)
+        result = attempt(content, scale, insets, preferred)
+        if result is not None:
+            break
+    if result is None:
+        result = attempt(content, scale, insets, SEA_MIN_SIZE_MM)
+    in_sea = list(insets)
+    if result is None:
+        count = len(insets)
+        while count > 0:
+            count -= 1
+            if attempt(content, scale, insets[:count], SEA_MIN_SIZE_MM) is not None:
+                break
+        if not overflow:
+            raise InsetsDoNotFitError(len(insets) - count)
+        # the last insets in a column, beside the main map; the others in the sea
+        for count in range(len(insets) - 1, -1, -1):
+            column = compose(
+                page_width,
+                page_height,
+                main,
+                insets[count:],
+                Arrangement.LEFT_COLUMN,
+                margin,
+                title_height,
+                footer_height,
+                gap,
+            )
+            frame = column.main
+            if column.common_scale:
+                scale = column.common_scale / 1000.0
+            else:
+                scale = max(width_m / frame.width, height_m / frame.height)
+            result = attempt(frame, scale, insets[:count], SEA_MIN_SIZE_MM)
+            if result is not None:
+                in_sea = insets[:count]
+                break
+
+    placed = dict(result.insets)
+    warnings: list[tuple[str, str]] = []
+    if column is not None:
+        placed.update(column.insets)
+        warnings.extend(
+            ("sea_overflow", request.id) for request in insets[len(in_sea) :]
+        )
+    for request in insets:
+        rect = placed[request.id]
+        if request.common_scale and min(rect.width, rect.height) < MIN_READABLE_SIZE_MM:
+            warnings.append(("too_small", request.id))
+    return Composition(
+        page_width=page_width,
+        page_height=page_height,
+        title=title,
+        footer=footer,
+        main=frame,
+        insets={request.id: placed[request.id] for request in insets},
+        common_scale=scale * 1000.0 if any_common else None,
+        warnings=warnings,
+        main_extent=result.extent,
+        legend=result.legend,
     )

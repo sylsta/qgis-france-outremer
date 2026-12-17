@@ -31,20 +31,27 @@ from qgis.core import (
     QgsReadWriteContext,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QSize
+from qgis.PyQt.QtCore import QRectF, QSize
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.testing import start_app, unittest
 
 # project
-from carto_france_outremer.core.composition import Arrangement, ScaleMode
+from carto_france_outremer.core.composition import (
+    Arrangement,
+    Orientation,
+    ScaleMode,
+    page_size,
+)
 from carto_france_outremer.core.layout_builder import (
     CORSICA_IN_PLACE,
     CORSICA_INSET,
     CORSICA_MOVED,
+    DROM_IDS,
     LayoutBuilder,
     LayoutBuildError,
     LayoutOptions,
+    SeaOverflowError,
 )
 
 start_app()
@@ -359,6 +366,78 @@ class TestLayoutBuilder(unittest.TestCase):
                         else:
                             later = b.x > a.x or b.y + b.height / 2 > a.y + a.height / 2
                         self.assertTrue(later, (first, second))
+
+    def test_insets_in_the_sea(self):
+        """Insets over the main map, in sea areas, clear of each other."""
+        cases = (
+            (CORSICA_IN_PLACE, ScaleMode.COMMON, "A4", Orientation.LANDSCAPE),
+            (CORSICA_MOVED, ScaleMode.MIXED, "A4", Orientation.PORTRAIT),
+            (CORSICA_INSET, ScaleMode.INDEPENDENT, "A3", Orientation.LANDSCAPE),
+        )
+        for corsica, scale_mode, page_format, orientation in cases:
+            with self.subTest(corsica=corsica, scale_mode=scale_mode):
+                result = self.builder.build(
+                    LayoutOptions(
+                        territories=[*DROM_IDS, "saint_pierre_et_miquelon"],
+                        corsica=corsica,
+                        scale_mode=scale_mode,
+                        arrangement=Arrangement.SEA,
+                        page_format=page_format,
+                        orientation=orientation,
+                    ),
+                    add_to_project=False,
+                )
+                layout, composition = result.layout, result.composition
+                maps = self.maps(layout)
+                main = maps["France métropolitaine"]
+                frame = composition.main
+                # the main map fills its frame, with the extent of the composition
+                size = main.sizeWithUnits()
+                self.assertAlmostEqual(size.width(), frame.width, places=3)
+                self.assertAlmostEqual(size.height(), frame.height, places=3)
+                extent = main.extent()
+                x_min, y_min, x_max, y_max = composition.main_extent
+                self.assertAlmostEqual(extent.xMinimum(), x_min, delta=10)
+                self.assertAlmostEqual(extent.yMaximum(), y_max, delta=10)
+                # insets inside the main frame, not overlapping, drawn above it
+                rects = [composition.insets[i] for i in composition.insets]
+                for rect in rects:
+                    self.assertTrue(frame.contains(rect, 1e-3))
+                for index, rect in enumerate(rects):
+                    for other in rects[index + 1 :]:
+                        self.assertFalse(rect.intersects(other))
+                for map_id, inset in maps.items():
+                    if map_id not in ("France métropolitaine", "Corse"):
+                        self.assertGreater(inset.zValue(), main.zValue(), map_id)
+                # legend inside the page, above the maps
+                render(layout)
+                legend = items_of(layout, QgsLayoutItemLegend)[0]
+                page = QRectF(0, 0, *page_size(page_format, orientation))
+                self.assertTrue(page.contains(legend.sceneBoundingRect()))
+                self.assertGreater(legend.zValue(), main.zValue())
+
+    def test_sea_overflow(self):
+        """Too many insets for the sea: error, or a column when allowed."""
+        options = LayoutOptions(
+            territories=[*DROM_IDS, "polynesie_francaise", "nouvelle_caledonie"],
+            arrangement=Arrangement.SEA,
+            page_format="square",
+        )
+        with self.assertRaises(SeaOverflowError) as context:
+            self.builder.build(options, add_to_project=False)
+        self.assertGreaterEqual(context.exception.count, 1)
+
+        options.sea_overflow = True
+        result = self.builder.build(options, add_to_project=False)
+        main = result.composition.main
+        in_column = [
+            map_id
+            for map_id, rect in result.composition.insets.items()
+            if rect.right <= main.x
+        ]
+        # at least those: the column takes room from the sea
+        self.assertGreaterEqual(len(in_column), context.exception.count)
+        self.assertTrue(any("column" in message for message in result.messages))
 
     def test_unknown_corsica_option(self):
         with self.assertRaises(LayoutBuildError):

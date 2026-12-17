@@ -87,6 +87,29 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
+- **Sur la carte principale, en mer :** la carte principale occupe toute la page et les encarts se posent dessus, là où il n'y a pas la France.
+
+Pour les encarts en mer, l'emprise de la métropole s'agrandit jusqu'à la forme de la page, surtout vers l'ouest (vers l'ouest seulement quand la Corse est rapprochée). Les encarts se placent dans des zones définies à l'avance, en mer ou sur les pays voisins, à au moins 15 km des côtes et des frontières françaises :
+
+1. l'Atlantique ;
+2. le golfe de Gascogne ;
+3. la Manche ;
+4. la mer du Nord ;
+5. l'Espagne ;
+6. la Méditerranée ;
+7. l'est de la Corse ;
+8. le Benelux ;
+9. l'Allemagne ;
+10. l'est du Rhin et des Alpes.
+
+Chaque encart, dans l'ordre choisi, prend la première zone où il tient. Dans une zone, les encarts se rangent en colonnes (ou en rangées) à partir d'un coin, par exemple de haut en bas en partant du bord gauche pour l'Atlantique.
+
+- **Taille des encarts :** les encarts à échelle commune ont l'échelle de la carte principale. Les autres sont aussi grands que possible.
+- **Si la place manque :** la carte principale est dézoomée par étapes, jusqu'à 1,7 fois.
+- **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
+
+Le titre et la barre d'échelle de la carte principale sont en haut à gauche. La légende se place en mer si elle y trouve de la place, sinon en bas à gauche de la carte principale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
+
 ### Format et orientation
 
 Formats : A4, A3, carré et 16:9 (diapositive), en paysage ou en portrait.
@@ -137,7 +160,8 @@ Ses paramètres reprennent les options de la fenêtre :
 | `CORSICA` | 0 : à sa place ; 1 : rapprochée ; 2 : encart séparé |
 | `POLYNESIA_VIEW` | 0 : tout le territoire ; 1 : îles de la Société ; 2 : Tahiti et Moorea |
 | `SCALE_MODE` | 0 : commune ; 1 : indépendantes ; 2 : mixte |
-| `ARRANGEMENT` | 0 : colonne à gauche ; 1 : bandeau en bas |
+| `ARRANGEMENT` | 0 : colonne à gauche ; 1 : bandeau en bas ; 2 : sur la carte principale, en mer |
+| `SEA_OVERFLOW` | En mer : placer dans une colonne à gauche les encarts qui ne tiennent pas (oui par défaut ; sinon l'algorithme échoue) |
 | `PAGE_FORMAT` | 0 : A4 ; 1 : A3 ; 2 : carré ; 3 : 16:9 |
 | `ORIENTATION` | 0 : paysage ; 1 : portrait |
 | `FIT_PAGE` | Ajuster la page au contenu |

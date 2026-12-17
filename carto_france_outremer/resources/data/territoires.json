@@ -1,6 +1,6 @@
 {
     "version": 1,
-    "description": "Territoires de la France : SCR local et emprise en longitude/latitude (WGS 84, ordre lon_min, lat_min, lon_max, lat_max). Les 'views' sont des cadrages alternatifs d'un même territoire.",
+    "description": "Territoires de la France : SCR local et emprise en longitude/latitude (WGS 84, ordre lon_min, lat_min, lon_max, lat_max). Les 'views' sont des cadrages alternatifs d'un même territoire. Les 'sea_areas' de la métropole sont les parties de la carte que les encarts peuvent couvrir (mer, pays voisins), en mètres dans le SCR du territoire (EPSG:2154), avec une marge d'au moins 15 km sur les côtes et frontières françaises ; une borne absente n'est pas limitée.",
     "territories": [
         {
             "id": "metropole",
@@ -18,7 +18,100 @@
                     "name": "France métropolitaine (Corse rapprochée)",
                     "bbox": [-5.2, 41.3, 8.0, 51.15]
                 }
-            }
+            },
+            "sea_areas": [
+                {
+                    "id": "atlantique",
+                    "description": "Atlantique, à l'ouest d'Ouessant",
+                    "bounds": {"x_max": 80000},
+                    "start": "top_left",
+                    "flow": "column"
+                },
+                {
+                    "id": "golfe_de_gascogne",
+                    "description": "golfe de Gascogne et côte cantabrique",
+                    "bounds": {"x_max": 270000, "y_max": 6680000},
+                    "start": "top_left",
+                    "flow": "column"
+                },
+                {
+                    "id": "manche_ouest",
+                    "description": "Manche, à l'ouest du Cotentin",
+                    "bounds": {"x_max": 320000, "y_min": 6900000},
+                    "start": "top_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "manche",
+                    "description": "Manche",
+                    "bounds": {"x_max": 555000, "y_min": 6990000},
+                    "start": "top_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "mer_du_nord",
+                    "description": "mer du Nord et sud de l'Angleterre",
+                    "bounds": {"y_min": 7135000},
+                    "start": "top_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "espagne",
+                    "description": "Espagne, au sud des Pyrénées",
+                    "bounds": {"x_max": 740000, "y_max": 6115000},
+                    "start": "bottom_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "espagne_ouest",
+                    "description": "Pays basque espagnol et Navarre",
+                    "bounds": {"x_max": 380000, "y_max": 6195000},
+                    "start": "bottom_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "mediterranee",
+                    "description": "golfe du Lion et mer Ligure",
+                    "bounds": {"x_min": 735000, "x_max": 1135000, "y_max": 6185000},
+                    "start": "bottom_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "sud",
+                    "description": "Méditerranée, au sud de la Corse",
+                    "bounds": {"x_min": 735000, "y_max": 6025000},
+                    "start": "bottom_left",
+                    "flow": "row"
+                },
+                {
+                    "id": "corse_est",
+                    "description": "mer Tyrrhénienne, à l'est de la Corse",
+                    "bounds": {"x_min": 1265000, "y_max": 6330000},
+                    "start": "bottom_right",
+                    "flow": "column"
+                },
+                {
+                    "id": "benelux",
+                    "description": "Belgique et Pays-Bas",
+                    "bounds": {"x_min": 845000, "y_min": 7025000},
+                    "start": "top_right",
+                    "flow": "row"
+                },
+                {
+                    "id": "allemagne",
+                    "description": "Luxembourg et Allemagne",
+                    "bounds": {"x_min": 960000, "y_min": 6955000},
+                    "start": "top_right",
+                    "flow": "row"
+                },
+                {
+                    "id": "est",
+                    "description": "Allemagne, Suisse et Italie, à l'est du Rhin et des Alpes",
+                    "bounds": {"x_min": 1100000, "y_min": 6330000},
+                    "start": "top_right",
+                    "flow": "column"
+                }
+            ]
         },
         {
             "id": "corse",

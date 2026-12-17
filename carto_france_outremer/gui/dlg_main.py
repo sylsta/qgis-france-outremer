@@ -8,6 +8,7 @@ decorations, then build the layout and open it in the layout designer.
 # standard
 import json
 import re
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
@@ -59,6 +60,7 @@ from carto_france_outremer.core.layout_builder import (
     LayoutBuildError,
     LayoutBuildResult,
     LayoutOptions,
+    SeaOverflowError,
 )
 from carto_france_outremer.core.presets import (
     FILE_SUFFIX,
@@ -191,6 +193,7 @@ class DlgMain(QDialog):
         for label, arrangement in (
             (translate("DlgMain", "In a column on the left"), Arrangement.LEFT_COLUMN),
             (translate("DlgMain", "In a band at the bottom"), Arrangement.BOTTOM_BAND),
+            (translate("DlgMain", "Over the main map, in the sea"), Arrangement.SEA),
         ):
             self.cbb_arrangement.addItem(label, arrangement.value)
 
@@ -664,20 +667,39 @@ class DlgMain(QDialog):
                 )
         return result
 
+    def ask_sea_overflow(self, count: int) -> bool:
+        """Ask whether the insets that do not fit in the sea may go in a column."""
+        message = translate("DlgMain", "{} inset map(s) do not fit in the sea, even with the main map zoomed out. Put them in a column on the left of the main map?")  # fmt: skip
+        answer = QMessageBox.question(
+            self,
+            translate("DlgMain", "Insets in the sea"),
+            message.format(count),
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
     def create_layout(self) -> None:
         """Build the layout from the widgets and open it in the layout designer."""
         options = self.options()
-        # the first use of Natural Earth downloads it: show that QGIS is busy
-        QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
-        try:
-            result = self.build_layout(options)
-        except (LayoutBuildError, ValueError) as err:
+        attempt = options
+        while True:
+            # the first use of Natural Earth downloads it: show that QGIS is busy
+            QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
+            try:
+                result = self.build_layout(attempt)
+            except SeaOverflowError as err:
+                QApplication.restoreOverrideCursor()
+                if self.ask_sea_overflow(err.count):
+                    attempt = replace(attempt, sea_overflow=True)
+                    continue
+                return
+            except (LayoutBuildError, ValueError) as err:
+                QApplication.restoreOverrideCursor()
+                QMessageBox.warning(
+                    self, translate("DlgMain", "Layout not created"), str(err)
+                )
+                return
             QApplication.restoreOverrideCursor()
-            QMessageBox.warning(
-                self, translate("DlgMain", "Layout not created"), str(err)
-            )
-            return
-        QApplication.restoreOverrideCursor()
+            break
 
         self.last_result = result
         self._save_last_options(options)

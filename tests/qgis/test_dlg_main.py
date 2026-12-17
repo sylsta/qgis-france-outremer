@@ -142,6 +142,31 @@ class TestDlgMain(unittest.TestCase):
         dialog._select_data(dialog.cbb_corsica, CORSICA_MOVED)
         self.assertNotIn("corse", dialog.options().territories)
 
+    def test_sea_overflow_question(self):
+        """Insets that do not fit in the sea: the dialog asks, then overflows."""
+        dialog = DlgMain()
+        dialog.le_name.setText("Sea test")
+        dialog._select_data(dialog.cbb_arrangement, Arrangement.SEA.value)
+        dialog._select_data(dialog.cbb_page_format, "square")
+        for territory_id in ("polynesie_francaise", "nouvelle_caledonie"):
+            dialog.territory_checkboxes[territory_id].setChecked(True)
+        asked = []
+
+        def refuse(count: int) -> bool:
+            asked.append(count)
+            return False
+
+        dialog.ask_sea_overflow = refuse
+        dialog.create_layout()
+        self.assertEqual(len(asked), 1)
+        self.assertIsNone(self.project.layoutManager().layoutByName("Sea test"))
+
+        dialog.ask_sea_overflow = lambda count: True
+        dialog.create_layout()
+        self.assertIsNotNone(self.project.layoutManager().layoutByName("Sea test"))
+        # the choice is asked again next time: it is not remembered
+        self.assertFalse(DlgMain().options().sea_overflow)
+
     def test_presets(self):
         """Save, select, rename, export, import and delete presets."""
         dialog = DlgMain()

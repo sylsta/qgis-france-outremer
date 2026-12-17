@@ -147,6 +147,18 @@
 <context>
     <name>DlgMain</name>
     <message>
+        <source>Over the main map, in the sea</source>
+        <translation>Sur la carte principale, en mer</translation>
+    </message>
+    <message>
+        <source>Insets in the sea</source>
+        <translation>Encarts en mer</translation>
+    </message>
+    <message>
+        <source>{} inset map(s) do not fit in the sea, even with the main map zoomed out. Put them in a column on the left of the main map?</source>
+        <translation>{} encart(s) ne tiennent pas en mer, même en dézoomant la carte principale. Les placer dans une colonne à gauche de la carte principale ?</translation>
+    </message>
+    <message>
         <source>(no preset)</source>
         <translation>(aucun préréglage)</translation>
     </message>
@@ -350,6 +362,14 @@
 <context>
     <name>LayoutBuilder</name>
     <message>
+        <source>{} inset map(s) do not fit in the sea. Allow them to go in a column on the left, or choose fewer inset maps, a larger page or another scale mode.</source>
+        <translation>{} encart(s) ne tiennent pas en mer. Autorisez-les à aller dans une colonne à gauche, ou choisissez moins d'encarts, une page plus grande ou un autre mode d'échelle.</translation>
+    </message>
+    <message>
+        <source>Not enough room in the sea for: {}. These inset maps are in a column on the left.</source>
+        <translation>Pas assez de place en mer pour : {}. Ces encarts sont dans une colonne à gauche.</translation>
+    </message>
+    <message>
         <source>Unknown Corsica option: {}</source>
         <translation>Option inconnue pour la Corse : {}</translation>
     </message>
@@ -470,6 +490,14 @@
 </context>
 <context>
     <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Over the main map, in the sea</source>
+        <translation>Sur la carte principale, en mer</translation>
+    </message>
+    <message>
+        <source>In the sea: put the inset maps that do not fit in a column on the left</source>
+        <translation>En mer : placer les encarts qui ne tiennent pas dans une colonne à gauche</translation>
+    </message>
     <message>
         <source>Order of the inset maps (territory ids separated by commas, default order if empty)</source>
         <translation>Ordre des encarts (identifiants de territoires séparés par des virgules, ordre par défaut si vide)</translation>

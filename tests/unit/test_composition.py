@@ -14,13 +14,19 @@ import unittest
 from carto_france_outremer.core.composition import (
     PAGE_FORMATS,
     Arrangement,
+    InsetsDoNotFitError,
     MapRequest,
     Orientation,
+    Rect,
+    SeaArea,
+    _area_rect,
     compose,
+    compose_sea,
     nice_distance,
     nice_scale,
     page_size,
 )
+from carto_france_outremer.core.territories import load_territories
 
 # extents (metres, local CRS, 5 % margin) close to those of territoires.json
 SIZES: dict[str, tuple[float, float]] = {
@@ -95,7 +101,7 @@ class TestCompose(unittest.TestCase):
         """Every combination gives a valid page."""
         for page_format in PAGE_FORMATS:
             for orientation in Orientation:
-                for arrangement in Arrangement:
+                for arrangement in (Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND):
                     for common in (True, False):
                         with self.subTest(
                             f"{page_format} {orientation} {arrangement} {common}"
@@ -228,6 +234,155 @@ class TestCompose(unittest.TestCase):
         )
         self.assertEqual(composition.insets, {})
         self.assertEqual(composition.main.width, 297 - 2 * 8)
+
+
+# extent of metropolitan France without Corsica, 5 % margin (Lambert-93, metres)
+MAIN_EXTENT = (-32000.0, 6098000.0, 1193000.0, 7197000.0)
+AREAS = list(load_territories()["metropole"].sea_areas)
+COM = [
+    "saint_pierre_et_miquelon",
+    "saint_martin_saint_barthelemy",
+    "nouvelle_caledonie",
+]
+
+
+def sea_main(common: bool = True) -> MapRequest:
+    width = MAIN_EXTENT[2] - MAIN_EXTENT[0]
+    height = MAIN_EXTENT[3] - MAIN_EXTENT[1]
+    return MapRequest("metropole", width, height, common_scale=common)
+
+
+class TestComposeSea(unittest.TestCase):
+    """Insets over the main map, in the sea areas."""
+
+    def check(self, composition, reserved=(0.0, 0.0), obstacles=()):
+        """Frames inside the page, insets in sea areas, nothing overlapping."""
+        main = composition.main
+        x_min, y_min, x_max, y_max = composition.main_extent
+        # the extent grows to the shape of the frame and keeps the territory
+        self.assertAlmostEqual(
+            (x_max - x_min) / main.width, (y_max - y_min) / main.height, places=3
+        )
+        self.assertLessEqual(x_min, MAIN_EXTENT[0] + 1)
+        self.assertGreaterEqual(x_max, MAIN_EXTENT[2] - 1)
+        self.assertLessEqual(y_min, MAIN_EXTENT[1] + 1)
+        self.assertGreaterEqual(y_max, MAIN_EXTENT[3] - 1)
+        page = Rect(0, 0, composition.page_width, composition.page_height)
+        self.assertTrue(page.contains(main))
+
+        scale = (x_max - x_min) / main.width
+        areas = [_area_rect(a, main, composition.main_extent, scale) for a in AREAS]
+        frames = list(composition.insets.items())
+        if composition.legend:
+            frames.append(("legend", composition.legend))
+        blocked = [Rect(main.x, main.y, *reserved)] if reserved[0] else []
+        for ox_min, oy_min, ox_max, oy_max in obstacles:
+            blocked.append(
+                Rect(
+                    main.x + (ox_min - x_min) / scale,
+                    main.y + (y_max - oy_max) / scale,
+                    (ox_max - ox_min) / scale,
+                    (oy_max - oy_min) / scale,
+                )
+            )
+        for name, rect in frames:
+            in_column = rect.right <= main.x
+            if not in_column:
+                self.assertTrue(
+                    any(area and area.contains(rect, 1e-3) for area in areas), name
+                )
+            for other in blocked:
+                self.assertFalse(rect.intersects(other, 1e-3), name)
+            blocked.append(rect)
+
+    def test_formats_and_scale_modes(self):
+        for page_format in PAGE_FORMATS:
+            for orientation in Orientation:
+                for common in (True, False):
+                    with self.subTest(page_format, orientation=orientation, c=common):
+                        width, height = page_size(page_format, orientation)
+                        composition = compose_sea(
+                            width,
+                            height,
+                            sea_main(common),
+                            MAIN_EXTENT,
+                            requests(DROM + COM[:2], common),
+                            AREAS,
+                            reserved=(45.0, 13.0),
+                            legend_size=(30.0, 20.0),
+                        )
+                        self.assertEqual(list(composition.insets), DROM + COM[:2])
+                        self.check(composition, reserved=(45.0, 13.0))
+                        if common:
+                            self.assertEqual(
+                                composition.common_scale,
+                                nice_scale(composition.common_scale),
+                            )
+                        else:
+                            self.assertIsNone(composition.common_scale)
+
+    def test_west_share(self):
+        """With west_share 1, the extent grows westwards only."""
+        composition = compose_sea(
+            297, 210, sea_main(), MAIN_EXTENT, requests(DROM), AREAS, west_share=1.0
+        )
+        self.assertAlmostEqual(composition.main_extent[2], MAIN_EXTENT[2])
+        self.assertLess(composition.main_extent[0], MAIN_EXTENT[0])
+
+    def test_obstacles(self):
+        """Insets keep clear of an obstacle, here the whole Bay of Biscay."""
+        biscay = (-500000.0, 6000000.0, 270000.0, 6680000.0)
+        composition = compose_sea(
+            297,
+            210,
+            sea_main(False),
+            MAIN_EXTENT,
+            requests(DROM, False),
+            AREAS,
+            obstacles_m=[biscay],
+        )
+        self.check(composition, obstacles=[biscay])
+
+    def test_start_corner(self):
+        """In an area, the first inset is the nearest to its start corner."""
+        area = SeaArea("only", x_max=600000.0, start="bottom_left", flow="row")
+        composition = compose_sea(
+            297, 210, sea_main(False), MAIN_EXTENT, requests(DROM[:2], False), [area]
+        )
+        first, second = (composition.insets[i] for i in DROM[:2])
+        main = composition.main
+        self.assertAlmostEqual(first.bottom, main.bottom - 2.0)  # 2 mm padding
+        self.assertAlmostEqual(first.x, main.x + 2.0)
+        self.assertGreater(second.x, first.right)  # same row, to the right
+
+    def test_overflow(self):
+        """Insets that do not fit: error, or the last ones in a column."""
+        insets = requests(DROM + ["polynesie_francaise"], True)
+        small = [SeaArea("corner", x_max=100000.0, y_min=7100000.0)]
+        with self.assertRaises(InsetsDoNotFitError) as context:
+            compose_sea(297, 210, sea_main(), MAIN_EXTENT, insets, small)
+        self.assertGreaterEqual(context.exception.count, 1)
+
+        composition = compose_sea(
+            297, 210, sea_main(), MAIN_EXTENT, insets, small, overflow=True
+        )
+        overflowed = [i for code, i in composition.warnings if code == "sea_overflow"]
+        self.assertEqual(len(overflowed), context.exception.count)
+        self.assertEqual(overflowed, [r.id for r in insets][-len(overflowed) :])
+        main = composition.main
+        for map_id in overflowed:
+            self.assertLessEqual(composition.insets[map_id].right, main.x)
+        self.assertEqual(list(composition.insets), [r.id for r in insets])
+
+    def test_compose_refuses_sea(self):
+        with self.assertRaises(ValueError):
+            compose(297, 210, sea_main(), requests(DROM), Arrangement.SEA)
+
+    def test_bad_area(self):
+        with self.assertRaises(ValueError):
+            SeaArea("x", start="middle")
+        with self.assertRaises(ValueError):
+            SeaArea("x", flow="spiral")
 
 
 if __name__ == "__main__":

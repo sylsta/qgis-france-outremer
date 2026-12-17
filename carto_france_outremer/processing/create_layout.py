@@ -68,7 +68,7 @@ POLYNESIA_ID = "polynesie_francaise"
 # values of the enumeration parameters, in the order of their labels
 CORSICA_MODES = [CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET]
 SCALE_MODES = [ScaleMode.COMMON, ScaleMode.INDEPENDENT, ScaleMode.MIXED]
-ARRANGEMENTS = [Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND]
+ARRANGEMENTS = [Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND, Arrangement.SEA]
 ORIENTATIONS = [Orientation.LANDSCAPE, Orientation.PORTRAIT]
 BASEMAPS = [None, NATURAL_EARTH, PLAN_IGN_VECTOR, PLAN_IGN_RASTER, IGN_ORTHOPHOTOS]
 BASEMAP_STYLES = ["grey", "blue", "dark"]
@@ -90,6 +90,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     POLYNESIA_VIEW = "POLYNESIA_VIEW"
     SCALE_MODE = "SCALE_MODE"
     ARRANGEMENT = "ARRANGEMENT"
+    SEA_OVERFLOW = "SEA_OVERFLOW"
     PAGE_FORMAT = "PAGE_FORMAT"
     ORIENTATION = "ORIENTATION"
     FIT_PAGE = "FIT_PAGE"
@@ -223,8 +224,18 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 options=[
                     self.tr("In a column on the left"),
                     self.tr("In a band at the bottom"),
+                    self.tr("Over the main map, in the sea"),
                 ],
                 defaultValue=0,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterBoolean(
+                self.SEA_OVERFLOW,
+                self.tr(
+                    "In the sea: put the inset maps that do not fit in a column on the left"
+                ),
+                defaultValue=True,
             )
         )
         self.addParameter(
@@ -374,6 +385,9 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 raise QgsProcessingException(str(err)) from err
             options.legend_layers = legend_layers
             options.map_theme = map_theme
+            options.sea_overflow = self.parameterAsBool(
+                parameters, self.SEA_OVERFLOW, context
+            )
             return options
 
         territories = self.ordered_territories(
@@ -402,6 +416,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             arrangement=ARRANGEMENTS[
                 self.parameterAsEnum(parameters, self.ARRANGEMENT, context)
             ],
+            sea_overflow=self.parameterAsBool(parameters, self.SEA_OVERFLOW, context),
             page_format=list(PAGE_FORMATS)[
                 self.parameterAsEnum(parameters, self.PAGE_FORMAT, context)
             ],
