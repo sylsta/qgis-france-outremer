@@ -17,6 +17,7 @@ from carto_france_outremer.core.composition import (
     MapRequest,
     Orientation,
     compose,
+    nice_distance,
     nice_scale,
     page_size,
 )
@@ -30,6 +31,8 @@ SIZES: dict[str, tuple[float, float]] = {
     "reunion": (73000, 66000),
     "mayotte": (36000, 48000),
     "nouvelle_caledonie": (531000, 398000),
+    "saint_pierre_et_miquelon": (24000, 48000),
+    "saint_martin_saint_barthelemy": (42000, 31000),
     "polynesie_francaise": (2489000, 2493000),
 }
 DROM = ["guadeloupe", "martinique", "guyane", "reunion", "mayotte"]
@@ -54,6 +57,15 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(nice_scale(42), 42)
         with self.assertRaises(ValueError):
             nice_scale(0)
+
+    def test_nice_distance(self):
+        self.assertEqual(nice_distance(80_023.537), 50_000)
+        self.assertEqual(nice_distance(29_182), 20_000)
+        self.assertEqual(nice_distance(1_000), 1_000)
+        self.assertEqual(nice_distance(999), 500)
+        self.assertEqual(nice_distance(0.3), 0.2)
+        with self.assertRaises(ValueError):
+            nice_distance(0)
 
     def test_map_request_check(self):
         with self.assertRaises(ValueError):
@@ -134,6 +146,47 @@ class TestCompose(unittest.TestCase):
         for inset_id, rect in composition.insets.items():
             width_m, height_m = SIZES[inset_id]
             self.assertAlmostEqual(rect.width / rect.height, width_m / height_m)
+
+    def test_independent_insets_fill_the_column(self):
+        """Regression: free insets were shrunk twice (7 mm wide instead of 21 mm).
+
+        The insets use the room the main map leaves on the side, on as many
+        sub-columns as needed, and each fills the width of its sub-column.
+        """
+        ids = DROM + ["saint_pierre_et_miquelon"]
+        composition = compose(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"], common_scale=False),
+            requests(ids, common=False),
+        )
+        self._check_layout(composition, ids)
+        widths = {round(r.width, 6) for r in composition.insets.values()}
+        self.assertEqual(len(widths), 1)  # same sub-column width, nothing shrunk
+        self.assertGreater(widths.pop(), 30)
+        # the column ends where the main map starts
+        right = max(r.right for r in composition.insets.values())
+        self.assertAlmostEqual(right + 3.0, composition.main.x)
+        # the main map keeps the full height of the content area
+        main_w, main_h = SIZES["metropole"]
+        self.assertGreaterEqual(
+            composition.main.width / composition.main.height, main_w / main_h - 1e-6
+        )
+
+    def test_com_do_not_reduce_the_common_scale(self):
+        """In mixed mode, adding COM keeps the common scale of metropole + DROM."""
+        drom_only = compose(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"]),
+            requests(DROM),
+        )
+        com = ["saint_pierre_et_miquelon", "saint_martin_saint_barthelemy"]
+        mixed = compose(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"]),
+            requests(DROM) + requests(com, common=False),
+        )
+        self.assertEqual(mixed.common_scale, drom_only.common_scale)
+        self._check_layout(mixed, DROM + com)
 
     def test_mixed_scale(self):
         """Common scale for the DROM, own framing for a COM."""

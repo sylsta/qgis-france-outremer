@@ -8,6 +8,7 @@ measured from the top-left corner of the page, as in a QGIS print layout.
 """
 
 # standard
+import itertools
 import math
 from dataclasses import dataclass, field
 from enum import Enum
@@ -29,6 +30,9 @@ MIN_READABLE_SIZE_MM: float = 8.0
 
 # free (independently scaled) insets are never shrunk below this factor
 MIN_FREE_SHRINK: float = 0.3
+
+# the insets are arranged on 1 to MAX_SUB_COLUMNS sub-columns (or sub-rows in a band)
+MAX_SUB_COLUMNS: int = 4
 
 # ############################################################################
 # ########## Classes ###############
@@ -155,8 +159,139 @@ def nice_scale(denominator: float) -> float:
     return math.ceil(denominator / step - 1e-9) * step
 
 
+def nice_distance(metres: float) -> float:
+    """Largest round distance (1, 2 or 5 x 10^n metres) not above a distance.
+
+    Used for scale bars: 80 023 m -> 50 000 m.
+    """
+    if metres <= 0:
+        raise ValueError("distance must be positive")
+    power = 10 ** math.floor(math.log10(metres))
+    for step in (5, 2, 1):
+        if step * power <= metres * (1 + 1e-9):
+            return float(step * power)
+    return float(power)
+
+
 def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(value, high))
+
+
+@dataclass
+class _Packing:
+    """Insets split into sub-columns, with their common scale and free shrink."""
+
+    groups: list[list[int]]  # indexes of the insets, per sub-column
+    widths: list[float]  # width of each sub-column (mm)
+    scale: float  # common scale, metres per millimetre
+    free_factor: float  # shrink applied to the insets framed on their own
+
+    @property
+    def free_size(self) -> float:
+        """Width of the narrowest sub-column holding free insets, after shrinking."""
+        return self.free_factor * min(self.widths, default=0.0)
+
+
+def _splits(count: int, parts: int):
+    """Every split of a sequence into contiguous, non-empty groups."""
+    for cuts in itertools.combinations(range(1, count), parts - 1):
+        bounds = (0, *cuts, count)
+        yield [list(range(a, b)) for a, b in zip(bounds, bounds[1:])]
+
+
+def _pack(
+    groups: list[list[int]],
+    insets: list[MapRequest],
+    sizes: list[tuple[float, float]],
+    thickness: float,
+    scale: float,
+    length: float,
+    gap: float,
+) -> _Packing | None:
+    """Fit a split in the column (or band).
+
+    Each sub-column is as wide as its widest inset at the common scale; the width
+    left goes to the sub-columns holding insets framed on their own. If the insets
+    are too long, the free insets are shrunk first, then the common scale.
+
+    :param sizes: (across, along) extent of each inset, metres
+    :param thickness: room for the insets across the column, mm
+    :param scale: smallest common scale allowed, metres per millimetre
+    :return: None if the split cannot fit
+    """
+    gaps_across = gap * (len(groups) - 1)
+    has_free = [any(not insets[i].common_scale for i in g) for g in groups]
+    widths: list[float] = []
+    free_factor = 1.0
+    for _ in range(60):
+        common_widths = [
+            max(
+                (sizes[i][0] / scale for i in group if insets[i].common_scale),
+                default=0.0,
+            )
+            for group in groups
+        ]
+        fixed = sum(w for w, free in zip(common_widths, has_free) if not free)
+        free_count = sum(has_free)
+        remaining = thickness - gaps_across - fixed
+        if free_count:
+            share = remaining / free_count
+            widths = [
+                max(share, w) if free else w for w, free in zip(common_widths, has_free)
+            ]
+        else:
+            widths = common_widths
+        # common insets too wide: reduce the common scale (their widths shrink in
+        # proportion), keeping at least 10 mm per sub-column of free insets
+        available = thickness - gaps_across - 10.0 * free_count
+        if fixed > available + 1e-6 or sum(widths) + gaps_across > thickness + 1e-6:
+            if available <= 0:
+                return None
+            scale *= max(
+                1.001, fixed / available, (sum(widths) + gaps_across) / thickness
+            )
+            continue
+
+        # length of each sub-column
+        free_factor = 1.0
+        for group, width in zip(groups, widths):
+            gaps_total = gap * (len(group) - 1)
+            common_mm = sum(
+                sizes[i][1] / scale for i in group if insets[i].common_scale
+            )
+            free_mm = sum(
+                width * sizes[i][1] / sizes[i][0]
+                for i in group
+                if not insets[i].common_scale
+            )
+            if free_mm > 0 and common_mm + free_mm + gaps_total > length:
+                free_factor = min(
+                    free_factor,
+                    max(MIN_FREE_SHRINK, (length - gaps_total - common_mm) / free_mm),
+                )
+        new_scale = scale
+        for group, width in zip(groups, widths):
+            gaps_total = gap * (len(group) - 1)
+            common_m = sum(sizes[i][1] for i in group if insets[i].common_scale)
+            free_mm = free_factor * sum(
+                width * sizes[i][1] / sizes[i][0]
+                for i in group
+                if not insets[i].common_scale
+            )
+            room = length - gaps_total - free_mm
+            if common_m > 0:
+                if room <= 0:
+                    return None
+                new_scale = max(new_scale, common_m / room)
+            elif room < -1e-6:
+                return None
+        if new_scale <= scale * (1 + 1e-9):
+            free_widths = [w for w, free in zip(widths, has_free) if free]
+            return _Packing(groups, widths, scale, free_factor) if (
+                free_widths or not free_count
+            ) else None
+        scale = new_scale
+    return None
 
 
 def compose(
@@ -172,10 +307,14 @@ def compose(
 ) -> Composition:
     """Compute the frames of the page.
 
-    The main map fills the area left by the insets. Maps at a common scale share the
-    scale of the main map: if the insets do not fit at that scale, the common scale is
-    reduced (the main map then shows more than its extent). Maps framed on their own
-    get the thickness of the column (or band) and are shrunk if needed.
+    1. The main map gets the largest size its extent can take on the page; the room
+       it leaves on the side (or at the bottom) goes to the insets.
+    2. The insets are split, in display order, on 1 to 4 sub-columns (sub-rows in a
+       band); the split that gives the largest maps is kept.
+    3. Maps at a common scale share the scale of the main map. If the insets do not
+       fit at that scale, the insets framed on their own are shrunk first (down to
+       30 %), then the common scale is reduced for every map.
+    4. The room the insets do not use goes back to the main map.
 
     :param page_width: page width, mm
     :param page_height: page height, mm
@@ -202,13 +341,10 @@ def compose(
     )
 
     is_column = arrangement == Arrangement.LEFT_COLUMN
-    # "along": direction in which the insets are stacked; "across": thickness of the
-    # column (or band)
+    # "along": direction of a sub-column (vertical in a column on the left);
+    # "across": thickness of the column (horizontal in a column on the left)
     length = content.height if is_column else content.width
     across_space = content.width if is_column else content.height
-    thickness_max = 0.4 * across_space
-    thickness_min = _clamp(0.22 * across_space, 30.0, 60.0)
-    thickness_min = min(thickness_min, thickness_max)
 
     def across_along(request: MapRequest) -> tuple[float, float]:
         if is_column:
@@ -216,7 +352,7 @@ def compose(
         return request.height_m, request.width_m
 
     def main_area(thickness: float) -> Rect:
-        if not insets:
+        if not insets or thickness <= 0:
             return content
         if is_column:
             return Rect(
@@ -229,93 +365,106 @@ def compose(
             content.x, content.y, content.width, content.height - thickness - gap
         )
 
-    common = [r for r in insets if r.common_scale]
-    free = [r for r in insets if not r.common_scale]
-    gaps_total = gap * max(0, len(insets) - 1)
-    scale_any_common = main.common_scale or bool(common)
+    def main_scale(area: Rect) -> float:
+        return max(main.width_m / area.width, main.height_m / area.height)
 
-    thickness = thickness_min
-    scale = 0.0  # metres per millimetre
-    free_factor = 1.0
-    for _ in range(50):
-        area = main_area(thickness)
-        scale_main = max(main.width_m / area.width, main.height_m / area.height)
-        scale_new = max(scale, scale_main)
+    scale_any_common = main.common_scale or any(r.common_scale for r in insets)
 
-        # thickness: wide enough for the widest common inset, within limits
-        widest_m = max((across_along(r)[0] for r in common), default=0.0)
-        if widest_m / scale_new > thickness_max:
-            scale_new = widest_m / thickness_max
-        # the default thickness only matters for insets framed on their own
-        thickness_new = _clamp(
-            widest_m / scale_new, thickness_min if free else 0.0, thickness_max
-        )
+    # 1. room left by the main map at its largest
+    main_across_m, main_along_m = across_along(main)
+    natural_across = length * main_across_m / main_along_m
+    slack = across_space - natural_across - gap
+    thickness_min = min(_clamp(0.15 * across_space, 25.0, 45.0), 0.5 * across_space)
+    thickness = _clamp(slack, thickness_min, 0.5 * across_space) if insets else 0.0
+    base_scale = main_scale(main_area(thickness))
 
-        # length: shrink free insets first, then the common scale
-        common_along = sum(across_along(r)[1] for r in common) / scale_new
-        free_along = sum(
-            thickness_new * across_along(r)[1] / across_along(r)[0] for r in free
-        )
-        available = length - gaps_total
-        free_factor = 1.0
-        if common_along + free_along > available:
-            if free_along > 0:
-                free_factor = max(
-                    MIN_FREE_SHRINK, (available - common_along) / free_along
-                )
-            room_for_common = available - free_factor * free_along
-            if common_along > room_for_common and common:
-                if room_for_common <= 0:
-                    raise ValueError("not enough room for the insets on this page")
-                scale_new = (
-                    sum(across_along(r)[1] for r in common) / room_for_common
-                )
-
-        converged = abs(scale_new - scale) <= 1e-9 * max(1.0, scale_new) and (
-            abs(thickness_new - thickness) < 1e-6
-        )
-        scale, thickness = scale_new, thickness_new
-        if converged:
-            break
-
-    # the column (or band) only needs to be as thick as its widest inset: give the
-    # rest back to the main map (this cannot break the common scale, the main area
-    # only grows)
+    # 2-3. best split of the insets on sub-columns
+    packing: _Packing | None = None
     if insets:
-        used = [across_along(r)[0] / scale for r in common]
-        if free:
-            used.append(thickness * free_factor)
-        thickness = min(thickness, max(used))
-    area = main_area(thickness)
-    scale_main = max(main.width_m / area.width, main.height_m / area.height)
+        sizes = [across_along(r) for r in insets]
+        candidates: list[tuple[tuple, _Packing]] = []
+        for parts in range(1, min(MAX_SUB_COLUMNS, len(insets)) + 1):
+            for groups in _splits(len(insets), parts):
+                packed = _pack(
+                    groups, insets, sizes, thickness, base_scale, length, gap
+                )
+                if packed is None:
+                    continue
+                free_widths = [
+                    w
+                    for w, g in zip(packed.widths, groups)
+                    if any(not insets[i].common_scale for i in g)
+                ]
+                free_size = packed.free_factor * min(free_widths, default=0.0)
+                # common maps as large as possible, then free maps as large as
+                # possible
+                score = (
+                    round(packed.scale, 6) if scale_any_common else 0.0,
+                    -free_size,
+                )
+                candidates.append((score, packed))
+        if not candidates:
+            raise ValueError("not enough room for the insets on this page")
+        packing = min(candidates, key=lambda item: item[0])[1]
+
+    # scale shared by the maps at a common scale
+    scale = packing.scale if packing else base_scale
     common_scale: float | None = None
     if scale_any_common:
         common_scale = nice_scale(scale * 1000.0)
         scale = common_scale / 1000.0
 
-    # place the insets one after the other
-    placed: dict[str, Rect] = {}
+    # sizes of the insets (across, along), in mm
+    group_width: dict[int, float] = {}
+    if packing:
+        for group, width in zip(packing.groups, packing.widths):
+            for i in group:
+                group_width[i] = width
+    inset_sizes: list[tuple[float, float]] = []
     warnings: list[tuple[str, str]] = []
-    offset = 0.0
-    for request in insets:
+    for index, request in enumerate(insets):
         across_m, along_m = across_along(request)
         if request.common_scale:
             across_mm, along_mm = across_m / scale, along_m / scale
             if min(across_mm, along_mm) < MIN_READABLE_SIZE_MM:
                 warnings.append(("too_small", request.id))
         else:
-            across_mm = thickness * free_factor
+            across_mm = group_width[index] * packing.free_factor
             along_mm = across_mm * along_m / across_m
-        lateral = (thickness - across_mm) / 2
-        if is_column:
-            rect = Rect(content.x + lateral, content.y + offset, across_mm, along_mm)
-        else:
-            band_y = content.bottom - thickness
-            rect = Rect(content.x + offset, band_y + lateral, along_mm, across_mm)
-        placed[request.id] = rect
-        offset += along_mm + gap
+        inset_sizes.append((across_mm, along_mm))
 
-    if scale_any_common and scale > scale_main * 1.5:
+    # 4. sub-columns as wide as their widest inset; the rest goes back to the main map
+    placed: dict[str, Rect] = {}
+    if packing:
+        widths = [max(inset_sizes[i][0] for i in group) for group in packing.groups]
+        used = sum(widths) + gap * (len(widths) - 1)
+        offset_across = 0.0
+        for group, width in zip(packing.groups, widths):
+            offset_along = 0.0
+            for i in group:
+                across_mm, along_mm = inset_sizes[i]
+                lateral = offset_across + (width - across_mm) / 2
+                if is_column:
+                    rect = Rect(
+                        content.x + lateral,
+                        content.y + offset_along,
+                        across_mm,
+                        along_mm,
+                    )
+                else:
+                    rect = Rect(
+                        content.x + offset_along,
+                        content.bottom - used + lateral,
+                        along_mm,
+                        across_mm,
+                    )
+                placed[insets[i].id] = rect
+                offset_along += along_mm + gap
+            offset_across += width + gap
+        thickness = used
+
+    area = main_area(thickness)
+    if scale_any_common and scale > main_scale(area) * 1.5:
         warnings.append(("main_reduced", main.id))
 
     return Composition(

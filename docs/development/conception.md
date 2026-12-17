@@ -137,12 +137,15 @@ tests/
 
 `composition.py` reçoit la taille de chaque emprise en mètres, dans son SCR local, et rend des rectangles en millimètres :
 
-- **Zones de la page :** une marge, un bandeau de titre en haut, une ligne de sources en bas, et le reste pour les cartes.
-- **Encarts :** ils vont dans une colonne à gauche ou dans un bandeau en bas. La carte principale prend tout l'espace restant.
-- **Échelle commune :** c'est celle qui fait tenir la métropole dans son cadre. Si les encarts à l'échelle commune ne tiennent pas dans la colonne, elle est réduite pour tout le monde, et un avertissement le signale. Elle est arrondie vers le haut à deux chiffres significatifs (1:7 200 000).
-- **Encarts cadrés indépendamment :** ils prennent l'épaisseur de la colonne et gardent leurs proportions. Ils sont réduits d'abord, jusqu'à 30 %, avant de toucher à l'échelle commune.
-- **Épaisseur de la colonne :** elle s'ajuste à l'encart le plus large, et la place libérée revient à la carte principale.
-- **Avertissements :** un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
+1. **Zones de la page :** une marge, un bandeau de titre en haut, une ligne de sources en bas, et le reste pour les cartes.
+2. **Place laissée par la métropole :** la carte principale est d'abord calculée à sa taille maximale sur la page. La place qu'elle laisse sur le côté (ou en bas pour un bandeau) revient aux encarts, avec un minimum de 25 à 45 mm. En A4 paysage, cela fait environ 85 mm.
+3. **Colonnes d'encarts :** les encarts sont répartis, dans l'ordre d'affichage, sur 1 à 4 sous-colonnes (sous-rangées dans un bandeau). Toutes les répartitions sont évaluées, et on garde celle qui donne les cartes les plus grandes : d'abord la plus grande échelle commune, puis les encarts indépendants les plus grands.
+4. **Largeur des sous-colonnes :** une sous-colonne d'encarts à l'échelle commune est juste assez large pour son encart le plus large. Le reste est partagé entre les sous-colonnes d'encarts cadrés indépendamment, qui en prennent toute la largeur.
+5. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
+6. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
+7. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
+
+Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme 1, 2 ou 5 × 10ⁿ qui tient dans environ 30 % de la largeur du cadre, en km, ou en m sous 1 km.
 
 ### 3.2 `territoires.json`
 
