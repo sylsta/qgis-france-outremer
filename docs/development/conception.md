@@ -12,6 +12,7 @@
 | Versions de QGIS | 3.40 LTR minimum, compatible QGIS 4.x (`qgisMaximumVersion=4.99`) |
 | Licence | GPLv2+ |
 | Structure | [QGIS Plugin Templater](https://oslandia.gitlab.io/qgis/template-qgis-plugin/) d'Oslandia, variante GitHub |
+| Logique métier | Sous-paquet `core/`, ajouté au modèle Oslandia (dont les dossiers restent intacts) ; données dans `resources/data/` |
 | Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
 | IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
 | Publication | plugins.qgis.org à chaque tag, documentation sur GitHub Pages |
@@ -135,6 +136,11 @@ tests/
 ```
 
 `core/` est séparé de `gui/` pour que la fenêtre et l'algorithme Processing appellent le même moteur, et pour que les calculs puissent être testés sans QGIS.
+
+Le choix de `core/` a été confirmé face à deux alternatives :
+
+- **`processing/` :** son `__init__.py` importe le fournisseur, donc QGIS. Les modules purs (`territories.py`, `composition.py`) ne pourraient plus être testés sans QGIS. De plus, la fenêtre dépendrait alors de `processing/`, alors que les deux sont des points d'entrée parallèles vers le même moteur.
+- **`toolbelt/` :** son `__init__.py` importe le journal et les préférences, qui dépendent de QGIS. Ce dossier est aussi réservé aux utilitaires génériques du modèle.
 
 ### 3.1 bis Calcul de la composition
 
