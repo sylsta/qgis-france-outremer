@@ -25,7 +25,7 @@ Plugin QGIS qui crée en quelques clics une mise en page de la France métropoli
 - **Dispositions et formats :** plusieurs dispositions des encarts, formats A4, A3, carré et 16:9.
 - **Habillage :** titre, légende filtrée, sources, auteur et date.
 - **Fonds de carte :** Natural Earth, IGN (Géoplateforme)…, avec l'attribution écrite automatiquement dans les sources.
-- **Sorties :** une mise en page dans le projet, un export en modèle .qpt, et un algorithme Processing.
+- **Sorties :** une mise en page dans le projet, un export en modèle .qpt, et l'algorithme Processing « Créer une mise en page France et outre-mer », utilisable en modèle, par lot ou en script.
 
 Le détail est dans la [conception](docs/development/conception.md).
 

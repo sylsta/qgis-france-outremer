@@ -348,4 +348,175 @@
         <translation>Le service de l'IGN est injoignable : vérifiez la connexion réseau.</translation>
     </message>
 </context>
+<context>
+    <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Whole territory</source>
+        <translation>Tout le territoire</translation>
+    </message>
+    <message>
+        <source>Create a layout of France and overseas territories</source>
+        <translation>Créer une mise en page France et outre-mer</translation>
+    </message>
+    <message>
+        <source>Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt).</source>
+        <translation>Crée une mise en page de la France métropolitaine avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt).</translation>
+    </message>
+    <message>
+        <source>Layout name</source>
+        <translation>Nom de la mise en page</translation>
+    </message>
+    <message>
+        <source>Overseas territories (inset maps)</source>
+        <translation>Territoires d'outre-mer (encarts)</translation>
+    </message>
+    <message>
+        <source>Corsica</source>
+        <translation>Corse</translation>
+    </message>
+    <message>
+        <source>At its place</source>
+        <translation>À sa place</translation>
+    </message>
+    <message>
+        <source>Moved closer to the mainland (same scale)</source>
+        <translation>Rapprochée du continent (même échelle)</translation>
+    </message>
+    <message>
+        <source>In a separate inset map</source>
+        <translation>Dans un encart séparé</translation>
+    </message>
+    <message>
+        <source>French Polynesia framing</source>
+        <translation>Cadrage de la Polynésie française</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Échelle</translation>
+    </message>
+    <message>
+        <source>Common scale</source>
+        <translation>Échelle commune</translation>
+    </message>
+    <message>
+        <source>Independent scales</source>
+        <translation>Échelles indépendantes</translation>
+    </message>
+    <message>
+        <source>Mixed: common for DROM, independent for COM</source>
+        <translation>Mixte : commune pour les DROM, indépendante pour les COM</translation>
+    </message>
+    <message>
+        <source>Inset maps</source>
+        <translation>Encarts</translation>
+    </message>
+    <message>
+        <source>In a column on the left</source>
+        <translation>En colonne à gauche</translation>
+    </message>
+    <message>
+        <source>In a band at the bottom</source>
+        <translation>En bandeau en bas</translation>
+    </message>
+    <message>
+        <source>Page format</source>
+        <translation>Format de page</translation>
+    </message>
+    <message>
+        <source>Orientation</source>
+        <translation>Orientation</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Paysage</translation>
+    </message>
+    <message>
+        <source>Portrait</source>
+        <translation>Portrait</translation>
+    </message>
+    <message>
+        <source>Fit the page to its content (no empty margins)</source>
+        <translation>Ajuster la page au contenu (sans marges vides)</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>Titre</translation>
+    </message>
+    <message>
+        <source>Sources</source>
+        <translation>Sources</translation>
+    </message>
+    <message>
+        <source>Legend</source>
+        <translation>Légende</translation>
+    </message>
+    <message>
+        <source>Legend title</source>
+        <translation>Titre de la légende</translation>
+    </message>
+    <message>
+        <source>Layers in the legend (all vector layers if empty)</source>
+        <translation>Couches dans la légende (toutes les couches vecteur si vide)</translation>
+    </message>
+    <message>
+        <source>Map theme</source>
+        <translation>Thème de carte</translation>
+    </message>
+    <message>
+        <source>Basemap</source>
+        <translation>Fond de carte</translation>
+    </message>
+    <message>
+        <source>None (project layers only)</source>
+        <translation>Aucun (couches du projet seulement)</translation>
+    </message>
+    <message>
+        <source>Natural Earth - countries</source>
+        <translation>Natural Earth - pays</translation>
+    </message>
+    <message>
+        <source>IGN - Plan IGN (vector tiles)</source>
+        <translation>IGN - Plan IGN (tuiles vectorielles)</translation>
+    </message>
+    <message>
+        <source>IGN - Plan IGN v2 (raster tiles)</source>
+        <translation>IGN - Plan IGN v2 (tuiles raster)</translation>
+    </message>
+    <message>
+        <source>IGN - orthophotos</source>
+        <translation>IGN - orthophotographies</translation>
+    </message>
+    <message>
+        <source>Natural Earth style</source>
+        <translation>Style Natural Earth</translation>
+    </message>
+    <message>
+        <source>Neutral grey</source>
+        <translation>Gris neutre</translation>
+    </message>
+    <message>
+        <source>Blue sea</source>
+        <translation>Mer bleutée</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Layout template</source>
+        <translation>Modèle de mise en page</translation>
+    </message>
+    <message>
+        <source>QGIS layout template (*.qpt)</source>
+        <translation>Modèle de mise en page QGIS (*.qpt)</translation>
+    </message>
+    <message>
+        <source>Layout created: {}</source>
+        <translation>Mise en page créée : {}</translation>
+    </message>
+    <message>
+        <source>Could not save the template: {}</source>
+        <translation>Impossible d'enregistrer le modèle : {}</translation>
+    </message>
+</context>
 </TS>

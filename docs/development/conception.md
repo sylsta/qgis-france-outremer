@@ -106,7 +106,14 @@ Voir la section 4.
 
 - **La mise en page**, créée dans le projet.
 - **Un modèle .qpt**, en option, exporté dans `composer_templates` du profil actif.
-- **Un algorithme Processing**, pour l'utiliser dans un modèle ou en traitement par lot.
+- **Un algorithme Processing** « Créer une mise en page France et outre-mer » (`carto_france_outremer:create_layout`), pour l'utiliser dans un modèle, en traitement par lot ou depuis un script. Il propose les mêmes options que la fenêtre, plus un modèle `.qpt` en sortie facultative, et il s'exécute dans le fil principal de QGIS, comme l'exige la création de mises en page.
+
+  ```python
+  processing.run(
+      "carto_france_outremer:create_layout",
+      {"NAME": "PAT", "CORSICA": 1, "FIT_PAGE": True, "OUTPUT_TEMPLATE": "/tmp/pat.qpt"},
+  )
+  ```
 
 ## 3. Architecture
 
@@ -263,4 +270,4 @@ Principes de mise en œuvre :
 - Les COM, avec la gestion de la Polynésie.
 - Le placement automatique.
 - Les autres fonds et la matrice de couverture.
-- Les préréglages partagés et l'algorithme Processing.
+- Les préréglages partagés.

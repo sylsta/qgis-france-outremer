@@ -1,0 +1,146 @@
+#! python3  # noqa E265
+
+"""Tests of the Processing algorithm "Create a layout".
+
+.. code-block:: bash
+
+    python -m pytest tests/qgis/test_create_layout_algorithm.py
+"""
+
+# standard
+import tempfile
+from pathlib import Path
+
+# PyQGIS
+from qgis.core import (
+    QgsApplication,
+    QgsLayoutItemMap,
+    QgsProcessingContext,
+    QgsProcessingException,
+    QgsProcessingFeedback,
+    QgsProject,
+    QgsVectorLayer,
+)
+from qgis.testing import start_app, unittest
+
+# project
+from carto_france_outremer.core.composition import Arrangement, ScaleMode
+from carto_france_outremer.core.layout_builder import CORSICA_MOVED
+from carto_france_outremer.processing.create_layout import CreateLayoutAlgorithm
+from carto_france_outremer.processing.provider import CartoFranceOutremerProvider
+
+start_app()
+
+
+class TestCreateLayoutAlgorithm(unittest.TestCase):
+    """Run the algorithm in a fresh project."""
+
+    def setUp(self) -> None:
+        self.project = QgsProject()
+        self.layer = QgsVectorLayer("Polygon?crs=EPSG:4326", "zones", "memory")
+        self.project.addMapLayer(self.layer)
+        self.context = QgsProcessingContext()
+        self.context.setProject(self.project)
+        self.feedback = QgsProcessingFeedback()
+        self.algorithm = CreateLayoutAlgorithm().create()
+        self.algorithm.initAlgorithm()
+
+    def run_algorithm(self, parameters: dict) -> dict:
+        results, ok = self.algorithm.run(parameters, self.context, self.feedback)
+        self.assertTrue(ok)
+        return results
+
+    def test_registered_in_provider(self):
+        provider = CartoFranceOutremerProvider()
+        QgsApplication.processingRegistry().addProvider(provider)
+        try:
+            algorithm = QgsApplication.processingRegistry().algorithmById(
+                "carto_france_outremer:create_layout"
+            )
+            self.assertIsNotNone(algorithm)
+        finally:
+            QgsApplication.processingRegistry().removeProvider(provider)
+
+    def test_defaults(self):
+        """Default parameters: metropole and the 5 DROM, at a common scale."""
+        results = self.run_algorithm({})
+        layout = self.project.layoutManager().layoutByName(
+            results[CreateLayoutAlgorithm.LAYOUT_NAME]
+        )
+        self.assertIsNotNone(layout)
+        maps = {i.id() for i in layout.items() if isinstance(i, QgsLayoutItemMap)}
+        self.assertEqual(
+            maps,
+            {
+                "France métropolitaine",
+                "Guadeloupe",
+                "Martinique",
+                "Guyane",
+                "La Réunion",
+                "Mayotte",
+            },
+        )
+
+    def test_options_from_parameters(self):
+        """Every parameter reaches the layout options."""
+        names = [t.name for t in self.algorithm.inset_territories]
+        parameters = {
+            "NAME": "Carte test",
+            "TERRITORIES": [
+                names.index("Guyane"),
+                names.index("Polynésie française"),
+            ],
+            "CORSICA": 1,
+            "POLYNESIA_VIEW": self.algorithm.polynesia_views.index("tahiti"),
+            "SCALE_MODE": 2,
+            "ARRANGEMENT": 1,
+            "PAGE_FORMAT": list(("A4", "A3", "square", "16:9")).index("16:9"),
+            "ORIENTATION": 1,
+            "FIT_PAGE": True,
+            "TITLE": "Titre",
+            "SOURCES": "Sources : test",
+            "LEGEND": True,
+            "LEGEND_TITLE": "",
+            "LEGEND_LAYERS": [self.layer.id()],
+        }
+        options = self.algorithm.options_from_parameters(parameters, self.context)
+        self.assertEqual(options.name, "Carte test")
+        self.assertEqual(options.territories, ["guyane", "polynesie_francaise"])
+        self.assertEqual(options.corsica, CORSICA_MOVED)
+        self.assertEqual(options.views, {"polynesie_francaise": "tahiti"})
+        self.assertEqual(options.scale_mode, ScaleMode.MIXED)
+        self.assertEqual(options.arrangement, Arrangement.BOTTOM_BAND)
+        self.assertEqual(options.page_format, "16:9")
+        self.assertEqual(options.orientation.value, "portrait")
+        self.assertTrue(options.fit_page_to_content)
+        self.assertEqual(options.legend_layers, [self.layer.id()])
+        self.assertIsNone(options.basemap)
+        # the whole algorithm runs with these parameters
+        results = self.run_algorithm(parameters)
+        self.assertEqual(results[CreateLayoutAlgorithm.LAYOUT_NAME], "Carte test")
+
+    def test_template_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "carte.qpt"
+            results = self.run_algorithm({"OUTPUT_TEMPLATE": str(path)})
+            self.assertTrue(path.is_file())
+            self.assertEqual(
+                results[CreateLayoutAlgorithm.OUTPUT_TEMPLATE], str(path)
+            )
+
+    def test_error_becomes_processing_exception(self):
+        """A layout that cannot be built fails the algorithm with a clear error."""
+        original = self.algorithm.options_from_parameters
+
+        def broken(parameters, context):
+            options = original(parameters, context)
+            options.corsica = "atlantis"  # invalid option
+            return options
+
+        self.algorithm.options_from_parameters = broken
+        with self.assertRaises(QgsProcessingException):
+            self.algorithm.processAlgorithm({}, self.context, self.feedback)
+
+
+if __name__ == "__main__":
+    unittest.main()

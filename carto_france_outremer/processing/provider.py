@@ -15,6 +15,7 @@ from carto_france_outremer.__about__ import (
     __title__,
     __version__,
 )
+from carto_france_outremer.processing.create_layout import CreateLayoutAlgorithm
 
 # ############################################################################
 # ########## Classes ###############
@@ -24,9 +25,9 @@ from carto_france_outremer.__about__ import (
 class CartoFranceOutremerProvider(QgsProcessingProvider):
     """Processing provider class."""
 
-    def loadAlgorithms(self):
+    def loadAlgorithms(self):  # noqa: N802
         """Loads all algorithms belonging to this provider."""
-        pass
+        self.addAlgorithm(CreateLayoutAlgorithm())
 
     def id(self) -> str:
         """Unique provider id, used for identifying it. This string should be unique, \
