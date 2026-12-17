@@ -1,8 +1,10 @@
 # Installation
 
-## Stable version (recomended)
+## Stable version (recommended)
 
-This plugin is published on the official QGIS plugins repository: <https://plugins.qgis.org/plugins/carto_france_outremer/>.### Using this plugin with QGIS Deployment Toolbelt (QDT)
+This plugin is published on the official QGIS plugins repository: <https://plugins.qgis.org/plugins/carto_france_outremer/>.
+
+### Using this plugin with QGIS Deployment Toolbelt (QDT)
 
 If you want to use this plugin with [QGIS Deployment Toolbelt (QDT)](https://qgis-deployment.github.io/qgis-deployment-toolbelt-cli/), you can add the following snippet to your `profile.json` file, under the `plugins` attribute:
 

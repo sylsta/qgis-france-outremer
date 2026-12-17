@@ -1,0 +1,152 @@
+# Guide d'utilisation
+
+Le plugin crée une mise en page QGIS de la France métropolitaine avec ses territoires d'outre-mer en encarts. Chaque carte est dans la projection locale de son territoire, avec une emprise, une échelle, un titre et une barre d'échelle cohérents.
+
+Il s'utilise de deux façons :
+
+- **avec sa fenêtre**, depuis le menu ou la barre d'outils ;
+- **avec l'algorithme Processing** « Créer une mise en page France et outre-mer », dans un modèle, en traitement par lot ou depuis un script.
+
+Dans les deux cas, la mise en page est ajoutée au projet. Les cartes affichent les couches du projet, quel que soit leur SCR : des données en EPSG:4326 conviennent.
+
+## Ouvrir la fenêtre
+
+- **Menu :** *Extensions > Carto France Outre-mer (DROM & COM) > Créer une mise en page…*
+- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, fais un clic droit dans une zone de barres d'outils et coche « Carto France Outre-mer (DROM & COM) ».
+
+La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Tes choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
+
+## Onglet Territoires
+
+### La Corse
+
+| Choix | Résultat |
+|---|---|
+| À sa place | La Corse est dans la carte principale, à sa position réelle. |
+| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait gris. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
+| Dans un encart séparé | La Corse rejoint les autres encarts, avec son propre cadre. |
+
+### Les DROM et les COM
+
+Coche les territoires à afficher en encarts. Par défaut, les cinq DROM sont cochés : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte. Les COM disponibles sont Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy (dans un seul encart), Wallis-et-Futuna, la Polynésie française et la Nouvelle-Calédonie.
+
+Chaque territoire utilise son SCR local :
+
+| Territoire | SCR |
+|---|---|
+| Métropole, Corse | EPSG:2154 (Lambert-93) |
+| Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy | EPSG:5490 (RGAF09 / UTM 20N) |
+| Guyane | EPSG:2972 (RGFG95 / UTM 22N) |
+| La Réunion | EPSG:2975 (RGR92 / UTM 40S) |
+| Mayotte | EPSG:4471 (RGM04 / UTM 38S) |
+| Saint-Pierre-et-Miquelon | EPSG:4467 (RGSPM06 / UTM 21N) |
+| Wallis-et-Futuna | EPSG:32701 (WGS 84 / UTM 1S) |
+| Polynésie française | EPSG:3297 (RGPF / UTM 6S) |
+| Nouvelle-Calédonie | EPSG:3163 (RGNC91-93 / Lambert NC) |
+
+### Le cadrage de la Polynésie
+
+La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscules. Quand elle est cochée, tu peux choisir de la cadrer en entier, sur les îles de la Société, ou sur Tahiti et Moorea.
+
+## Onglet Échelle et disposition
+
+### Le mode d'échelle
+
+| Mode | Usage |
+|---|---|
+| Échelle commune | Toutes les cartes à la même échelle, avec une seule barre d'échelle : les tailles sont comparables. Les petites îles deviennent minuscules, et le plugin signale celles qui font moins de 8 mm. |
+| Échelles indépendantes | Chaque encart est cadré au mieux, avec sa propre barre d'échelle. |
+| Mixte | La métropole et les DROM à l'échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle. |
+
+L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, modifie cette variable dans les propriétés de la mise en page (*Mise en page > Propriétés de la mise en page… > Variables*) : toutes les cartes à l'échelle commune suivent.
+
+### La disposition des encarts
+
+- **En colonne à gauche :** les encarts occupent la place que la métropole laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes.
+- **En bandeau en bas :** même principe, sous la carte principale. Ce choix convient mieux aux pages en portrait.
+
+La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
+
+### Format et orientation
+
+Formats : A4, A3, carré et 16:9 (diapositive), en paysage ou en portrait.
+
+La case **Ajuster la page au contenu** réduit la page autour des cartes, de la légende et des textes, avec une marge de 8 mm.
+
+## Onglet Habillage
+
+- **Nom de la mise en page :** si ce nom existe déjà dans le projet, un numéro est ajouté, par exemple « (2) ».
+- **Titre** et **Sources :** l'attribution du fond de carte est ajoutée automatiquement sous les sources.
+- **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
+- **Thème de carte :** toutes les cartes suivent le thème choisi. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
+
+La légende se place sous les encarts si elle y tient, sinon dans le coin bas gauche de la carte principale.
+
+## Onglet Fond de carte
+
+| Fond | Source et licence | Couverture | Remarques |
+|---|---|---|---|
+| Aucun | Les couches du projet seulement | | |
+| Natural Earth - pays | Natural Earth, domaine public | Monde | Téléchargé une seule fois (environ 5 Mo) dans le cache du profil QGIS. Trois styles : gris neutre, mer bleutée, sombre. La mer devient la couleur de fond des cartes. |
+| IGN - Plan IGN (tuiles vectorielles) | © IGN - Géoplateforme, Licence Ouverte 2.0 | Métropole, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy | Net à toutes les échelles. Nécessite une connexion réseau. |
+| IGN - Plan IGN v2 (tuiles raster) | Idem | Idem | Peut être flou à l'impression. |
+| IGN - orthophotographies | Idem | Idem | |
+
+Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà. Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
+
+## Après la création
+
+La mise en page est une mise en page QGIS ordinaire, modifiable dans le composeur :
+
+- **Groupes :** chaque carte est groupée avec son titre et, s'il y en a une, sa barre d'échelle, pour se déplacer d'un bloc.
+- **Barres d'échelle :** leur longueur est une valeur ronde (1, 2 ou 5 × 10ⁿ, en km, ou en m sous 1 km).
+- **Modèle :** la case **Enregistrer aussi comme modèle de mise en page** l'enregistre en `.qpt` dans le dossier `composer_templates` du profil QGIS. Le modèle est ensuite proposé dans le gestionnaire de mises en page.
+
+## Algorithme Processing
+
+Dans la boîte à outils Traitements : groupe *Carto France Outre-mer (DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
+
+Ses paramètres reprennent les options de la fenêtre :
+
+| Paramètre | Valeurs |
+|---|---|
+| `NAME` | Nom de la mise en page |
+| `TERRITORIES` | Liste d'indices des DROM et COM, dans l'ordre de la fenêtre (les 5 DROM par défaut) |
+| `CORSICA` | 0 : à sa place ; 1 : rapprochée ; 2 : encart séparé |
+| `POLYNESIA_VIEW` | 0 : tout le territoire ; 1 : îles de la Société ; 2 : Tahiti et Moorea |
+| `SCALE_MODE` | 0 : commune ; 1 : indépendantes ; 2 : mixte |
+| `ARRANGEMENT` | 0 : colonne à gauche ; 1 : bandeau en bas |
+| `PAGE_FORMAT` | 0 : A4 ; 1 : A3 ; 2 : carré ; 3 : 16:9 |
+| `ORIENTATION` | 0 : paysage ; 1 : portrait |
+| `FIT_PAGE` | Ajuster la page au contenu |
+| `TITLE`, `SOURCES` | Textes |
+| `LEGEND`, `LEGEND_TITLE` | Légende et son titre |
+| `LEGEND_LAYERS` | Couches de la légende (toutes les couches vecteur si vide) |
+| `MAP_THEME` | Thème de carte (facultatif) |
+| `BASEMAP` | 0 : aucun ; 1 : Natural Earth ; 2 : Plan IGN vectoriel ; 3 : Plan IGN v2 raster ; 4 : orthophotographies |
+| `BASEMAP_STYLE` | 0 : gris neutre ; 1 : mer bleutée ; 2 : sombre |
+| `OUTPUT_TEMPLATE` | Modèle `.qpt` à enregistrer (facultatif) |
+
+Exemple depuis la console Python :
+
+```python
+processing.run(
+    "carto_france_outremer:create_layout",
+    {
+        "NAME": "PAT",
+        "CORSICA": 1,
+        "SCALE_MODE": 1,
+        "FIT_PAGE": True,
+        "TITLE": "Projets alimentaires territoriaux",
+        "OUTPUT_TEMPLATE": "/tmp/pat.qpt",
+    },
+)
+```
+
+Les avertissements (encart trop petit, territoire non couvert par le fond) s'affichent dans le journal du traitement.
+
+## Limites connues
+
+- **Taille de la légende :** QGIS ne mesure une légende qu'au moment de la dessiner. Le plugin estime sa taille pour la placer : avec des noms de couches très longs, elle peut déborder un peu sur une carte voisine. Il suffit alors de la déplacer.
+- **Ordre des encarts :** c'est celui de la fenêtre, et il n'est pas encore modifiable. Il influe sur la répartition en colonnes.
+- **Tuiles raster :** reprojetées dans les SCR locaux, elles peuvent se déformer légèrement, surtout leurs étiquettes.

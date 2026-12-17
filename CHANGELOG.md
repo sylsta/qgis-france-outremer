@@ -8,8 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 -->
 
-## 0.1.0 - 2026-12-03
+## 0.1.0 - 2026-12-17
 
-- Project structure based on the [QGIS Plugin Templater](https://oslandia.gitlab.io/qgis/template-qgis-plugin/) by Oslandia (GitHub flavour)
-- Plugin entry in the Plugins menu and dedicated toolbar with the plugin icon
-- Design document (`docs/development/conception.md`)
+First release, experimental.
+
+- Print layout of metropolitan France with its overseas territories as inset maps: the 5 DROM and the COM (Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, Wallis-et-Futuna, French Polynesia, New Caledonia), each one in its local CRS
+- Corsica at its place, moved closer to the mainland at the same scale (borderless inset with a separation line), or in a separate inset
+- French Polynesia framed as a whole, on the Society Islands or on Tahiti and Moorea
+- Common, independent or mixed scales; common scale carried by the `@layout_scale` layout variable
+- Insets in a column on the left or in a band at the bottom, on 1 to 4 sub-columns using the room left by the main map
+- A4, A3, square and 16:9 pages, landscape or portrait, with an option to fit the page to its content
+- Titles, round-length scale bars, legend without basemaps, title and sources, all aligned and grouped per map
+- Basemaps: Natural Earth (3 styles, downloaded once) and IGN Géoplateforme (Plan IGN vector and raster tiles, orthophotos), with automatic attribution and coverage warnings
+- Export as a layout template (`.qpt`)
+- Processing algorithm "Create a layout of France and overseas territories" for models, batch mode and scripts
+- Main dialog in 4 tabs, plugin menu entry and dedicated toolbar, choices remembered
+- French translation
+- Compatible with QGIS 3.40 LTR and QGIS 4.x; tested on QGIS 3.40, the latest release and the development version
