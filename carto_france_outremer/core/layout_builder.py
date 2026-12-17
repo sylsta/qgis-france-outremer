@@ -648,10 +648,18 @@ class LayoutBuilder:
             return Rect(rect.x + dx, rect.y + dy, rect.width, rect.height)
 
         main = shift(main)
+        moved_insets = {key: shift(rect) for key, rect in insets.items()}
+        # title and sources aligned on the left and right edges of the group
+        frames = [main, *moved_insets.values()]
+        left = min(r.x for r in frames)
+        right = max(r.right for r in frames)
+        title, footer = composition.title, composition.footer
         moved = replace(
             composition,
             main=main,
-            insets={key: shift(rect) for key, rect in insets.items()},
+            insets=moved_insets,
+            title=Rect(left, title.y, right - left, title.height),
+            footer=Rect(left, footer.y, right - left, footer.height),
         )
         return main, moved
 

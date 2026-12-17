@@ -20,6 +20,7 @@ from qgis.core import (
     QgsLayoutItem,
     QgsLayoutItemGroup,
     QgsLayoutItemPage,
+    QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsLayoutItemPolyline,
@@ -246,9 +247,18 @@ class TestLayoutBuilder(unittest.TestCase):
                 self.assertAlmostEqual(
                     main.x - max(r.right for r in insets), 3.0, places=3
                 )
-                left_margin = min(r.x for r in insets) - composition.title.x
-                right_margin = composition.title.right - main.right
-                self.assertAlmostEqual(left_margin, right_margin, places=3)
+                left = min(r.x for r in insets)
+                # centred between the 8 mm page margins
+                self.assertAlmostEqual(left - 8.0, 297 - 8.0 - main.right, places=3)
+                # title and sources aligned on the left edge of the maps
+                self.assertAlmostEqual(composition.title.x, left, places=3)
+                self.assertAlmostEqual(composition.footer.x, left, places=3)
+                labels = {
+                    item.id(): item.positionWithUnits().x()
+                    for item in items_of(result.layout, QgsLayoutItemLabel)
+                }
+                self.assertAlmostEqual(labels["Title"], left, places=3)
+                self.assertAlmostEqual(labels["Sources"], left, places=3)
                 frame = self.maps(result.layout)["France métropolitaine"]
                 self.assertAlmostEqual(frame.positionWithUnits().x(), main.x, 3)
 
