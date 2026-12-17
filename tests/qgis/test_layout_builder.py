@@ -14,6 +14,7 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import (
+    QgsLayoutExporter,
     QgsLayoutItem,
     QgsLayoutItemGroup,
     QgsLayoutItemPage,
@@ -27,6 +28,7 @@ from qgis.core import (
     QgsReadWriteContext,
     QgsVectorLayer,
 )
+from qgis.PyQt.QtCore import QSize
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.testing import start_app, unittest
 
@@ -51,6 +53,11 @@ EXPECTED_CRS = {
     "La Réunion": "EPSG:2975",
     "Mayotte": "EPSG:4471",
 }
+
+
+def render(layout: QgsPrintLayout) -> None:
+    """Draw the first page, as when the layout is shown or exported."""
+    QgsLayoutExporter(layout).renderPageToImage(0, QSize(600, 425))
 
 
 def items_of(layout: QgsPrintLayout, item_class) -> list:
@@ -198,7 +205,7 @@ class TestLayoutBuilder(unittest.TestCase):
         ):
             layout = self.builder.build(options, add_to_project=False).layout
             legend = items_of(layout, QgsLayoutItemLegend)[0]
-            layout.refresh()  # as when the layout is opened or exported
+            render(layout)  # QGIS sizes the legend when it draws it
             self.assertTrue(
                 self._page_rect(layout).contains(legend.sceneBoundingRect()),
                 (self._page_rect(layout), legend.sceneBoundingRect()),
@@ -227,7 +234,7 @@ class TestLayoutBuilder(unittest.TestCase):
                     LayoutOptions(corsica=corsica, fit_page_to_content=True),
                     add_to_project=False,
                 ).layout
-                layout.refresh()  # as when the layout is opened or exported
+                render(layout)  # QGIS sizes the legend when it draws it
                 page = self._page_rect(layout)
                 self.assertLess(page.width(), 297)
                 for item in layout.items():

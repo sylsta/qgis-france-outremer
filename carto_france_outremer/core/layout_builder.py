@@ -40,7 +40,7 @@ from qgis.core import (
     QgsTextFormat,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QPointF
+from qgis.PyQt.QtCore import QCoreApplication, QPointF, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QPolygonF
 
 # project
@@ -399,7 +399,9 @@ class LayoutBuilder:
             legend = self._add_legend(
                 layout, main_map, main_rect, composition, options
             )
-            self._place_legend(layout, legend, main_rect, composition)
+            self._place_legend(
+                legend, self._estimate_legend_size(legend), main_rect, composition
+            )
 
         if options.fit_page_to_content:
             # texts as wide as their content, so that they do not hold the page
@@ -810,33 +812,46 @@ class LayoutBuilder:
         return legend
 
     @staticmethod
+    def _estimate_legend_size(legend: QgsLayoutItemLegend) -> tuple[float, float]:
+        """Rough size of the legend (mm), from its title, layers and entries.
+
+        QGIS only measures a legend when it draws it: this estimate is used to
+        choose where it goes.
+        """
+        model = legend.model()
+        lines = [(legend.title(), 9)]
+        for node in model.rootGroup().findLayers():
+            lines.append((node.name(), 8))
+            for legend_node in model.layerLegendNodes(node):
+                text = legend_node.data(Qt.ItemDataRole.DisplayRole) or ""
+                lines.append((str(text), 7))
+        height = 4.0 + sum(size * 0.55 for _, size in lines)
+        width = 12.0 + max((len(text) * size * 0.22 for text, size in lines), default=0)
+        return width, height
+
+    @staticmethod
     def _place_legend(
-        layout: QgsPrintLayout,
         legend: QgsLayoutItemLegend,
+        size: tuple[float, float],
         main_rect: Rect,
         composition: Composition,
     ) -> None:
-        """Size the legend, then put it in the free room left by the insets if it
-        fits there, otherwise in the bottom-left corner of the main map.
+        """Put the legend in the free room left by the insets if it fits there,
+        otherwise in the bottom-left corner of the main map.
 
-        The legend items are only built when the layout is refreshed: measuring it
-        before gives a size that is too small.
+        The legend is anchored by its lower-left corner: when QGIS measures it for
+        real, it grows upwards and stays inside the page.
         """
-        layout.refresh()
-        if hasattr(legend, "updateLegend"):
-            legend.updateLegend()
-        legend.adjustBoxSize()
-        size = legend.sizeWithUnits()
-        width, height = size.width(), size.height()
-
-        place = None
+        width, height = size
+        anchor = None
         for free in _free_rects(composition):
             if width <= free.width + 1e-6 and height <= free.height + 1e-6:
-                place = (free.x, free.bottom - height)
+                anchor = (free.x, free.bottom)
                 break
-        if place is None:
-            place = (main_rect.x + 2, main_rect.bottom - height - 2)
-        legend.attemptMove(QgsLayoutPoint(*place, MM))
+        if anchor is None:
+            anchor = (main_rect.x + 2, main_rect.bottom - 2)
+        legend.setReferencePoint(QgsLayoutItem.ReferencePoint.LowerLeft)
+        legend.attemptMove(QgsLayoutPoint(*anchor, MM))
 
     # -- Helpers -------------------------------------------------------------------
 
