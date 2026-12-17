@@ -205,7 +205,7 @@ class CartoFranceOutremerPlugin:
             )
         except Exception as err:
             self.log(
-                message=self.tr("Houston, we've got a problem: {}".format(err)),
+                message=self.tr("Houston, we've got a problem: {}").format(err),
                 log_level=Qgis.MessageLevel.Critical,
                 push=True,
             )

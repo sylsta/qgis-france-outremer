@@ -381,6 +381,10 @@
 <context>
     <name>CartoFranceOutremerPlugin</name>
     <message>
+        <source>Houston, we've got a problem: {}</source>
+        <translation>Houston, nous avons un problème : {}</translation>
+    </message>
+    <message>
         <source>Everything ran OK.</source>
         <translation>Tout s'est bien passé.</translation>
     </message>
@@ -644,6 +648,52 @@
     <message>
         <source>Unknown preset: {}</source>
         <translation>Préréglage inconnu : {}</translation>
+    </message>
+</context>
+<context>
+    <name>wdg_carto_france_outremer_settings</name>
+    <message>
+        <source>carto_france_outremer - Settings</source>
+        <translation>carto_france_outremer - Paramètres</translation>
+    </message>
+    <message>
+        <source>Miscellaneous</source>
+        <translation>Divers</translation>
+    </message>
+    <message>
+        <source>Enable debug mode.</source>
+        <translation>Activer le mode débogage.</translation>
+    </message>
+    <message>
+        <source>Debug mode (degraded performances)</source>
+        <translation>Mode débogage (performances dégradées)</translation>
+    </message>
+    <message>
+        <source>Version used to save settings:</source>
+        <translation>Version utilisée pour enregistrer les paramètres :</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Report an issue</source>
+        <translation>Signaler un problème</translation>
+    </message>
+    <message>
+        <source>Reset settings to factory defaults</source>
+        <translation>Rétablir les paramètres par défaut</translation>
+    </message>
+    <message>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-weight:600;"&gt;PluginTitle - Version X.X.X&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align="center"&gt;&lt;span style=" font-weight:600;"&gt;PluginTitle - Version X.X.X&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+</context>
+<context>
+    <name>CartoFranceOutremerProvider</name>
+    <message>
+        <source>{} - Tools</source>
+        <translation>{} - Outils</translation>
     </message>
 </context>
 </TS>

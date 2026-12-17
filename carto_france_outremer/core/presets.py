@@ -120,12 +120,8 @@ def presets_from_file_data(data) -> dict[str, LayoutOptions]:
             translate("Presets", "This file does not hold presets of this plugin.")
         )
     if data.get("version", 0) > FILE_VERSION:
-        raise PresetError(
-            translate(
-                "Presets",
-                "This file was written by a newer version of the plugin: update it.",
-            )
-        )
+        message = translate("Presets", "This file was written by a newer version of the plugin: update it.")  # fmt: skip
+        raise PresetError(message)
     presets = data.get("presets")
     if not isinstance(presets, dict):
         raise PresetError(

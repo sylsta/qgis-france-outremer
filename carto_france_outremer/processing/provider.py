@@ -56,7 +56,7 @@ class CartoFranceOutremerProvider(QgsProcessingProvider):
         :return: provider long name
         :rtype: str
         """
-        return self.tr("{} - Tools".format(__title__))
+        return self.tr("{} - Tools").format(__title__)
 
     def icon(self) -> QIcon:
         """QIcon used for your provider inside the Processing toolbox menu.

@@ -983,15 +983,9 @@ class LayoutBuilder:
                 messages.append(message.format(", ".join(uncovered)))
         for code, map_id in composition.warnings:
             if code == "too_small":
-                message = translate(
-                    "LayoutBuilder",
-                    "{} is very small at the common scale: consider the mixed or independent scale mode.",
-                )
+                message = translate("LayoutBuilder", "{} is very small at the common scale: consider the mixed or independent scale mode.")  # fmt: skip
                 messages.append(message.format(titles.get(map_id, map_id)))
             elif code == "main_reduced":
-                message = translate(
-                    "LayoutBuilder",
-                    "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.",
-                )
+                message = translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # fmt: skip
                 messages.append(message)
         return messages

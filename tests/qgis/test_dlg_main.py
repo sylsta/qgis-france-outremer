@@ -144,7 +144,8 @@ class TestDlgMain(unittest.TestCase):
                 ([], ["DROM seuls A3"]),
             )
         # a new dialog lists the stored presets
-        self.assertEqual(DlgMain().cbb_preset.itemData(1), "DROM seuls A3")
+        new_dialog = DlgMain()
+        self.assertEqual(new_dialog.cbb_preset.itemData(1), "DROM seuls A3")
 
     def test_template_path(self):
         path = DlgMain.template_path("Carte : DROM / COM")

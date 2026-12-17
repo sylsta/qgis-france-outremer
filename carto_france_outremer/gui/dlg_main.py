@@ -400,10 +400,7 @@ class DlgMain(QDialog):
         existing = sorted(set(imported) & set(self.preset_store.load()))
         replace = False
         if existing:
-            message = translate(
-                "DlgMain",
-                "These presets already exist: {}. Replace them? (No: keep the existing presets and import the others)",
-            )
+            message = translate("DlgMain", "These presets already exist: {}. Replace them? (No: keep the existing presets and import the others)")  # fmt: skip
             answer = QMessageBox.question(
                 self,
                 translate("DlgMain", "Import presets"),
@@ -443,20 +440,12 @@ class DlgMain(QDialog):
 
     def _update_basemap_info(self) -> None:
         basemap_id = self.cbb_basemap.currentData()
-        ign = translate(
-            "DlgMain",
-            "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.",
-        )
-        raster = translate(
-            "DlgMain",
-            "Raster tiles can look blurry when printed: prefer the vector tiles.",
-        )
+        ign = translate("DlgMain", "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.")  # fmt: skip
+        raster = translate("DlgMain", "Raster tiles can look blurry when printed: prefer the vector tiles.")  # fmt: skip
+        natural_earth = translate("DlgMain", "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps.")  # fmt: skip
         infos = {
             None: translate("DlgMain", "The maps show the layers of the project only."),
-            NATURAL_EARTH: translate(
-                "DlgMain",
-                "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps.",
-            ),
+            NATURAL_EARTH: natural_earth,
             PLAN_IGN_VECTOR: ign,
             PLAN_IGN_RASTER: f"{ign} {raster}",
             IGN_ORTHOPHOTOS: ign,
@@ -465,19 +454,13 @@ class DlgMain(QDialog):
         self.cbb_basemap_style.setEnabled(basemap_id == NATURAL_EARTH)
 
     def _update_scale_help(self) -> None:
+        common = translate("DlgMain", "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny.")  # fmt: skip
+        independent = translate("DlgMain", "Every inset map framed on its own, with its own scale bar.")  # fmt: skip
+        mixed = translate("DlgMain", "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.")  # fmt: skip
         helps = {
-            ScaleMode.COMMON.value: translate(
-                "DlgMain",
-                "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny.",
-            ),
-            ScaleMode.INDEPENDENT.value: translate(
-                "DlgMain",
-                "Every inset map framed on its own, with its own scale bar.",
-            ),
-            ScaleMode.MIXED.value: translate(
-                "DlgMain",
-                "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.",
-            ),
+            ScaleMode.COMMON.value: common,
+            ScaleMode.INDEPENDENT.value: independent,
+            ScaleMode.MIXED.value: mixed,
         }
         self.lbl_scale_help.setText(helps.get(self.cbb_scale_mode.currentData(), ""))
 

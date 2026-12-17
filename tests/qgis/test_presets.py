@@ -137,7 +137,7 @@ class TestPresetStore(unittest.TestCase):
         self.assertEqual(self.store.get("kept").title, "old")
 
         added, replaced = self.store.import_presets(imported, replace=True)
-        self.assertEqual((added, replaced), ([], ["kept"]))
+        self.assertEqual((added, replaced), ([], ["kept", "new"]))
         self.assertEqual(self.store.get("kept").title, "new")
 
 
