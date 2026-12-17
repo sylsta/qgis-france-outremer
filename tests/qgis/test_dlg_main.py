@@ -13,6 +13,7 @@ from qgis.testing import start_app, unittest
 
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
+from carto_france_outremer.core.layout_builder import CORSICA_INSET, CORSICA_MOVED
 from carto_france_outremer.gui.dlg_main import SETTINGS_KEY, DlgMain
 
 start_app()
@@ -59,7 +60,7 @@ class TestDlgMain(unittest.TestCase):
         # in the order of territoires.json, as the dialog lists them
         options.territories = ["guyane", "polynesie_francaise", "nouvelle_caledonie"]
         options.views = {"polynesie_francaise": "tahiti"}
-        options.corsica_inset = True
+        options.corsica = CORSICA_MOVED
         options.scale_mode = ScaleMode.MIXED
         options.arrangement = Arrangement.BOTTOM_BAND
         options.page_format = "16:9"
@@ -74,7 +75,7 @@ class TestDlgMain(unittest.TestCase):
         """Creating a layout adds it to the project and remembers the choices."""
         dialog = DlgMain()
         dialog.le_name.setText("Test dialog")
-        dialog.chk_corsica_inset.setChecked(True)
+        dialog._select_data(dialog.cbb_corsica, CORSICA_INSET)
         dialog.create_layout()
 
         layout = self.project.layoutManager().layoutByName("Test dialog")
@@ -87,7 +88,14 @@ class TestDlgMain(unittest.TestCase):
 
         # a new dialog starts from the last choices
         new_dialog = DlgMain()
-        self.assertTrue(new_dialog.chk_corsica_inset.isChecked())
+        self.assertEqual(new_dialog.cbb_corsica.currentData(), CORSICA_INSET)
+
+    def test_old_settings(self):
+        """Choices saved by version 0.1 (Corsica checkbox) are still read."""
+        QgsSettings().setValue(SETTINGS_KEY, '{"corsica_inset": true, "title": "T"}')
+        dialog = DlgMain()
+        self.assertEqual(dialog.cbb_corsica.currentData(), CORSICA_INSET)
+        self.assertEqual(dialog.le_title.text(), "T")
 
     def test_template_path(self):
         path = DlgMain.template_path("Carte : DROM / COM")

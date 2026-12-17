@@ -20,8 +20,8 @@
         <translation>France métropolitaine</translation>
     </message>
     <message>
-        <source>Show Corsica as an inset map</source>
-        <translation>Afficher la Corse en encart</translation>
+        <source>Corsica</source>
+        <translation>Corse</translation>
     </message>
     <message>
         <source>Overseas departments and regions (DROM)</source>
@@ -94,6 +94,18 @@
 </context>
 <context>
     <name>DlgMain</name>
+    <message>
+        <source>At its place</source>
+        <translation>À sa place</translation>
+    </message>
+    <message>
+        <source>Moved closer to the mainland (same scale)</source>
+        <translation>Rapprochée du continent (même échelle)</translation>
+    </message>
+    <message>
+        <source>In a separate inset map</source>
+        <translation>Dans un encart séparé</translation>
+    </message>
     <message>
         <source>None (project layers only)</source>
         <translation>Aucun (couches du projet seulement)</translation>
@@ -217,6 +229,14 @@
 </context>
 <context>
     <name>LayoutBuilder</name>
+    <message>
+        <source>Unknown Corsica option: {}</source>
+        <translation>Option inconnue pour la Corse : {}</translation>
+    </message>
+    <message>
+        <source>Separation line {}</source>
+        <translation>Trait de séparation {}</translation>
+    </message>
     <message>
         <source>The basemap does not cover: {}.</source>
         <translation>Le fond de carte ne couvre pas : {}.</translation>

@@ -22,12 +22,14 @@ from qgis.core import (
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsLayoutMeasurement,
     QgsLayoutObject,
     QgsLayoutPoint,
     QgsLayoutSize,
     QgsLegendStyle,
+    QgsLineSymbol,
     QgsPrintLayout,
     QgsProject,
     QgsProperty,
@@ -37,8 +39,8 @@ from qgis.core import (
     QgsTextFormat,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication
-from qgis.PyQt.QtGui import QColor, QFont
+from qgis.PyQt.QtCore import QCoreApplication, QPointF
+from qgis.PyQt.QtGui import QColor, QFont, QPolygonF
 
 # project
 from carto_france_outremer.core.basemaps import (
@@ -77,6 +79,15 @@ WGS84 = "EPSG:4326"
 LAYOUT_SCALE_VARIABLE = "layout_scale"
 DROM_IDS: tuple[str, ...] = ("guadeloupe", "martinique", "guyane", "reunion", "mayotte")
 
+# where Corsica goes
+CORSICA_IN_PLACE = "in_place"  # at its real place, in the main map
+CORSICA_MOVED = "moved"  # moved west, closer to the mainland, same scale, no frame
+CORSICA_INSET = "inset"  # in its own framed inset, with the other insets
+CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET)
+
+# gap kept between the moved Corsica and the east edge of the main map, metres
+CORSICA_MOVED_GAP_M = 2000.0
+
 
 
 def _segment_mode(name: str):
@@ -109,7 +120,8 @@ class LayoutOptions:
     name: str = "France et outre-mer"
     # inset territories, in display order (ids of territoires.json)
     territories: list[str] = field(default_factory=lambda: list(DROM_IDS))
-    corsica_inset: bool = False
+    # where Corsica goes: CORSICA_IN_PLACE, CORSICA_MOVED or CORSICA_INSET
+    corsica: str = CORSICA_IN_PLACE
     # alternative framings, by territory id (e.g. {"polynesie_francaise": "tahiti"})
     views: dict[str, str] = field(default_factory=dict)
     scale_mode: ScaleMode = ScaleMode.COMMON
@@ -211,6 +223,7 @@ class LayoutBuilder:
         self.project = project or QgsProject.instance()
         self.territories = territories or load_territories()
         self.basemap_cache_dir = basemap_cache_dir
+        self._last_scalebar: QgsLayoutItemScaleBar | None = None
 
     # -- Public ------------------------------------------------------------------
 
@@ -224,6 +237,12 @@ class LayoutBuilder:
         :raises LayoutBuildError: if an option is invalid
         """
         scale_mode = ScaleMode(options.scale_mode)
+        if options.corsica not in CORSICA_MODES:
+            raise LayoutBuildError(
+                translate("LayoutBuilder", "Unknown Corsica option: {}").format(
+                    options.corsica
+                )
+            )
         main_spec, inset_specs = self._map_specs(options, scale_mode)
 
         basemap: BasemapResult | None = None
@@ -268,6 +287,21 @@ class LayoutBuilder:
             scalebar=True,
             background=background,
         )
+        if options.corsica == CORSICA_MOVED:
+            corsica_map = self._add_moved_corsica(
+                layout, main_map, main_spec, composition.main, options
+            )
+            # the main scale bar goes just left of Corsica
+            scalebar = self._last_scalebar
+            if scalebar is not None:
+                size = scalebar.sizeWithUnits()
+                scalebar.attemptMove(
+                    QgsLayoutPoint(
+                        corsica_map.positionWithUnits().x() - size.width() - 4.0,
+                        composition.main.bottom - size.height() - 1.0,
+                        MM,
+                    )
+                )
         for spec in inset_specs:
             self._add_map(
                 layout,
@@ -362,16 +396,25 @@ class LayoutBuilder:
             return territory.group != GROUP_COM  # mixed
 
         metropole = self._territory("metropole")
-        main_view = metropole.view("sans_corse" if options.corsica_inset else None)
+        main_view = metropole.view(
+            {
+                CORSICA_INSET: "sans_corse",
+                CORSICA_MOVED: "corse_rapprochee",
+            }.get(options.corsica)
+        )
         main = self._spec(
             metropole,
             main_view,
             scale_mode != ScaleMode.INDEPENDENT,
             options.extent_margin,
         )
+        if options.corsica == CORSICA_MOVED:
+            # no margin on the east side: the real Corsica must stay out of the map
+            east = self._spec(metropole, main_view, True, 0.0).extent.xMaximum()
+            main.extent.setXMaximum(east)
 
-        inset_ids = list(options.territories)
-        if options.corsica_inset and "corse" not in inset_ids:
+        inset_ids = [i for i in options.territories if i != "corse"]
+        if options.corsica == CORSICA_INSET:
             inset_ids.insert(0, "corse")
         insets: list[_MapSpec] = []
         for territory_id in inset_ids:
@@ -445,10 +488,97 @@ class LayoutBuilder:
         title.adjustSizeToText()
         members.append(title)
 
+        self._last_scalebar = None
         if scalebar:
-            members.append(self._add_scalebar(layout, layout_map, spec.title, rect))
+            self._last_scalebar = self._add_scalebar(
+                layout, layout_map, spec.title, rect
+            )
+            members.append(self._last_scalebar)
 
         group = layout.groupItems(members)
+        group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
+        return layout_map
+
+    def _add_moved_corsica(
+        self,
+        layout: QgsPrintLayout,
+        main_map: QgsLayoutItemMap,
+        main_spec: _MapSpec,
+        rect: Rect,
+        options: LayoutOptions,
+    ) -> QgsLayoutItemMap:
+        """Corsica moved west, under Provence, at the scale of the main map.
+
+        The main map is anchored on its east edge, which stops before the real
+        Corsica. Corsica is drawn in a map without frame nor background, shifted
+        west so that it ends at that edge, at its real latitude, and separated from
+        the mainland by a grey line.
+        """
+        scale = main_map.scale()
+        width_m = rect.width * scale / 1000.0
+        height_m = rect.height * scale / 1000.0
+        east = main_spec.extent.xMaximum()
+        center_y = main_spec.extent.center().y()
+        main_extent = QgsRectangle(
+            east - width_m, center_y - height_m / 2, east, center_y + height_m / 2
+        )
+        main_map.setExtent(main_extent)
+
+        corsica = self._territory("corse")
+        spec = self._spec(
+            corsica, corsica.view(), main_spec.common_scale, options.extent_margin / 2
+        )
+        shift = (east - CORSICA_MOVED_GAP_M) - spec.extent.xMaximum()
+        x_m = spec.extent.xMinimum() + shift - main_extent.xMinimum()
+        x = rect.x + x_m / scale * 1000
+        y = rect.y + (main_extent.yMaximum() - spec.extent.yMaximum()) / scale * 1000
+        width = spec.extent.width() / scale * 1000
+        height = spec.extent.height() / scale * 1000
+        y = min(y, rect.bottom - height)  # keep it inside the main frame
+        inset = Rect(x, y, width, height)
+
+        layout_map = QgsLayoutItemMap(layout)
+        layout_map.setId(spec.title)
+        layout.addLayoutItem(layout_map)
+        _place(layout_map, inset)
+        layout_map.setCrs(spec.crs)
+        layout_map.zoomToExtent(spec.extent)
+        layout_map.setScale(scale)
+        if main_spec.common_scale:
+            layout_map.dataDefinedProperties().setProperty(
+                QgsLayoutObject.DataDefinedProperty.MapScale,
+                QgsProperty.fromExpression(f"@{LAYOUT_SCALE_VARIABLE}"),
+            )
+        if options.map_theme:
+            layout_map.setFollowVisibilityPreset(True)
+            layout_map.setFollowVisibilityPresetName(options.map_theme)
+        layout_map.setFrameEnabled(False)
+        layout_map.setBackgroundEnabled(False)
+
+        # separation line, north-west of Corsica
+        line = QgsLayoutItemPolyline(
+            QPolygonF(
+                [
+                    QPointF(inset.x - 3.0, inset.y + 0.3 * inset.height),
+                    QPointF(inset.x + 0.55 * inset.width, inset.y - 3.0),
+                ]
+            ),
+            layout,
+        )
+        line.setId(translate("LayoutBuilder", "Separation line {}").format(spec.title))
+        line.setSymbol(
+            QgsLineSymbol.createSimple(
+                {
+                    "line_color": "#b4b4b4",
+                    "line_width": "0.5",
+                    "line_width_unit": "MM",
+                    "capstyle": "round",
+                }
+            )
+        )
+        layout.addLayoutItem(line)
+
+        group = layout.groupItems([layout_map, line])
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
 

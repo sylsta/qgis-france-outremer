@@ -31,11 +31,18 @@
          </property>
          <layout class="QVBoxLayout" name="lyt_metropole">
           <item>
-           <widget class="QCheckBox" name="chk_corsica_inset">
-            <property name="text">
-             <string>Show Corsica as an inset map</string>
-            </property>
-           </widget>
+           <layout class="QFormLayout" name="lyt_corsica">
+            <item row="0" column="0">
+             <widget class="QLabel" name="lbl_corsica">
+              <property name="text">
+               <string>Corsica</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QComboBox" name="cbb_corsica"/>
+            </item>
+           </layout>
           </item>
          </layout>
         </widget>

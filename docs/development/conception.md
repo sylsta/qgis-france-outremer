@@ -63,7 +63,10 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 #### Territoires
 
-- **La métropole**, avec une option pour mettre la Corse en encart.
+- **La Corse**, au choix :
+  - à sa place ;
+  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que la métropole, dans un encart sans cadre ni fond, avec un trait de séparation gris. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit la métropole. La barre d'échelle principale se place à gauche de la Corse ;
+  - dans un encart séparé, avec les autres encarts.
 - **Les DROM** : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte.
 - **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie. En option : TAAF et Clipperton.
 - **Le cadrage de la Polynésie**, au choix : tout le territoire, l'archipel de la Société seul, ou Tahiti seule.

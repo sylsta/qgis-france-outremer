@@ -48,6 +48,9 @@ from carto_france_outremer.core.composition import (
     ScaleMode,
 )
 from carto_france_outremer.core.layout_builder import (
+    CORSICA_IN_PLACE,
+    CORSICA_INSET,
+    CORSICA_MOVED,
     LayoutBuildError,
     LayoutBuilder,
     LayoutBuildResult,
@@ -117,7 +120,17 @@ class DlgMain(QDialog):
     # -- Filling the widgets -----------------------------------------------------
 
     def _fill_territories(self) -> None:
-        """One checkbox per DROM and COM, from territoires.json."""
+        """Corsica options, one checkbox per DROM and COM, from territoires.json."""
+        for label, mode in (
+            (translate("DlgMain", "At its place"), CORSICA_IN_PLACE),
+            (
+                translate("DlgMain", "Moved closer to the mainland (same scale)"),
+                CORSICA_MOVED,
+            ),
+            (translate("DlgMain", "In a separate inset map"), CORSICA_INSET),
+        ):
+            self.cbb_corsica.addItem(label, mode)
+
         for group, grid in ((GROUP_DROM, self.lyt_drom), (GROUP_COM, self.lyt_com)):
             for index, territory in enumerate(
                 territories_by_group(self.territories, group)
@@ -266,7 +279,7 @@ class DlgMain(QDialog):
         return LayoutOptions(
             name=self.le_name.text().strip() or defaults.name,
             territories=territories,
-            corsica_inset=self.chk_corsica_inset.isChecked(),
+            corsica=self.cbb_corsica.currentData(),
             views=views,
             scale_mode=ScaleMode(self.cbb_scale_mode.currentData()),
             arrangement=Arrangement(self.cbb_arrangement.currentData()),
@@ -286,7 +299,7 @@ class DlgMain(QDialog):
         """Show options in the widgets (layers and themes are not restored)."""
         for territory_id, checkbox in self.territory_checkboxes.items():
             checkbox.setChecked(territory_id in options.territories)
-        self.chk_corsica_inset.setChecked(options.corsica_inset)
+        self._select_data(self.cbb_corsica, options.corsica)
         self._select_data(self.cbb_polynesia_view, options.views.get(POLYNESIA_ID))
         self._select_data(self.cbb_scale_mode, ScaleMode(options.scale_mode).value)
         self._select_data(
@@ -318,6 +331,9 @@ class DlgMain(QDialog):
         try:
             data = json.loads(raw)
             data.pop("legend_layers", None)  # layer ids belong to one project
+            # before version 0.2, Corsica was a checkbox
+            if data.pop("corsica_inset", False):
+                data["corsica"] = CORSICA_INSET
             data.pop("map_theme", None)
             return LayoutOptions(**data)
         except (TypeError, ValueError):

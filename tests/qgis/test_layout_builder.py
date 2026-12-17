@@ -16,6 +16,7 @@ from pathlib import Path
 from qgis.core import (
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
+    QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsPointXY,
     QgsPrintLayout,
@@ -29,6 +30,8 @@ from qgis.testing import start_app, unittest
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
 from carto_france_outremer.core.layout_builder import (
+    CORSICA_INSET,
+    CORSICA_MOVED,
     LayoutBuildError,
     LayoutBuilder,
     LayoutOptions,
@@ -134,7 +137,7 @@ class TestLayoutBuilder(unittest.TestCase):
             views={"polynesie_francaise": "tahiti"},
             scale_mode=ScaleMode.MIXED,
             arrangement=Arrangement.BOTTOM_BAND,
-            corsica_inset=True,
+            corsica=CORSICA_INSET,
         )
         result = self.builder.build(options, add_to_project=False)
         maps = self.maps(result.layout)
@@ -143,6 +146,46 @@ class TestLayoutBuilder(unittest.TestCase):
         self.assertIn("Corse", maps)
         # main map + 2 COM have their own scale bar
         self.assertEqual(len(items_of(result.layout, QgsLayoutItemScaleBar)), 3)
+
+    def test_corsica_moved(self):
+        """Corsica moved west, no frame, same scale, the real one out of the map."""
+        for scale_mode in (ScaleMode.COMMON, ScaleMode.INDEPENDENT):
+            with self.subTest(scale_mode):
+                result = self.builder.build(
+                    LayoutOptions(corsica=CORSICA_MOVED, scale_mode=scale_mode),
+                    add_to_project=False,
+                )
+                layout = result.layout
+                maps = self.maps(layout)
+                main, corsica = maps["France métropolitaine"], maps["Corse"]
+                self.assertEqual(corsica.crs().authid(), "EPSG:2154")
+                self.assertAlmostEqual(
+                    corsica.scale(), main.scale(), delta=main.scale() * 1e-6
+                )
+                self.assertFalse(corsica.frameEnabled())
+                self.assertFalse(corsica.hasBackground())
+                # the main map stops before the real Corsica (Calvi ~ 1 172 000)
+                self.assertLess(main.extent().xMaximum(), 1_140_000)
+                # Corsica is drawn inside the main frame
+                self.assertTrue(
+                    main.sceneBoundingRect().contains(corsica.sceneBoundingRect())
+                )
+                # with a separation line, and no scale bar of its own
+                lines = items_of(layout, QgsLayoutItemPolyline)
+                self.assertEqual(len(lines), 1)
+                scalebars = items_of(layout, QgsLayoutItemScaleBar)
+                self.assertNotIn("Corse", [s.linkedMap().id() for s in scalebars])
+                # the main scale bar does not overlap Corsica
+                for scalebar in scalebars:
+                    self.assertFalse(
+                        scalebar.sceneBoundingRect().intersects(
+                            corsica.sceneBoundingRect()
+                        )
+                    )
+
+    def test_unknown_corsica_option(self):
+        with self.assertRaises(LayoutBuildError):
+            self.builder.build(LayoutOptions(corsica="atlantis"))
 
     def test_legend_without_basemaps(self):
         """The legend lists the chosen vector layers only."""
