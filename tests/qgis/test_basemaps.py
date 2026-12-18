@@ -86,7 +86,9 @@ def make_natural_earth_zip(folder: Path) -> Path:
 class TestCatalogue(unittest.TestCase):
     def test_attributions_and_coverage(self):
         for basemap in CATALOGUE.values():
-            self.assertTrue(basemap.attribution.startswith("Fond de carte"))
+            # the prefix (Basemap: / Fond de carte :) is added in the layout
+            self.assertTrue(basemap.attribution)
+            self.assertFalse(basemap.attribution.startswith("Fond de carte"))
         self.assertTrue(CATALOGUE[NATURAL_EARTH].covers("polynesie_francaise"))
         ign = CATALOGUE[PLAN_IGN_VECTOR]
         self.assertTrue(ign.covers("guyane"))

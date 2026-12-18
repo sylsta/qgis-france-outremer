@@ -89,7 +89,9 @@ class MapLanguage:
 
     def text(self, source: str) -> str:
         """Translation of an English text of the maps; the text itself if missing."""
-        if self._translator is None:
+        if self._translator is None or not source.isascii():
+            # translated sources are ASCII: other texts (attributions of the XYZ
+            # tiles) are kept as written
             return source
         lookup = self._translator.translate
         return lookup(MAP_CONTEXT, source) or source
