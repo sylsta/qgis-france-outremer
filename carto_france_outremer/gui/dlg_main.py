@@ -62,6 +62,11 @@ from carto_france_outremer.core.layout_builder import (
     LayoutOptions,
     SeaOverflowError,
 )
+from carto_france_outremer.core.map_language import (
+    available_languages,
+    language_name,
+    relocalize_defaults,
+)
 from carto_france_outremer.core.presets import (
     FILE_SUFFIX,
     PresetError,
@@ -125,6 +130,7 @@ class DlgMain(QDialog):
         self._fill_decorations()
         self._fill_basemaps()
         self._fill_presets()
+        self._fill_languages()
 
         self.btn_create = self.btn_box.addButton(
             translate("DlgMain", "Create layout"),
@@ -245,6 +251,25 @@ class DlgMain(QDialog):
         ):
             self.cbb_basemap_style.addItem(label, style_id)
         self.cbb_basemap.currentIndexChanged.connect(self._update_basemap_info)
+
+    def _fill_languages(self) -> None:
+        """Map languages: English and those of the translation files."""
+        for code in available_languages():
+            self.cbb_language.addItem(f"{language_name(code)} ({code})", code)
+        self._language = self.cbb_language.currentData()
+        self.cbb_language.currentIndexChanged.connect(self._language_changed)
+
+    def _language_changed(self) -> None:
+        """Texts still holding the defaults of the old language take the new ones."""
+        new = self.cbb_language.currentData()
+        if new is None or new == self._language:
+            return
+        options = relocalize_defaults(self.options(), self._language)
+        self.le_title.setText(options.title)
+        self.le_sources.setText(options.sources)
+        self.le_author.setText(options.author)
+        self.le_legend_title.setText(options.legend_title)
+        self._language = new
 
     def _fill_presets(self) -> None:
         """Preset list, save button and preset menu."""
@@ -573,6 +598,7 @@ class DlgMain(QDialog):
             page_format=self.cbb_page_format.currentData(),
             orientation=Orientation(self.cbb_orientation.currentData()),
             title=self.le_title.text(),
+            language=self.cbb_language.currentData() or LayoutOptions.language,
             sources=self.le_sources.text(),
             author=self.le_author.text(),
             show_legend=self.chk_legend.isChecked(),
@@ -606,6 +632,8 @@ class DlgMain(QDialog):
         self._select_data(self.cbb_arrangement, Arrangement(options.arrangement).value)
         self._select_data(self.cbb_page_format, options.page_format)
         self._select_data(self.cbb_orientation, Orientation(options.orientation).value)
+        self._select_data(self.cbb_language, options.language)
+        self._language = self.cbb_language.currentData()
         self.le_name.setText(options.name)
         self.le_title.setText(options.title)
         self.le_sources.setText(options.sources)
@@ -626,7 +654,13 @@ class DlgMain(QDialog):
         """Options used last time, or the defaults."""
         raw = QgsSettings().value(SETTINGS_KEY, "", type=str)
         if not raw:
-            return LayoutOptions()
+            # first use: the maps in the language of QGIS if the plugin has it
+            locale = QgsSettings().value("locale/userLocale", "", type=str)[:2]
+            languages = available_languages()
+            language = locale if locale in languages else LayoutOptions.language
+            return relocalize_defaults(
+                replace(LayoutOptions(), language=language), LayoutOptions.language
+            )
         try:
             # layer ids and map themes belong to one project: not restored
             return options_from_dict(json.loads(raw))

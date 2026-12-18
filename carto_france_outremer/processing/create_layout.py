@@ -50,6 +50,11 @@ from carto_france_outremer.core.layout_builder import (
     LayoutBuildError,
     LayoutOptions,
 )
+from carto_france_outremer.core.map_language import (
+    available_languages,
+    language_name,
+    relocalize_defaults,
+)
 from carto_france_outremer.core.presets import PresetError, PresetStore
 from carto_france_outremer.core.territories import (
     GROUP_COM,
@@ -94,6 +99,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     PAGE_FORMAT = "PAGE_FORMAT"
     ORIENTATION = "ORIENTATION"
     FIT_PAGE = "FIT_PAGE"
+    LANGUAGE = "LANGUAGE"
     TITLE = "TITLE"
     SOURCES = "SOURCES"
     AUTHOR = "AUTHOR"
@@ -262,6 +268,19 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 defaultValue=False,
             )
         )
+        self.languages = available_languages()
+        self.addParameter(
+            QgsProcessingParameterEnum(
+                self.LANGUAGE,
+                self.tr(
+                    "Language of the maps (names of the territories, default texts, units)"
+                ),
+                options=[f"{language_name(c)} ({c})" for c in self.languages],
+                defaultValue=(
+                    self.languages.index("fr") if "fr" in self.languages else 0
+                ),
+            )
+        )
         self.addParameter(
             QgsProcessingParameterString(
                 self.TITLE, self.tr("Title"), defaultValue="Titre de la carte"
@@ -411,7 +430,10 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
         view = self.polynesia_views[
             self.parameterAsEnum(parameters, self.POLYNESIA_VIEW, context)
         ]
-        return LayoutOptions(
+        options = LayoutOptions(
+            language=self.languages[
+                self.parameterAsEnum(parameters, self.LANGUAGE, context)
+            ],
             name=self.parameterAsString(parameters, self.NAME, context).strip()
             or "France et outre-mer",
             territories=territories,
@@ -447,6 +469,8 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 self.parameterAsEnum(parameters, self.BASEMAP_STYLE, context)
             ],
         )
+        # the default texts of the parameters are French: in the map language
+        return relocalize_defaults(options, "fr")
 
     def processAlgorithm(self, parameters, context, feedback):  # noqa: N802
         options = self.options_from_parameters(parameters, context)

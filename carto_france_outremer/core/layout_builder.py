@@ -64,6 +64,7 @@ from carto_france_outremer.core.composition import (
     nice_distance,
     page_size,
 )
+from carto_france_outremer.core.map_language import SOURCE_LANGUAGE, MapLanguage
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     Territory,
@@ -158,6 +159,8 @@ class LayoutOptions:
     sources: str = "Sources : "
     # bottom right of the page; empty: no label
     author: str = "Auteur : "
+    # language of the texts the plugin writes on the maps (names, scale units)
+    language: str = "fr"
     show_legend: bool = True
     legend_title: str = "Légende"
     # layer ids to show in the legend; None: every vector layer of the project
@@ -352,6 +355,7 @@ class LayoutBuilder:
         self.territories = territories or load_territories()
         self.basemap_cache_dir = basemap_cache_dir
         self._last_scalebar: QgsLayoutItemScaleBar | None = None
+        self.language = MapLanguage(SOURCE_LANGUAGE)
 
     # -- Public ------------------------------------------------------------------
 
@@ -371,6 +375,7 @@ class LayoutBuilder:
                     options.corsica
                 )
             )
+        self.language = MapLanguage(options.language, strict=False)
         main_spec, inset_specs = self._map_specs(options, scale_mode)
 
         basemap: BasemapResult | None = None
@@ -524,7 +529,8 @@ class LayoutBuilder:
         return LayoutBuildResult(
             layout=layout,
             composition=composition,
-            messages=self._messages(composition, main_spec, inset_specs, basemap),
+            messages=self._messages(composition, main_spec, inset_specs, basemap)
+            + ([self.language.missing_message()] if self.language.missing else []),
         )
 
     @staticmethod
@@ -599,6 +605,7 @@ class LayoutBuilder:
             scale_mode != ScaleMode.INDEPENDENT,
             options.extent_margin,
         )
+        main.title = self.language.territory_name("metropole", fallback=metropole.name)
         if options.corsica == CORSICA_MOVED:
             # no margin on the east side: the real Corsica must stay out of the map
             east = self._spec(metropole, main_view, True, 0.0).extent.xMaximum()
@@ -625,7 +632,10 @@ class LayoutBuilder:
             spec = self._spec(
                 territory, view, is_common(territory), options.extent_margin
             )
-            spec.title = view.name if view.id != "default" else territory.name
+            view_id = view.id if view.id != "default" else None
+            spec.title = self.language.territory_name(
+                territory.id, view_id, fallback=view.name if view_id else territory.name
+            )
             insets.append(spec)
         return main, insets
 
@@ -943,11 +953,11 @@ class LayoutBuilder:
         scalebar.setStyle("Line Ticks Up")
         if distance_m >= 1000:
             scalebar.setUnits(Qgis.DistanceUnit.Kilometers)
-            scalebar.setUnitLabel("km")
+            scalebar.setUnitLabel(self.language.unit("km"))
             scalebar.setUnitsPerSegment(distance_m / 1000.0)
         else:
             scalebar.setUnits(Qgis.DistanceUnit.Meters)
-            scalebar.setUnitLabel("m")
+            scalebar.setUnitLabel(self.language.unit("m"))
             scalebar.setUnitsPerSegment(distance_m)
         # QGIS already converts the map units: keep the label multiplier at 1
         scalebar.setMapUnitsPerScaleBarUnit(1)

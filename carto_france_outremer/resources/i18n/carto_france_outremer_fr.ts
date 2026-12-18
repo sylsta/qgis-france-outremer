@@ -4,6 +4,14 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Map language</source>
+        <translation>Langue de la carte</translation>
+    </message>
+    <message>
+        <source>Language of the names of the territories, of the default texts and of the scale units. Texts you typed are kept.</source>
+        <translation>Langue des noms des territoires, des textes par défaut et des unités d'échelle. Les textes saisis sont conservés.</translation>
+    </message>
+    <message>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
@@ -503,6 +511,10 @@
 <context>
     <name>CreateLayoutAlgorithm</name>
     <message>
+        <source>Language of the maps (names of the territories, default texts, units)</source>
+        <translation>Langue des cartes (noms des territoires, textes par défaut, unités)</translation>
+    </message>
+    <message>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
@@ -774,6 +786,104 @@
     <message>
         <source>{} - Tools</source>
         <translation>{} - Outils</translation>
+    </message>
+</context>
+<context>
+    <name>MapText</name>
+    <message>
+        <source>Metropolitan France</source>
+        <translation>France métropolitaine</translation>
+    </message>
+    <message>
+        <source>Corsica</source>
+        <translation>Corse</translation>
+    </message>
+    <message>
+        <source>Guadeloupe</source>
+        <translation>Guadeloupe</translation>
+    </message>
+    <message>
+        <source>Martinique</source>
+        <translation>Martinique</translation>
+    </message>
+    <message>
+        <source>French Guiana</source>
+        <translation>Guyane</translation>
+    </message>
+    <message>
+        <source>Reunion</source>
+        <translation>La Réunion</translation>
+    </message>
+    <message>
+        <source>Mayotte</source>
+        <translation>Mayotte</translation>
+    </message>
+    <message>
+        <source>Saint Pierre and Miquelon</source>
+        <translation>Saint-Pierre-et-Miquelon</translation>
+    </message>
+    <message>
+        <source>Saint Martin, Saint Barthelemy</source>
+        <translation>Saint-Martin, Saint-Barthélemy</translation>
+    </message>
+    <message>
+        <source>Wallis and Futuna</source>
+        <translation>Wallis-et-Futuna</translation>
+    </message>
+    <message>
+        <source>French Polynesia</source>
+        <translation>Polynésie française</translation>
+    </message>
+    <message>
+        <source>New Caledonia</source>
+        <translation>Nouvelle-Calédonie</translation>
+    </message>
+    <message>
+        <source>Metropolitan France (without Corsica)</source>
+        <translation>France métropolitaine (sans la Corse)</translation>
+    </message>
+    <message>
+        <source>Metropolitan France (Corsica moved closer)</source>
+        <translation>France métropolitaine (Corse rapprochée)</translation>
+    </message>
+    <message>
+        <source>French Polynesia (Society Islands)</source>
+        <translation>Polynésie française (îles de la Société)</translation>
+    </message>
+    <message>
+        <source>French Polynesia (Tahiti, Moorea)</source>
+        <translation>Polynésie française (Tahiti, Moorea)</translation>
+    </message>
+    <message>
+        <source>Map title</source>
+        <translation>Titre de la carte</translation>
+    </message>
+    <message>
+        <source>Sources: </source>
+        <translation>Sources : </translation>
+    </message>
+    <message>
+        <source>Author: </source>
+        <translation>Auteur : </translation>
+    </message>
+    <message>
+        <source>Legend</source>
+        <translation>Légende</translation>
+    </message>
+    <message>
+        <source>km</source>
+        <translation>km</translation>
+    </message>
+    <message>
+        <source>m</source>
+        <translation>m</translation>
+    </message>
+</context>
+<context>
+    <name>MapLanguage</name>
+    <message>
+        <source>No translation file for the map language {}: the texts of the maps are in English.</source>
+        <translation>Pas de fichier de traduction pour la langue de carte {} : les textes des cartes sont en anglais.</translation>
     </message>
 </context>
 </TS>

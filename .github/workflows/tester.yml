@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - '**.py'
+      - '**.ts'
+      - '**.json'
       - .github/workflows/tester.yml
       - requirements/testing.txt
 
@@ -13,6 +15,8 @@ on:
   pull_request:
     paths:
       - '**.py'
+      - '**.ts'
+      - '**.json'
       - .github/workflows/tester.yml
       - requirements/testing.txt
 
@@ -103,6 +107,14 @@ jobs:
           . .venv/bin/activate
           # Install the requirements
           python3 -m pip install -U -r requirements/testing.txt
+
+      # the map language tests need the compiled translations (*.qm, not versioned)
+      - name: Compile translations
+        run: |
+          apt install -y qttools5-dev-tools
+          cd /home/root/
+          LRELEASE=$(command -v lrelease || echo /usr/lib/qt5/bin/lrelease)
+          $LRELEASE ${{ env.PROJECT_FOLDER }}/resources/i18n/*.ts
 
       - name: Run Unit tests
         run: |

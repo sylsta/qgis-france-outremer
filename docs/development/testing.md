@@ -13,6 +13,12 @@ Tests are written in 2 separate folders:
 python -m pip install -U -r requirements/testing.txt
 ```
 
+The QGIS tests build layouts in French, the default language of the maps: compile the translations first (the `.qm` files are not versioned).
+
+```bash
+lrelease carto_france_outremer/resources/i18n/*.ts
+```
+
 ## Run unit tests
 
 ```bash

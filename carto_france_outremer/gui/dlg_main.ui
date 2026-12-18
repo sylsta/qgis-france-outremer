@@ -293,40 +293,54 @@
         <widget class="QLineEdit" name="le_name"/>
        </item>
        <item row="1" column="0">
+        <widget class="QLabel" name="lbl_language">
+         <property name="text">
+          <string>Map language</string>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
+        <widget class="QComboBox" name="cbb_language">
+         <property name="toolTip">
+          <string>Language of the names of the territories, of the default texts and of the scale units. Texts you typed are kept.</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="0">
         <widget class="QLabel" name="lbl_title">
          <property name="text">
           <string>Title</string>
          </property>
         </widget>
        </item>
-       <item row="1" column="1">
+       <item row="2" column="1">
         <widget class="QLineEdit" name="le_title"/>
        </item>
-       <item row="2" column="0">
+       <item row="3" column="0">
         <widget class="QLabel" name="lbl_sources">
          <property name="text">
           <string>Sources</string>
          </property>
         </widget>
        </item>
-       <item row="2" column="1">
+       <item row="3" column="1">
         <widget class="QLineEdit" name="le_sources"/>
        </item>
-       <item row="3" column="0">
+       <item row="4" column="0">
         <widget class="QLabel" name="lbl_author">
          <property name="text">
           <string>Author</string>
          </property>
         </widget>
        </item>
-       <item row="3" column="1">
+       <item row="4" column="1">
         <widget class="QLineEdit" name="le_author">
          <property name="toolTip">
           <string>Shown at the bottom right of the page; leave empty for none</string>
          </property>
         </widget>
        </item>
-       <item row="4" column="0">
+       <item row="5" column="0">
         <widget class="QCheckBox" name="chk_legend">
          <property name="text">
           <string>Legend</string>
@@ -336,27 +350,27 @@
          </property>
         </widget>
        </item>
-       <item row="4" column="1">
+       <item row="5" column="1">
         <widget class="QLineEdit" name="le_legend_title"/>
        </item>
-       <item row="5" column="0">
+       <item row="6" column="0">
         <widget class="QLabel" name="lbl_legend_layers">
          <property name="text">
           <string>Layers in the legend</string>
          </property>
         </widget>
        </item>
-       <item row="5" column="1">
+       <item row="6" column="1">
         <widget class="QListWidget" name="lst_legend_layers"/>
        </item>
-       <item row="6" column="0">
+       <item row="7" column="0">
         <widget class="QLabel" name="lbl_map_theme">
          <property name="text">
           <string>Map theme</string>
          </property>
         </widget>
        </item>
-       <item row="6" column="1">
+       <item row="7" column="1">
         <widget class="QComboBox" name="cbb_map_theme"/>
        </item>
       </layout>

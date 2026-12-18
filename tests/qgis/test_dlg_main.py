@@ -17,7 +17,11 @@ from qgis.testing import start_app, unittest
 
 # project
 from carto_france_outremer.core.composition import Arrangement, ScaleMode
-from carto_france_outremer.core.layout_builder import CORSICA_INSET, CORSICA_MOVED
+from carto_france_outremer.core.layout_builder import (
+    CORSICA_INSET,
+    CORSICA_MOVED,
+    LayoutOptions,
+)
 from carto_france_outremer.core.presets import PRESETS_KEY, write_preset_file
 from carto_france_outremer.gui.dlg_main import SETTINGS_KEY, DlgMain
 
@@ -167,6 +171,26 @@ class TestDlgMain(unittest.TestCase):
         self.assertIsNotNone(self.project.layoutManager().layoutByName("Sea test"))
         # the choice is asked again next time: it is not remembered
         self.assertFalse(DlgMain().options().sea_overflow)
+
+    def test_map_language(self):
+        """Changing the map language changes the default texts, not typed ones."""
+        dialog = DlgMain()
+        languages = [
+            dialog.cbb_language.itemData(i) for i in range(dialog.cbb_language.count())
+        ]
+        self.assertIn("en", languages)
+        if "fr" not in languages:
+            self.skipTest("French .qm not compiled (lrelease)")
+        dialog._select_data(dialog.cbb_language, "fr")
+        dialog.apply_options(LayoutOptions(title="Ma carte"))
+        dialog._select_data(dialog.cbb_language, "en")
+        options = dialog.options()
+        self.assertEqual(options.language, "en")
+        self.assertEqual(options.title, "Ma carte")
+        self.assertEqual(options.sources, "Sources: ")
+        self.assertEqual(options.legend_title, "Legend")
+        dialog._select_data(dialog.cbb_language, "fr")
+        self.assertEqual(dialog.options().author, "Auteur : ")
 
     def test_presets(self):
         """Save, select, rename, export, import and delete presets."""

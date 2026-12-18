@@ -119,6 +119,7 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 ## Onglet Habillage
 
 - **Nom de la mise en page :** si ce nom existe déjà dans le projet, un numéro est ajouté, par exemple « (2) ».
+- **Langue de la carte :** langue des noms des territoires, des textes par défaut (titre, sources, auteur, légende) et des unités des barres d'échelle. La liste propose l'anglais et les langues dont l'extension a un fichier de traduction. Quand tu changes de langue, un texte resté à sa valeur par défaut passe dans la nouvelle langue ; un texte que tu as saisi est conservé.
 - **Titre** et **Sources :** l'attribution du fond de carte est ajoutée automatiquement sous les sources.
 - **Auteur :** affiché en bas à droite de la page, sur la même ligne que les sources, qui prennent le reste de la largeur. Laisse le champ vide pour ne rien afficher.
 - **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
@@ -166,6 +167,7 @@ Ses paramètres reprennent les options de la fenêtre :
 | `PAGE_FORMAT` | 0 : A4 ; 1 : A3 ; 2 : carré ; 3 : 16:9 |
 | `ORIENTATION` | 0 : paysage ; 1 : portrait |
 | `FIT_PAGE` | Ajuster la page au contenu |
+| `LANGUAGE` | Langue des cartes, parmi l'anglais et les langues traduites (français par défaut). Les textes restés aux valeurs par défaut françaises passent dans cette langue |
 | `TITLE`, `SOURCES`, `AUTHOR` | Textes ; un auteur vide n'affiche rien |
 | `LEGEND`, `LEGEND_TITLE` | Légende et son titre |
 | `LEGEND_LAYERS` | Couches de la légende (toutes les couches vecteur si vide) |
