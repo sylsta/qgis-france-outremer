@@ -103,6 +103,8 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
             "SOURCES": "Sources : test",
             "AUTHOR": "Auteur : test",
             "HTML_LABELS": True,
+            "LOCK_LAYERS": True,
+            "LOCK_STYLES": True,
             "LEGEND": True,
             "LEGEND_TITLE": "",
             "LEGEND_LAYERS": [self.layer.id()],
@@ -119,6 +121,8 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         self.assertTrue(options.fit_page_to_content)
         self.assertEqual(options.author, "Auteur : test")
         self.assertTrue(options.html_labels)
+        self.assertTrue(options.lock_layers)
+        self.assertTrue(options.lock_styles)
         self.assertEqual(options.legend_layers, [self.layer.id()])
         self.assertIsNone(options.basemap)
         # the whole algorithm runs with these parameters

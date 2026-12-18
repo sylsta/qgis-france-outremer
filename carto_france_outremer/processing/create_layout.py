@@ -116,6 +116,8 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     LEGEND_TITLE = "LEGEND_TITLE"
     LEGEND_LAYERS = "LEGEND_LAYERS"
     MAP_THEME = "MAP_THEME"
+    LOCK_LAYERS = "LOCK_LAYERS"
+    LOCK_STYLES = "LOCK_STYLES"
     BASEMAP = "BASEMAP"
     BASEMAP_STYLE = "BASEMAP_STYLE"
     OUTPUT_TEMPLATE = "OUTPUT_TEMPLATE"
@@ -345,6 +347,20 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             )
         )
         self.addParameter(
+            QgsProcessingParameterBoolean(
+                self.LOCK_LAYERS,
+                self.tr("Lock layers (the layers visible now; not with a map theme)"),
+                defaultValue=False,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterBoolean(
+                self.LOCK_STYLES,
+                self.tr("Lock styles for layers (with locked layers)"),
+                defaultValue=False,
+            )
+        )
+        self.addParameter(
             QgsProcessingParameterEnum(
                 self.BASEMAP,
                 self.tr("Basemap"),
@@ -430,6 +446,12 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 raise QgsProcessingException(str(err)) from err
             options.legend_layers = legend_layers
             options.map_theme = map_theme
+            options.lock_layers = self.parameterAsBool(
+                parameters, self.LOCK_LAYERS, context
+            )
+            options.lock_styles = self.parameterAsBool(
+                parameters, self.LOCK_STYLES, context
+            )
             options.sea_overflow = self.parameterAsBool(
                 parameters, self.SEA_OVERFLOW, context
             )
@@ -478,6 +500,8 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             sources=self.parameterAsString(parameters, self.SOURCES, context),
             author=self.parameterAsString(parameters, self.AUTHOR, context),
             html_labels=self.parameterAsBool(parameters, self.HTML_LABELS, context),
+            lock_layers=self.parameterAsBool(parameters, self.LOCK_LAYERS, context),
+            lock_styles=self.parameterAsBool(parameters, self.LOCK_STYLES, context),
             show_legend=self.parameterAsBool(parameters, self.LEGEND, context),
             legend_title=self.parameterAsString(parameters, self.LEGEND_TITLE, context),
             legend_layers=legend_layers,

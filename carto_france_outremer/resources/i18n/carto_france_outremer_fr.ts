@@ -4,6 +4,22 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Lock layers</source>
+        <translation>Verrouiller les couches</translation>
+    </message>
+    <message>
+        <source>The maps keep the layers visible now, even if the visibility of the layers changes in the project afterwards. Not available with a map theme.</source>
+        <translation>Les cartes gardent les couches visibles maintenant, même si leur visibilité change ensuite dans le projet. Indisponible avec un thème de carte.</translation>
+    </message>
+    <message>
+        <source>Lock styles for layers</source>
+        <translation>Verrouiller les styles des couches</translation>
+    </message>
+    <message>
+        <source>The maps also keep the current styles of the layers. Needs locked layers.</source>
+        <translation>Les cartes gardent aussi les styles actuels des couches. Nécessite des couches verrouillées.</translation>
+    </message>
+    <message>
         <source>Texts in HTML</source>
         <translation>Textes en HTML</translation>
     </message>
@@ -534,6 +550,14 @@
 </context>
 <context>
     <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Lock layers (the layers visible now; not with a map theme)</source>
+        <translation>Verrouiller les couches (celles visibles maintenant ; pas avec un thème de carte)</translation>
+    </message>
+    <message>
+        <source>Lock styles for layers (with locked layers)</source>
+        <translation>Verrouiller les styles des couches (avec des couches verrouillées)</translation>
+    </message>
     <message>
         <source>Title, sources and author in HTML (b, i, u, br, span style)</source>
         <translation>Titre, sources et auteur en HTML (b, i, u, br, span style)</translation>

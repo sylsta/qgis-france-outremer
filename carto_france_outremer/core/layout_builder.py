@@ -163,6 +163,11 @@ class LayoutOptions:
     author: str = "Auteur : "
     # title, sources and author written in HTML (text engine of QGIS)
     html_labels: bool = False
+    # maps keep the layers visible now (and their styles), as "Lock layers" and
+    # "Lock styles for layers" of QGIS; ignored with a map theme, which already
+    # decides the layers and styles
+    lock_layers: bool = False
+    lock_styles: bool = False
     # language of the texts the plugin writes on the maps (names, scale units)
     language: str = "fr"
     show_legend: bool = True
@@ -764,6 +769,8 @@ class LayoutBuilder:
         if options.map_theme:
             layout_map.setFollowVisibilityPreset(True)
             layout_map.setFollowVisibilityPresetName(options.map_theme)
+        else:
+            self._lock_layers(layout_map, options)
         if background:
             layout_map.setBackgroundEnabled(True)
             layout_map.setBackgroundColor(QColor(background))
@@ -931,6 +938,8 @@ class LayoutBuilder:
         if options.map_theme:
             layout_map.setFollowVisibilityPreset(True)
             layout_map.setFollowVisibilityPresetName(options.map_theme)
+        else:
+            self._lock_layers(layout_map, options)
         layout_map.setFrameEnabled(False)
         layout_map.setBackgroundEnabled(False)
 
@@ -960,6 +969,24 @@ class LayoutBuilder:
         group = layout.groupItems([layout_map, line])
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
+
+    def _lock_layers(
+        self, layout_map: QgsLayoutItemMap, options: LayoutOptions
+    ) -> None:
+        """Lock the layers visible now, in drawing order, and maybe their styles."""
+        if not options.lock_layers:
+            return
+        root = self.project.layerTreeRoot()
+        layers = []
+        for layer in root.layerOrder():
+            node = root.findLayer(layer.id())
+            if node is not None and node.isVisible():
+                layers.append(layer)
+        layout_map.setLayers(layers)
+        layout_map.setKeepLayerSet(True)
+        if options.lock_styles:
+            layout_map.setKeepLayerStyles(True)
+            layout_map.storeCurrentLayerStyles()
 
     def _add_scalebar(
         self,

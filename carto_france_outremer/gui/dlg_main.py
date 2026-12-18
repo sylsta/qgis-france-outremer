@@ -141,6 +141,8 @@ class DlgMain(QDialog):
         self.btn_box.accepted.connect(self.create_layout)
         self.btn_box.rejected.connect(self.reject)
         self.chk_legend.toggled.connect(self._update_enabled_widgets)
+        self.chk_lock_layers.toggled.connect(self._update_enabled_widgets)
+        self.cbb_map_theme.currentIndexChanged.connect(self._update_enabled_widgets)
 
         self.apply_options(self._load_last_options())
 
@@ -573,6 +575,10 @@ class DlgMain(QDialog):
         legend = self.chk_legend.isChecked()
         self.le_legend_title.setEnabled(legend)
         self.lst_legend_layers.setEnabled(legend)
+        # a map theme already decides the layers and their styles
+        lock = self.cbb_map_theme.currentData() is None
+        self.chk_lock_layers.setEnabled(lock)
+        self.chk_lock_styles.setEnabled(lock and self.chk_lock_layers.isChecked())
 
     # -- Options <-> widgets -------------------------------------------------------
 
@@ -616,6 +622,8 @@ class DlgMain(QDialog):
             legend_title=self.le_legend_title.text(),
             legend_layers=legend_layers,
             map_theme=self.cbb_map_theme.currentData(),
+            lock_layers=self.chk_lock_layers.isChecked(),
+            lock_styles=self.chk_lock_styles.isChecked(),
             basemap=self.cbb_basemap.currentData(),
             basemap_style=self.cbb_basemap_style.currentData(),
             fit_page_to_content=self.chk_fit_page.isChecked(),
@@ -650,6 +658,8 @@ class DlgMain(QDialog):
         self.le_sources.setText(options.sources)
         self.le_author.setText(options.author)
         self.chk_html_labels.setChecked(options.html_labels)
+        self.chk_lock_layers.setChecked(options.lock_layers)
+        self.chk_lock_styles.setChecked(options.lock_styles)
         self.chk_legend.setChecked(options.show_legend)
         self.le_legend_title.setText(options.legend_title)
         self._select_data(self.cbb_basemap, options.basemap)

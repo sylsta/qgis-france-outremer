@@ -25,6 +25,7 @@ from qgis.core import (
     QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsLegendStyle,
+    QgsMapThemeCollection,
     QgsPointXY,
     QgsPrintLayout,
     QgsProject,
@@ -359,6 +360,44 @@ class TestLayoutBuilder(unittest.TestCase):
                 page = result.layout.pageCollection().page(0).sceneBoundingRect()
                 for label in labels.values():
                     self.assertTrue(page.contains(label.sceneBoundingRect()))
+
+    def test_lock_layers_and_styles(self):
+        """Maps keep the visible layers (and styles); a map theme wins."""
+        visible = QgsVectorLayer("Point?crs=EPSG:4326", "visible", "memory")
+        hidden = QgsVectorLayer("Point?crs=EPSG:4326", "hidden", "memory")
+        self.project.addMapLayers([visible, hidden])
+        self.project.layerTreeRoot().findLayer(hidden.id()).setItemVisibilityChecked(
+            False
+        )
+        for lock_layers, lock_styles in ((False, True), (True, False), (True, True)):
+            with self.subTest(lock_layers=lock_layers, lock_styles=lock_styles):
+                layout = self.builder.build(
+                    LayoutOptions(
+                        corsica=CORSICA_MOVED,
+                        lock_layers=lock_layers,
+                        lock_styles=lock_styles,
+                    ),
+                    add_to_project=False,
+                ).layout
+                for layout_map in items_of(layout, QgsLayoutItemMap):
+                    self.assertEqual(layout_map.keepLayerSet(), lock_layers)
+                    styles = lock_layers and lock_styles
+                    self.assertEqual(layout_map.keepLayerStyles(), styles)
+                    if lock_layers:
+                        self.assertEqual(layout_map.layers(), [visible])
+                    if styles:
+                        self.assertIn(visible.id(), layout_map.layerStyleOverrides())
+
+        self.project.mapThemeCollection().insert(
+            "theme", QgsMapThemeCollection.MapThemeRecord()
+        )
+        layout = self.builder.build(
+            LayoutOptions(map_theme="theme", lock_layers=True, lock_styles=True),
+            add_to_project=False,
+        ).layout
+        for layout_map in items_of(layout, QgsLayoutItemMap):
+            self.assertFalse(layout_map.keepLayerSet())
+            self.assertTrue(layout_map.followVisibilityPreset())
 
     def test_empty_legend_title(self):
         """Legend ticked without a title: the title font is as small as possible."""

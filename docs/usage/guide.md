@@ -125,6 +125,8 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 - **Textes en HTML :** le titre, les sources et l'auteur sont lus comme du HTML, avec les balises du moteur de texte de QGIS : `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:…; font-size:…">`, etc. Par exemple : `<b>Sources :</b> Insee 2024<br><i>Traitement : UMR ART-Dev</i>`. L'attribution du fond de carte est alors ajoutée après un `<br>`. Les noms des cartes et le titre de la légende restent en texte simple.
 - **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
 - **Thème de carte :** toutes les cartes suivent le thème choisi. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
+- **Verrouiller les couches :** chaque carte garde les couches visibles au moment de la création, dans leur ordre d'affichage, fond de carte compris. Masquer ou afficher une couche ensuite ne change plus la mise en page. Indisponible avec un thème de carte, qui décide déjà des couches.
+- **Verrouiller les styles des couches :** les cartes gardent aussi les styles actuels des couches. Nécessite de verrouiller les couches.
 
 La légende se place sous les encarts si elle y tient, sinon dans le coin bas gauche de la carte principale.
 
@@ -177,6 +179,7 @@ Ses paramètres reprennent les options de la fenêtre :
 | `LANGUAGE` | Langue des cartes, parmi l'anglais et les langues traduites (français par défaut). Les textes restés aux valeurs par défaut françaises passent dans cette langue |
 | `TITLE`, `SOURCES`, `AUTHOR` | Textes ; un auteur vide n'affiche rien |
 | `HTML_LABELS` | Titre, sources et auteur en HTML (non par défaut) |
+| `LOCK_LAYERS`, `LOCK_STYLES` | Verrouiller les couches visibles, et leurs styles (non par défaut ; sans effet avec `MAP_THEME`) |
 | `LEGEND`, `LEGEND_TITLE` | Légende et son titre |
 | `LEGEND_LAYERS` | Couches de la légende (toutes les couches vecteur si vide) |
 | `MAP_THEME` | Thème de carte (facultatif) |

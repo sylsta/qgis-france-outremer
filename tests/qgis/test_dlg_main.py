@@ -78,6 +78,8 @@ class TestDlgMain(unittest.TestCase):
         options.title = "Ma carte"
         options.author = "Auteur : S. Théry"
         options.html_labels = True
+        options.lock_layers = True
+        options.lock_styles = True
         options.basemap = "natural_earth"
         options.basemap_style = "blue"
         dialog.apply_options(options)
@@ -192,6 +194,15 @@ class TestDlgMain(unittest.TestCase):
         self.assertEqual(options.legend_title, "Legend")
         dialog._select_data(dialog.cbb_language, "fr")
         self.assertEqual(dialog.options().author, "Auteur : ")
+
+    def test_lock_widgets(self):
+        """Lock styles needs lock layers; a map theme disables both."""
+        dialog = DlgMain()
+        dialog.chk_lock_layers.setChecked(False)
+        self.assertTrue(dialog.chk_lock_layers.isEnabled())
+        self.assertFalse(dialog.chk_lock_styles.isEnabled())
+        dialog.chk_lock_layers.setChecked(True)
+        self.assertTrue(dialog.chk_lock_styles.isEnabled())
 
     def test_presets(self):
         """Save, select, rename, export, import and delete presets."""

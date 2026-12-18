@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Map language: names of the territories, default texts and scale units in English or in any language with a compiled translation file (`.qm`), independently of the language of QGIS; `LANGUAGE` parameter of the Processing algorithm
 - XYZ basemaps (`resources/data/fonds_xyz.json`): CARTO Positron and Dark Matter, OpenStreetMap, OpenStreetMap H.O.T., OpenTopoMap and ten Esri layers, with their attribution; basemap attributions in the language of the map
 - Texts in HTML: one checkbox to write the title, the sources and the author with the HTML subset of the QGIS text engine (`HTML_LABELS` parameter of the Processing algorithm)
+- Lock layers and lock styles for layers: the maps keep the layers visible when the layout is created, and their styles (`LOCK_LAYERS` and `LOCK_STYLES` parameters of the Processing algorithm)
 - Translations: French translation of the settings page; a unit test checks that every translatable string can be extracted by pylupdate5 and is translated
 
 ## 0.1.0 - 2026-12-17
