@@ -4,6 +4,14 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Author</source>
+        <translation>Auteur</translation>
+    </message>
+    <message>
+        <source>Shown at the bottom right of the page; leave empty for none</source>
+        <translation>Affiché en bas à droite de la page ; laisser vide pour ne rien afficher</translation>
+    </message>
+    <message>
         <source>Order of the inset maps</source>
         <translation>Ordre des encarts</translation>
     </message>
@@ -362,6 +370,10 @@
 <context>
     <name>LayoutBuilder</name>
     <message>
+        <source>Author</source>
+        <translation>Auteur</translation>
+    </message>
+    <message>
         <source>{} inset map(s) do not fit in the sea. Allow them to go in a column on the left, or choose fewer inset maps, a larger page or another scale mode.</source>
         <translation>{} encart(s) ne tiennent pas en mer. Autorisez-les à aller dans une colonne à gauche, ou choisissez moins d'encarts, une page plus grande ou un autre mode d'échelle.</translation>
     </message>
@@ -490,6 +502,10 @@
 </context>
 <context>
     <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Author</source>
+        <translation>Auteur</translation>
+    </message>
     <message>
         <source>Over the main map, in the sea</source>
         <translation>Sur la carte principale, en mer</translation>

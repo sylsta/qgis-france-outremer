@@ -94,6 +94,9 @@ CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET
 # gap kept between the moved Corsica and the east edge of the main map, metres
 CORSICA_MOVED_GAP_M = 2000.0
 
+# space between the sources and the author, at the bottom of the page (mm)
+AUTHOR_GAP_MM = 5.0
+
 # insets in the sea: room for the title of the main map, then its scale bar, in the
 # top-left corner of the main frame (mm)
 SEA_TITLE_HEIGHT = 6.0
@@ -153,6 +156,8 @@ class LayoutOptions:
     orientation: Orientation = Orientation.LANDSCAPE
     title: str = "Titre de la carte"
     sources: str = "Sources : "
+    # bottom right of the page; empty: no label
+    author: str = "Auteur : "
     show_legend: bool = True
     legend_title: str = "Légende"
     # layer ids to show in the legend; None: every vector layer of the project
@@ -467,9 +472,26 @@ class LayoutBuilder:
         if basemap:
             attribution = basemap.basemap.attribution
             sources = f"{sources}\n{attribution}" if sources.strip() else attribution
-        sources_label = self._add_label(
-            layout, sources, composition.footer, _text_format(7)
-        )
+        footer = composition.footer
+        author_label = None
+        if options.author.strip():
+            # bottom right, as wide as its text; the sources take the rest
+            author_label = self._add_label(
+                layout, options.author, footer, _text_format(7)
+            )
+            author_label.setId(translate("LayoutBuilder", "Author"))
+            author_label.setHAlign(Qt.AlignmentFlag.AlignRight)
+            author_label.setReferencePoint(QgsLayoutItem.ReferencePoint.UpperRight)
+            author_label.adjustSizeToText()
+            author_label.attemptMove(QgsLayoutPoint(footer.right, footer.y, MM))
+            author_width = author_label.sizeWithUnits().width() + AUTHOR_GAP_MM
+            footer = Rect(
+                footer.x,
+                footer.y,
+                max(footer.width - author_width, footer.width / 2),
+                footer.height,
+            )
+        sources_label = self._add_label(layout, sources, footer, _text_format(7))
         sources_label.setId(translate("LayoutBuilder", "Sources"))
         if legend is not None:
             layout.addLayoutItem(legend)
@@ -492,6 +514,8 @@ class LayoutBuilder:
             # width, then the page around every item
             title.adjustSizeToText()
             sources_label.adjustSizeToText()
+            if author_label is not None:
+                author_label.adjustSizeToText()
             _fit_page(layout, margin=8.0)
 
         if add_to_project:

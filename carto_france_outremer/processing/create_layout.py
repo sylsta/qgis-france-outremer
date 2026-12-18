@@ -96,6 +96,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     FIT_PAGE = "FIT_PAGE"
     TITLE = "TITLE"
     SOURCES = "SOURCES"
+    AUTHOR = "AUTHOR"
     LEGEND = "LEGEND"
     LEGEND_TITLE = "LEGEND_TITLE"
     LEGEND_LAYERS = "LEGEND_LAYERS"
@@ -275,6 +276,14 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             )
         )
         self.addParameter(
+            QgsProcessingParameterString(
+                self.AUTHOR,
+                self.tr("Author"),
+                defaultValue="Auteur : ",
+                optional=True,
+            )
+        )
+        self.addParameter(
             QgsProcessingParameterBoolean(
                 self.LEGEND, self.tr("Legend"), defaultValue=True
             )
@@ -428,6 +437,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             ),
             title=self.parameterAsString(parameters, self.TITLE, context),
             sources=self.parameterAsString(parameters, self.SOURCES, context),
+            author=self.parameterAsString(parameters, self.AUTHOR, context),
             show_legend=self.parameterAsBool(parameters, self.LEGEND, context),
             legend_title=self.parameterAsString(parameters, self.LEGEND_TITLE, context),
             legend_layers=legend_layers,

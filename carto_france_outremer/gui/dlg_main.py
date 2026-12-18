@@ -574,6 +574,7 @@ class DlgMain(QDialog):
             orientation=Orientation(self.cbb_orientation.currentData()),
             title=self.le_title.text(),
             sources=self.le_sources.text(),
+            author=self.le_author.text(),
             show_legend=self.chk_legend.isChecked(),
             legend_title=self.le_legend_title.text(),
             legend_layers=legend_layers,
@@ -608,6 +609,7 @@ class DlgMain(QDialog):
         self.le_name.setText(options.name)
         self.le_title.setText(options.title)
         self.le_sources.setText(options.sources)
+        self.le_author.setText(options.author)
         self.chk_legend.setChecked(options.show_legend)
         self.le_legend_title.setText(options.legend_title)
         self._select_data(self.cbb_basemap, options.basemap)

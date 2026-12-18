@@ -120,6 +120,7 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 
 - **Nom de la mise en page :** si ce nom existe déjà dans le projet, un numéro est ajouté, par exemple « (2) ».
 - **Titre** et **Sources :** l'attribution du fond de carte est ajoutée automatiquement sous les sources.
+- **Auteur :** affiché en bas à droite de la page, sur la même ligne que les sources, qui prennent le reste de la largeur. Laisse le champ vide pour ne rien afficher.
 - **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
 - **Thème de carte :** toutes les cartes suivent le thème choisi. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
 
@@ -165,7 +166,7 @@ Ses paramètres reprennent les options de la fenêtre :
 | `PAGE_FORMAT` | 0 : A4 ; 1 : A3 ; 2 : carré ; 3 : 16:9 |
 | `ORIENTATION` | 0 : paysage ; 1 : portrait |
 | `FIT_PAGE` | Ajuster la page au contenu |
-| `TITLE`, `SOURCES` | Textes |
+| `TITLE`, `SOURCES`, `AUTHOR` | Textes ; un auteur vide n'affiche rien |
 | `LEGEND`, `LEGEND_TITLE` | Légende et son titre |
 | `LEGEND_LAYERS` | Couches de la légende (toutes les couches vecteur si vide) |
 | `MAP_THEME` | Thème de carte (facultatif) |

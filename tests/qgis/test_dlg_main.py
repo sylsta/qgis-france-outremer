@@ -72,6 +72,7 @@ class TestDlgMain(unittest.TestCase):
         options.arrangement = Arrangement.BOTTOM_BAND
         options.page_format = "16:9"
         options.title = "Ma carte"
+        options.author = "Auteur : S. Théry"
         options.basemap = "natural_earth"
         options.basemap_style = "blue"
         dialog.apply_options(options)

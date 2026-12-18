@@ -292,6 +292,40 @@ class TestLayoutBuilder(unittest.TestCase):
                 frame = self.maps(result.layout)["France métropolitaine"]
                 self.assertAlmostEqual(frame.positionWithUnits().x(), main.x, 3)
 
+    def test_author(self):
+        """The author goes bottom right, beside the sources; empty: no label."""
+        for page_format, fit in (("A4", False), ("A3", True)):
+            with self.subTest(page_format=page_format, fit=fit):
+                result = self.builder.build(
+                    LayoutOptions(
+                        author="Auteur : S. Théry, UMR ART-Dev",
+                        page_format=page_format,
+                        fit_page_to_content=fit,
+                    ),
+                    add_to_project=False,
+                )
+                render(result.layout)
+                labels = {
+                    item.id(): item
+                    for item in items_of(result.layout, QgsLayoutItemLabel)
+                }
+                author, sources = labels["Author"], labels["Sources"]
+                self.assertEqual(author.text(), "Auteur : S. Théry, UMR ART-Dev")
+                author_box = author.sceneBoundingRect()
+                sources_box = sources.sceneBoundingRect()
+                self.assertFalse(author_box.intersects(sources_box))
+                self.assertGreater(author_box.left(), sources_box.left())
+                self.assertAlmostEqual(author_box.top(), sources_box.top(), delta=0.5)
+                if not fit:
+                    footer = result.composition.footer
+                    self.assertAlmostEqual(author_box.right(), footer.right, delta=0.5)
+                page = result.layout.pageCollection().page(0).sceneBoundingRect()
+                self.assertTrue(page.contains(author_box))
+
+        result = self.builder.build(LayoutOptions(author="  "), add_to_project=False)
+        ids = [item.id() for item in items_of(result.layout, QgsLayoutItemLabel)]
+        self.assertNotIn("Author", ids)
+
     def test_empty_legend_title(self):
         """Legend ticked without a title: the title font is as small as possible."""
         layout = self.builder.build(
