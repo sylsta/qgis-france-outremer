@@ -935,9 +935,12 @@ class LayoutBuilder:
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
 
-    @staticmethod
     def _add_scalebar(
-        layout: QgsPrintLayout, layout_map: QgsLayoutItemMap, name: str, rect: Rect
+        self,
+        layout: QgsPrintLayout,
+        layout_map: QgsLayoutItemMap,
+        name: str,
+        rect: Rect,
     ) -> QgsLayoutItemScaleBar:
         """Scale bar with a round length, in the bottom-right corner of a map.
 
