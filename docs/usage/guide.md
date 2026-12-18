@@ -136,6 +136,12 @@ La légende se place sous les encarts si elle y tient, sinon dans le coin bas ga
 | IGN - Plan IGN (tuiles vectorielles) | © IGN - Géoplateforme, Licence Ouverte 2.0 | Métropole, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy | Net à toutes les échelles. Nécessite une connexion réseau. |
 | IGN - Plan IGN v2 (tuiles raster) | Idem | Idem | Peut être flou à l'impression. |
 | IGN - orthophotographies | Idem | Idem | |
+| CARTO Positron, CARTO Dark Matter | © CARTO, données © les contributeurs d'OpenStreetMap (ODbL) | Monde | Tuiles raster. Nécessite une connexion réseau. |
+| OpenStreetMap, OpenStreetMap H.O.T., OpenTopoMap | Données © les contributeurs d'OpenStreetMap (ODbL) ; OpenTopoMap sous CC BY-SA | Monde | Tuiles raster. Les serveurs d'OpenStreetMap limitent les usages intensifs : convient à un usage ponctuel. |
+| Esri : Standard, Topo World, Terrain, Ocean, National Geographic, Gray (clair et sombre), Satellite | © Esri et ses fournisseurs de données | Monde | Tuiles raster. Les conditions d'utilisation d'Esri s'appliquent : un compte ArcGIS peut être nécessaire, notamment pour un usage commercial. |
+| Esri Boundaries Places, Esri Transportation | Idem | Monde | Couches transparentes (noms, limites, routes) à superposer à une autre couche. |
+
+Les fonds en tuiles XYZ sont décrits dans `resources/data/fonds_xyz.json`. L'attribution de chaque fond est ajoutée sous les sources, dans la langue de la carte pour les fonds intégrés.
 
 Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà. Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
 

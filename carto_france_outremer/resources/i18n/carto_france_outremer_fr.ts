@@ -163,6 +163,18 @@
 <context>
     <name>DlgMain</name>
     <message>
+        <source>Raster tiles of the whole world, from OpenStreetMap data (ODbL). Needs a network connection; raster tiles can look blurry when printed.</source>
+        <translation>Tuiles raster du monde entier, à partir des données OpenStreetMap (ODbL). Nécessite une connexion réseau ; les tuiles raster peuvent paraître floues à l'impression.</translation>
+    </message>
+    <message>
+        <source>Raster tiles of the whole world by Esri. The terms of use of Esri apply: an ArcGIS account may be required, in particular for commercial use. Check that your use is allowed. Needs a network connection.</source>
+        <translation>Tuiles raster du monde entier, par Esri. Les conditions d'utilisation d'Esri s'appliquent : un compte ArcGIS peut être nécessaire, notamment pour un usage commercial. Vérifiez que votre usage est autorisé. Nécessite une connexion réseau.</translation>
+    </message>
+    <message>
+        <source>Transparent layer (names, boundaries) meant to go over another layer of the project.</source>
+        <translation>Couche transparente (noms, limites) à superposer à une autre couche du projet.</translation>
+    </message>
+    <message>
         <source>Over the main map, in the sea</source>
         <translation>Sur la carte principale, en mer</translation>
     </message>
@@ -475,6 +487,10 @@
 </context>
 <context>
     <name>Basemaps</name>
+    <message>
+        <source>The tile service could not be reached: {}</source>
+        <translation>Le service de tuiles est injoignable : {}</translation>
+    </message>
     <message>
         <source>Natural Earth could not be downloaded from {}: {}</source>
         <translation>Impossible de télécharger Natural Earth depuis {} : {}</translation>
@@ -790,6 +806,26 @@
 </context>
 <context>
     <name>MapText</name>
+    <message>
+        <source>Basemap: </source>
+        <translation>Fond de carte : </translation>
+    </message>
+    <message>
+        <source>Natural Earth (public domain)</source>
+        <translation>Natural Earth (domaine public)</translation>
+    </message>
+    <message>
+        <source>Plan IGN, IGN - Geoplateforme (Licence Ouverte 2.0)</source>
+        <translation>Plan IGN, © IGN - Géoplateforme (Licence Ouverte 2.0)</translation>
+    </message>
+    <message>
+        <source>Plan IGN v2, IGN - Geoplateforme (Licence Ouverte 2.0)</source>
+        <translation>Plan IGN v2, © IGN - Géoplateforme (Licence Ouverte 2.0)</translation>
+    </message>
+    <message>
+        <source>orthophotos, IGN - Geoplateforme (Licence Ouverte 2.0)</source>
+        <translation>orthophotographies, © IGN - Géoplateforme (Licence Ouverte 2.0)</translation>
+    </message>
     <message>
         <source>Metropolitan France</source>
         <translation>France métropolitaine</translation>

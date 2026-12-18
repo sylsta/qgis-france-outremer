@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Insets in the sea: the main map fills the page and the insets lie over it, in predefined sea areas and neighbouring countries (at least 15 km from French coasts and borders); the main map is zoomed out if needed, and the insets that still do not fit can go in a column on the left (the dialog asks; `SEA_OVERFLOW` parameter of the Processing algorithm)
 - Author: new field, shown at the bottom right of the page beside the sources (`AUTHOR` parameter of the Processing algorithm)
 - Map language: names of the territories, default texts and scale units in English or in any language with a compiled translation file (`.qm`), independently of the language of QGIS; `LANGUAGE` parameter of the Processing algorithm
+- XYZ basemaps (`resources/data/fonds_xyz.json`): CARTO Positron and Dark Matter, OpenStreetMap, OpenStreetMap H.O.T., OpenTopoMap and ten Esri layers, with their attribution; basemap attributions in the language of the map
 - Translations: French translation of the settings page; a unit test checks that every translatable string can be extracted by pylupdate5 and is translated
 
 ## 0.1.0 - 2026-12-17

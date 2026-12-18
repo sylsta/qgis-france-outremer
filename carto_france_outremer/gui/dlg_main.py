@@ -44,6 +44,7 @@ from carto_france_outremer.core.basemaps import (
     NATURAL_EARTH,
     PLAN_IGN_RASTER,
     PLAN_IGN_VECTOR,
+    XYZ_BASEMAPS,
     is_basemap_layer,
 )
 from carto_france_outremer.core.composition import (
@@ -244,6 +245,8 @@ class DlgMain(QDialog):
             (translate("DlgMain", "IGN - orthophotos"), IGN_ORTHOPHOTOS),
         ):
             self.cbb_basemap.addItem(label, basemap_id)
+        for basemap in XYZ_BASEMAPS.values():
+            self.cbb_basemap.addItem(basemap.name, basemap.id)
         for label, style_id in (
             (translate("DlgMain", "Neutral grey"), "grey"),
             (translate("DlgMain", "Blue sea"), "blue"),
@@ -543,6 +546,13 @@ class DlgMain(QDialog):
             PLAN_IGN_RASTER: f"{ign} {raster}",
             IGN_ORTHOPHOTOS: ign,
         }
+        xyz = XYZ_BASEMAPS.get(basemap_id)
+        if xyz is not None:
+            open_data = translate("DlgMain", "Raster tiles of the whole world, from OpenStreetMap data (ODbL). Needs a network connection; raster tiles can look blurry when printed.")  # fmt: skip
+            esri = translate("DlgMain", "Raster tiles of the whole world by Esri. The terms of use of Esri apply: an ArcGIS account may be required, in particular for commercial use. Check that your use is allowed. Needs a network connection.")  # fmt: skip
+            overlay = translate("DlgMain", "Transparent layer (names, boundaries) meant to go over another layer of the project.")  # fmt: skip
+            info = esri if xyz.family == "esri" else open_data
+            infos[basemap_id] = f"{info} {overlay}" if xyz.overlay else info
         self.lbl_basemap_info.setText(infos.get(basemap_id, ""))
         self.cbb_basemap_style.setEnabled(basemap_id == NATURAL_EARTH)
 

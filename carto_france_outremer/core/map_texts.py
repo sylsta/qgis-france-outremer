@@ -61,3 +61,17 @@ UNITS: dict[str, str] = {
     "km": translate("MapText", "km"),
     "m": translate("MapText", "m"),
 }
+
+# label put before the attribution of the basemap, under the sources
+BASEMAP_PREFIX = translate("MapText", "Basemap: ")
+
+# attributions of the built-in basemaps, by basemap id (those of the XYZ tiles are
+# in resources/data/fonds_xyz.json and stay as written there)
+# fmt: off
+ATTRIBUTIONS: dict[str, str] = {
+    "natural_earth": translate("MapText", "Natural Earth (public domain)"),
+    "plan_ign_vector": translate("MapText", "Plan IGN, IGN - Geoplateforme (Licence Ouverte 2.0)"),
+    "plan_ign_raster": translate("MapText", "Plan IGN v2, IGN - Geoplateforme (Licence Ouverte 2.0)"),
+    "ign_orthophotos": translate("MapText", "orthophotos, IGN - Geoplateforme (Licence Ouverte 2.0)"),
+}
+# fmt: on

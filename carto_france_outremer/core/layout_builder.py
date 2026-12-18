@@ -65,6 +65,7 @@ from carto_france_outremer.core.composition import (
     page_size,
 )
 from carto_france_outremer.core.map_language import SOURCE_LANGUAGE, MapLanguage
+from carto_france_outremer.core.map_texts import BASEMAP_PREFIX
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     Territory,
@@ -475,7 +476,9 @@ class LayoutBuilder:
         title.setId(translate("LayoutBuilder", "Title"))
         sources = options.sources
         if basemap:
-            attribution = basemap.basemap.attribution
+            attribution = self.language.text(BASEMAP_PREFIX) + self.language.text(
+                basemap.basemap.attribution
+            )
             sources = f"{sources}\n{attribution}" if sources.strip() else attribution
         footer = composition.footer
         author_label = None

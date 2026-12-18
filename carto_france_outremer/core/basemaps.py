@@ -10,12 +10,18 @@ Two families:
 - IGN Géoplateforme (Licence Ouverte Etalab 2.0): Plan IGN as vector tiles or as
   raster tiles (WMTS), and orthophotos (WMTS). They do not cover every overseas
   territory.
+- XYZ raster tiles of the whole world, listed in ``resources/data/fonds_xyz.json``:
+  OpenStreetMap data (CARTO, OpenStreetMap, OpenTopoMap) and Esri, whose terms of
+  use apply.
+
+Attributions are written in English and translated in the language of the map.
 
 Basemap layers are tagged with a custom property, so that the legend and the dialog
 can leave them out.
 """
 
 # standard
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -36,12 +42,18 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QCoreApplication, QUrl
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 
+# project
+from carto_france_outremer.core.map_texts import ATTRIBUTIONS
+
 # ############################################################################
 # ########## Globals ###############
 # ##################################
 
 # Qt translation function: pylupdate extracts the strings of translate("Context", ...)
 translate = QCoreApplication.translate
+
+XYZ_FILE = Path(__file__).parent.parent / "resources" / "data" / "fonds_xyz.json"
+XYZ_FAMILIES = ("open", "esri")
 
 BASEMAP_PROPERTY = "carto_france_outremer/basemap"
 BASEMAP_GROUP_NAME = "Fonds de carte (Carto France Outre-mer)"
@@ -113,10 +125,21 @@ class Basemap:
     """A basemap of the catalogue."""
 
     id: str
-    attribution: str
+    attribution: str  # in English, translated in the language of the map
     # None: every territory
     coverage: frozenset[str] | None = None
     raster_tiles: bool = False
+    # XYZ tiles: name, URL template, zoom levels, family (open, esri), overlay
+    name: str = ""
+    url: str = ""
+    zmin: int = 0
+    zmax: int = 19
+    family: str = ""
+    overlay: bool = False
+
+    @property
+    def is_xyz(self) -> bool:
+        return bool(self.url)
 
     def covers(self, territory_id: str) -> bool:
         """Tell if the basemap covers a territory."""
@@ -133,29 +156,56 @@ class BasemapResult:
     background_color: str | None = None
 
 
+def load_xyz_basemaps(path: Path = XYZ_FILE) -> dict[str, Basemap]:
+    """XYZ basemaps of the catalogue file, by id, in file order.
+
+    :raises BasemapError: if the file is invalid
+    """
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        basemaps = {}
+        for entry in raw["basemaps"]:
+            basemap = Basemap(
+                id=entry["id"],
+                attribution=entry["attribution"],
+                raster_tiles=True,
+                name=entry["name"],
+                url=entry["url"],
+                zmin=int(entry.get("zmin", 0)),
+                zmax=int(entry.get("zmax", 19)),
+                family=entry["family"],
+                overlay=bool(entry.get("overlay", False)),
+            )
+            if basemap.family not in XYZ_FAMILIES:
+                raise ValueError(f"unknown family {basemap.family}")
+            if not basemap.url.startswith("https://") or "{z}" not in basemap.url:
+                raise ValueError(f"invalid URL {basemap.url}")
+            basemaps[basemap.id] = basemap
+    except (OSError, KeyError, TypeError, ValueError) as err:
+        raise BasemapError(f"{path}: {err}") from err
+    return basemaps
+
+
 CATALOGUE: dict[str, Basemap] = {
-    NATURAL_EARTH: Basemap(
-        NATURAL_EARTH, "Fond de carte : Natural Earth (domaine public)"
-    ),
+    NATURAL_EARTH: Basemap(NATURAL_EARTH, ATTRIBUTIONS[NATURAL_EARTH]),
     PLAN_IGN_VECTOR: Basemap(
-        PLAN_IGN_VECTOR,
-        "Fond de carte : Plan IGN, © IGN - Géoplateforme (Licence Ouverte 2.0)",
-        IGN_COVERAGE,
+        PLAN_IGN_VECTOR, ATTRIBUTIONS[PLAN_IGN_VECTOR], IGN_COVERAGE
     ),
     PLAN_IGN_RASTER: Basemap(
         PLAN_IGN_RASTER,
-        "Fond de carte : Plan IGN v2, © IGN - Géoplateforme (Licence Ouverte 2.0)",
+        ATTRIBUTIONS[PLAN_IGN_RASTER],
         IGN_COVERAGE,
         raster_tiles=True,
     ),
     IGN_ORTHOPHOTOS: Basemap(
         IGN_ORTHOPHOTOS,
-        "Fond de carte : orthophotographies, © IGN - Géoplateforme "
-        "(Licence Ouverte 2.0)",
+        ATTRIBUTIONS[IGN_ORTHOPHOTOS],
         IGN_COVERAGE,
         raster_tiles=True,
     ),
 }
+XYZ_BASEMAPS: dict[str, Basemap] = load_xyz_basemaps()
+CATALOGUE.update(XYZ_BASEMAPS)
 
 # ############################################################################
 # ########## Functions #############
@@ -181,6 +231,12 @@ def wmts_uri(layer_name: str, image_format: str) -> str:
         f"&format={image_format}&layers={layer_name}&styles=normal&tileMatrixSet=PM"
         f"&url={quote(GEOPF_WMTS_CAPABILITIES, safe=':/?')}"
     )
+
+
+def xyz_uri(basemap: Basemap) -> str:
+    """Data source of an XYZ tile layer."""
+    url = quote(basemap.url, safe=":/{}")
+    return f"type=xyz&url={url}&zmin={basemap.zmin}&zmax={basemap.zmax}"
 
 
 def vector_tiles_uri() -> str:
@@ -303,6 +359,12 @@ def load_basemap(
         return result
 
     layer = _existing(project, basemap_id)
+    if layer is None and basemap.is_xyz:
+        layer = QgsRasterLayer(xyz_uri(basemap), basemap.name, "wms")
+        if not layer.isValid():
+            message = translate("Basemaps", "The tile service could not be reached: {}")  # fmt: skip
+            raise BasemapError(message.format(basemap.name))
+        _add(project, layer, basemap_id)
     if layer is None:
         if basemap_id == PLAN_IGN_VECTOR:
             layer = QgsVectorTileLayer(vector_tiles_uri(), "Plan IGN")

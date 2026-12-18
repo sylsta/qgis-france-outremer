@@ -8,6 +8,7 @@
 """
 
 # standard
+import json
 import tempfile
 import zipfile
 from pathlib import Path
@@ -34,11 +35,15 @@ from carto_france_outremer.core.basemaps import (
     NATURAL_EARTH_FILE,
     NATURAL_EARTH_STYLES,
     PLAN_IGN_VECTOR,
+    XYZ_BASEMAPS,
+    XYZ_FILE,
     BasemapError,
     is_basemap_layer,
     load_basemap,
+    load_xyz_basemaps,
     vector_tiles_uri,
     wmts_uri,
+    xyz_uri,
 )
 from carto_france_outremer.core.layout_builder import LayoutBuilder, LayoutOptions
 
@@ -158,6 +163,76 @@ class TestNaturalEarth(unittest.TestCase):
         legend = [i for i in layout.items() if isinstance(i, QgsLayoutItemLegend)][0]
         layers = [n.layer() for n in legend.model().rootGroup().findLayers()]
         self.assertEqual(layers, [data])
+
+
+class TestXyzBasemaps(unittest.TestCase):
+    """XYZ tiles of resources/data/fonds_xyz.json."""
+
+    def setUp(self) -> None:
+        self.project = QgsProject()
+
+    def test_catalogue(self):
+        self.assertIn("openstreetmap", XYZ_BASEMAPS)
+        self.assertIn("esri_satellite", XYZ_BASEMAPS)
+        for basemap in XYZ_BASEMAPS.values():
+            with self.subTest(basemap.id):
+                self.assertIs(CATALOGUE[basemap.id], basemap)
+                self.assertTrue(basemap.url.startswith("https://"))
+                self.assertTrue(basemap.covers("wallis_et_futuna"))
+                self.assertTrue(basemap.raster_tiles)
+                self.assertTrue(basemap.attribution)
+                uri = xyz_uri(basemap)
+                self.assertTrue(uri.startswith("type=xyz&url=https://"))
+                self.assertIn("{z}", uri)
+        # nothing from Google, Bing or the retired services
+        urls = " ".join(b.url for b in XYZ_BASEMAPS.values())
+        for name in ("google", "virtualearth", "stamen", "wmflabs", "APPID"):
+            self.assertNotIn(name, urls)
+
+    def test_invalid_file(self):
+        data = json.loads(XYZ_FILE.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "xyz.json"
+            for change in (
+                {"url": "http://example.org/{z}/{x}/{y}.png"},
+                {"family": "google"},
+            ):
+                with self.subTest(change=change):
+                    broken = dict(data)
+                    broken["basemaps"] = [{**data["basemaps"][0], **change}]
+                    path.write_text(json.dumps(broken), encoding="utf-8")
+                    with self.assertRaises(BasemapError):
+                        load_xyz_basemaps(path)
+
+    def test_load(self):
+        """An XYZ basemap is a raster layer of the basemap group, reused."""
+        result = load_basemap(self.project, "opentopomap")
+        layer = result.layers[0]
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.providerType(), "wms")
+        self.assertIn("type=xyz", layer.source())
+        self.assertTrue(is_basemap_layer(layer))
+        again = load_basemap(self.project, "opentopomap")
+        self.assertIs(again.layers[0], layer)
+
+    def test_attribution_in_map_language(self):
+        """The attribution goes under the sources, in the language of the map."""
+        builder = LayoutBuilder(self.project)
+        for language, prefix in (("en", "Basemap: "), ("fr", "Fond de carte : ")):
+            with self.subTest(language=language):
+                result = builder.build(
+                    LayoutOptions(basemap="esri_ocean", language=language),
+                    add_to_project=False,
+                )
+                texts = [
+                    item.text()
+                    for item in result.layout.items()
+                    if isinstance(item, QgsLayoutItemLabel)
+                ]
+                expected = prefix + XYZ_BASEMAPS["esri_ocean"].attribution
+                if language == "fr" and "Fond" not in " ".join(texts):
+                    self.skipTest("French .qm not compiled (lrelease)")
+                self.assertTrue(any(expected in text for text in texts), texts)
 
 
 if __name__ == "__main__":

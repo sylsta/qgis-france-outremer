@@ -34,6 +34,7 @@ from carto_france_outremer.core.basemaps import (
     NATURAL_EARTH,
     PLAN_IGN_RASTER,
     PLAN_IGN_VECTOR,
+    XYZ_BASEMAPS,
 )
 from carto_france_outremer.core.composition import (
     PAGE_FORMATS,
@@ -75,7 +76,14 @@ CORSICA_MODES = [CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET]
 SCALE_MODES = [ScaleMode.COMMON, ScaleMode.INDEPENDENT, ScaleMode.MIXED]
 ARRANGEMENTS = [Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND, Arrangement.SEA]
 ORIENTATIONS = [Orientation.LANDSCAPE, Orientation.PORTRAIT]
-BASEMAPS = [None, NATURAL_EARTH, PLAN_IGN_VECTOR, PLAN_IGN_RASTER, IGN_ORTHOPHOTOS]
+BASEMAPS = [
+    None,
+    NATURAL_EARTH,
+    PLAN_IGN_VECTOR,
+    PLAN_IGN_RASTER,
+    IGN_ORTHOPHOTOS,
+    *XYZ_BASEMAPS,
+]
 BASEMAP_STYLES = ["grey", "blue", "dark"]
 
 
@@ -338,6 +346,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                     self.tr("IGN - Plan IGN (vector tiles)"),
                     self.tr("IGN - Plan IGN v2 (raster tiles)"),
                     self.tr("IGN - orthophotos"),
+                    *(basemap.name for basemap in XYZ_BASEMAPS.values()),
                 ],
                 defaultValue=0,
             )

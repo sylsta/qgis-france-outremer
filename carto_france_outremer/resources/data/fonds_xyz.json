@@ -1,0 +1,155 @@
+{
+    "description": "Fonds de carte en tuiles XYZ (Web Mercator, monde entier). family : 'open' (données OpenStreetMap, licence ODbL) ou 'esri' (conditions d'utilisation d'Esri). overlay : couche transparente (noms, limites) à superposer à un autre fond. L'attribution est ajoutée sous les sources de la mise en page. Fonds écartés de la liste d'origine : Google et Bing (conditions d'utilisation), Stamen et wmflabs (services arrêtés), Open Weather Map (clés d'API, couches météo), Mapzen Terrain (altitudes codées en couleur).",
+    "basemaps": [
+        {
+            "id": "carto_positron",
+            "name": "CARTO Positron",
+            "url": "https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
+            "zmin": 0,
+            "zmax": 20,
+            "family": "open",
+            "overlay": false,
+            "attribution": "CARTO Positron, © CARTO, © OpenStreetMap contributors (ODbL)"
+        },
+        {
+            "id": "carto_dark_matter",
+            "name": "CARTO Dark Matter",
+            "url": "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+            "zmin": 0,
+            "zmax": 20,
+            "family": "open",
+            "overlay": false,
+            "attribution": "CARTO Dark Matter, © CARTO, © OpenStreetMap contributors (ODbL)"
+        },
+        {
+            "id": "openstreetmap",
+            "name": "OpenStreetMap",
+            "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            "zmin": 0,
+            "zmax": 19,
+            "family": "open",
+            "overlay": false,
+            "attribution": "OpenStreetMap, © OpenStreetMap contributors (ODbL)"
+        },
+        {
+            "id": "openstreetmap_hot",
+            "name": "OpenStreetMap H.O.T.",
+            "url": "https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
+            "zmin": 0,
+            "zmax": 19,
+            "family": "open",
+            "overlay": false,
+            "attribution": "OpenStreetMap H.O.T., © OpenStreetMap contributors (ODbL), Humanitarian OpenStreetMap Team, OpenStreetMap France"
+        },
+        {
+            "id": "opentopomap",
+            "name": "OpenTopoMap",
+            "url": "https://tile.opentopomap.org/{z}/{x}/{y}.png",
+            "zmin": 1,
+            "zmax": 17,
+            "family": "open",
+            "overlay": false,
+            "attribution": "OpenTopoMap (CC BY-SA), © OpenStreetMap contributors (ODbL), SRTM"
+        },
+        {
+            "id": "esri_standard",
+            "name": "Esri Standard",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 17,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Street Map, © Esri and its data providers"
+        },
+        {
+            "id": "esri_topo",
+            "name": "Esri Topo World",
+            "url": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 20,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Topographic Map, © Esri and its data providers"
+        },
+        {
+            "id": "esri_terrain",
+            "name": "Esri Terrain",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 13,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Terrain Base, © Esri and its data providers"
+        },
+        {
+            "id": "esri_ocean",
+            "name": "Esri Ocean",
+            "url": "https://services.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 10,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Ocean Base, © Esri and its data providers"
+        },
+        {
+            "id": "esri_national_geographic",
+            "name": "Esri National Geographic",
+            "url": "https://services.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 12,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri National Geographic World Map, © Esri and its data providers"
+        },
+        {
+            "id": "esri_gray_light",
+            "name": "Esri Gray (light)",
+            "url": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 16,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Light Gray Base, © Esri and its data providers"
+        },
+        {
+            "id": "esri_gray_dark",
+            "name": "Esri Gray (dark)",
+            "url": "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 16,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Dark Gray Base, © Esri and its data providers"
+        },
+        {
+            "id": "esri_satellite",
+            "name": "Esri Satellite",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 17,
+            "family": "esri",
+            "overlay": false,
+            "attribution": "Esri World Imagery, © Esri and its data providers"
+        },
+        {
+            "id": "esri_boundaries_places",
+            "name": "Esri Boundaries Places",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 20,
+            "family": "esri",
+            "overlay": true,
+            "attribution": "Esri World Boundaries and Places, © Esri and its data providers"
+        },
+        {
+            "id": "esri_transportation",
+            "name": "Esri Transportation",
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+            "zmin": 0,
+            "zmax": 20,
+            "family": "esri",
+            "overlay": true,
+            "attribution": "Esri World Transportation, © Esri and its data providers"
+        }
+    ]
+}
