@@ -111,6 +111,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
     TITLE = "TITLE"
     SOURCES = "SOURCES"
     AUTHOR = "AUTHOR"
+    HTML_LABELS = "HTML_LABELS"
     LEGEND = "LEGEND"
     LEGEND_TITLE = "LEGEND_TITLE"
     LEGEND_LAYERS = "LEGEND_LAYERS"
@@ -312,6 +313,13 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
         )
         self.addParameter(
             QgsProcessingParameterBoolean(
+                self.HTML_LABELS,
+                self.tr("Title, sources and author in HTML (b, i, u, br, span style)"),
+                defaultValue=False,
+            )
+        )
+        self.addParameter(
+            QgsProcessingParameterBoolean(
                 self.LEGEND, self.tr("Legend"), defaultValue=True
             )
         )
@@ -469,6 +477,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             title=self.parameterAsString(parameters, self.TITLE, context),
             sources=self.parameterAsString(parameters, self.SOURCES, context),
             author=self.parameterAsString(parameters, self.AUTHOR, context),
+            html_labels=self.parameterAsBool(parameters, self.HTML_LABELS, context),
             show_legend=self.parameterAsBool(parameters, self.LEGEND, context),
             legend_title=self.parameterAsString(parameters, self.LEGEND_TITLE, context),
             legend_layers=legend_layers,

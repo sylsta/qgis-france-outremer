@@ -102,6 +102,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
             "TITLE": "Titre",
             "SOURCES": "Sources : test",
             "AUTHOR": "Auteur : test",
+            "HTML_LABELS": True,
             "LEGEND": True,
             "LEGEND_TITLE": "",
             "LEGEND_LAYERS": [self.layer.id()],
@@ -117,6 +118,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         self.assertEqual(options.orientation.value, "portrait")
         self.assertTrue(options.fit_page_to_content)
         self.assertEqual(options.author, "Auteur : test")
+        self.assertTrue(options.html_labels)
         self.assertEqual(options.legend_layers, [self.layer.id()])
         self.assertIsNone(options.basemap)
         # the whole algorithm runs with these parameters

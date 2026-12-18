@@ -326,6 +326,40 @@ class TestLayoutBuilder(unittest.TestCase):
         ids = [item.id() for item in items_of(result.layout, QgsLayoutItemLabel)]
         self.assertNotIn("Author", ids)
 
+    def test_html_labels(self):
+        """Title, sources and author read as HTML; map names stay plain text."""
+        for html in (False, True):
+            with self.subTest(html=html):
+                result = self.builder.build(
+                    LayoutOptions(
+                        title="<b>Ma</b> <i>carte</i>",
+                        author="<span style='color:#a00'>S. Théry</span>",
+                        html_labels=html,
+                        basemap="esri_ocean",
+                        fit_page_to_content=html,
+                    ),
+                    add_to_project=False,
+                )
+                render(result.layout)
+                labels = {
+                    item.id(): item
+                    for item in items_of(result.layout, QgsLayoutItemLabel)
+                }
+                for label_id in ("Title", "Sources", "Author"):
+                    allowed = labels[label_id].textFormat().allowHtmlFormatting()
+                    self.assertEqual(allowed, html, label_id)
+                self.assertFalse(
+                    labels["Title France métropolitaine"]
+                    .textFormat()
+                    .allowHtmlFormatting()
+                )
+                sources = labels["Sources"].text()
+                self.assertIn("<br>" if html else "\n", sources)
+                self.assertIn("Esri", sources)
+                page = result.layout.pageCollection().page(0).sceneBoundingRect()
+                for label in labels.values():
+                    self.assertTrue(page.contains(label.sceneBoundingRect()))
+
     def test_empty_legend_title(self):
         """Legend ticked without a title: the title font is as small as possible."""
         layout = self.builder.build(

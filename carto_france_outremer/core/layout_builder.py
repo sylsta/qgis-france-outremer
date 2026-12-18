@@ -10,6 +10,7 @@ layout variable through a data-defined scale.
 
 # standard
 from dataclasses import dataclass, field, replace
+from html import escape
 from pathlib import Path
 
 # PyQGIS
@@ -160,6 +161,8 @@ class LayoutOptions:
     sources: str = "Sources : "
     # bottom right of the page; empty: no label
     author: str = "Auteur : "
+    # title, sources and author written in HTML (text engine of QGIS)
+    html_labels: bool = False
     # language of the texts the plugin writes on the maps (names, scale units)
     language: str = "fr"
     show_legend: bool = True
@@ -205,9 +208,16 @@ class _MapSpec:
 # ##################################
 
 
-def _text_format(size: float, bold: bool = False, color: str = "#323232"):
-    """Text format with the default font family."""
+def _text_format(
+    size: float, bold: bool = False, color: str = "#323232", html: bool = False
+):
+    """Text format with the default font family.
+
+    :param html: read the text as HTML (the subset of the QGIS text engine: b, i,
+        u, br, span with a style, etc.)
+    """
     text_format = QgsTextFormat()
+    text_format.setAllowHtmlFormatting(html)
     font = QFont()
     font.setBold(bold)
     text_format.setFont(font)
@@ -470,8 +480,12 @@ class LayoutBuilder:
                 background=background,
             )
 
+        html = options.html_labels
         title = self._add_label(
-            layout, options.title, composition.title, _text_format(16, bold=True)
+            layout,
+            options.title,
+            composition.title,
+            _text_format(16, bold=True, html=html),
         )
         title.setId(translate("LayoutBuilder", "Title"))
         sources = options.sources
@@ -479,13 +493,20 @@ class LayoutBuilder:
             attribution = self.language.text(BASEMAP_PREFIX) + self.language.text(
                 basemap.basemap.attribution
             )
-            sources = f"{sources}\n{attribution}" if sources.strip() else attribution
+            if html:
+                attribution = escape(attribution, quote=False)
+            line_break = "<br>" if html else "\n"
+            sources = (
+                f"{sources}{line_break}{attribution}"
+                if sources.strip()
+                else attribution
+            )
         footer = composition.footer
         author_label = None
         if options.author.strip():
             # bottom right, as wide as its text; the sources take the rest
             author_label = self._add_label(
-                layout, options.author, footer, _text_format(7)
+                layout, options.author, footer, _text_format(7, html=html)
             )
             author_label.setId(translate("LayoutBuilder", "Author"))
             author_label.setHAlign(Qt.AlignmentFlag.AlignRight)
@@ -499,7 +520,9 @@ class LayoutBuilder:
                 max(footer.width - author_width, footer.width / 2),
                 footer.height,
             )
-        sources_label = self._add_label(layout, sources, footer, _text_format(7))
+        sources_label = self._add_label(
+            layout, sources, footer, _text_format(7, html=html)
+        )
         sources_label.setId(translate("LayoutBuilder", "Sources"))
         if legend is not None:
             layout.addLayoutItem(legend)

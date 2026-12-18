@@ -4,6 +4,14 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Texts in HTML</source>
+        <translation>Textes en HTML</translation>
+    </message>
+    <message>
+        <source>Title, sources and author written in HTML, for example: &lt;b&gt;Sources:&lt;/b&gt; Insee 2024&lt;br&gt;&lt;i&gt;Processing: UMR ART-Dev&lt;/i&gt;. Tags: b, i, u, br, span style (colour, size)...</source>
+        <translation>Titre, sources et auteur écrits en HTML, par exemple : &lt;b&gt;Sources :&lt;/b&gt; Insee 2024&lt;br&gt;&lt;i&gt;Traitement : UMR ART-Dev&lt;/i&gt;. Balises : b, i, u, br, span style (couleur, taille)...</translation>
+    </message>
+    <message>
         <source>Map language</source>
         <translation>Langue de la carte</translation>
     </message>
@@ -526,6 +534,10 @@
 </context>
 <context>
     <name>CreateLayoutAlgorithm</name>
+    <message>
+        <source>Title, sources and author in HTML (b, i, u, br, span style)</source>
+        <translation>Titre, sources et auteur en HTML (b, i, u, br, span style)</translation>
+    </message>
     <message>
         <source>Language of the maps (names of the territories, default texts, units)</source>
         <translation>Langue des cartes (noms des territoires, textes par défaut, unités)</translation>

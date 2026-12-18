@@ -340,7 +340,17 @@
          </property>
         </widget>
        </item>
-       <item row="5" column="0">
+       <item row="5" column="1">
+        <widget class="QCheckBox" name="chk_html_labels">
+         <property name="text">
+          <string>Texts in HTML</string>
+         </property>
+         <property name="toolTip">
+          <string>Title, sources and author written in HTML, for example: &lt;b&gt;Sources:&lt;/b&gt; Insee 2024&lt;br&gt;&lt;i&gt;Processing: UMR ART-Dev&lt;/i&gt;. Tags: b, i, u, br, span style (colour, size)...</string>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="0">
         <widget class="QCheckBox" name="chk_legend">
          <property name="text">
           <string>Legend</string>
@@ -350,27 +360,27 @@
          </property>
         </widget>
        </item>
-       <item row="5" column="1">
+       <item row="6" column="1">
         <widget class="QLineEdit" name="le_legend_title"/>
        </item>
-       <item row="6" column="0">
+       <item row="7" column="0">
         <widget class="QLabel" name="lbl_legend_layers">
          <property name="text">
           <string>Layers in the legend</string>
          </property>
         </widget>
        </item>
-       <item row="6" column="1">
+       <item row="7" column="1">
         <widget class="QListWidget" name="lst_legend_layers"/>
        </item>
-       <item row="7" column="0">
+       <item row="8" column="0">
         <widget class="QLabel" name="lbl_map_theme">
          <property name="text">
           <string>Map theme</string>
          </property>
         </widget>
        </item>
-       <item row="7" column="1">
+       <item row="8" column="1">
         <widget class="QComboBox" name="cbb_map_theme"/>
        </item>
       </layout>
