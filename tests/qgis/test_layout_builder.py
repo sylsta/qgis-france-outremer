@@ -384,7 +384,14 @@ class TestLayoutBuilder(unittest.TestCase):
                     styles = lock_layers and lock_styles
                     self.assertEqual(layout_map.keepLayerStyles(), styles)
                     if lock_layers:
-                        self.assertEqual(layout_map.layers(), [visible])
+                        # every visible layer of the project, in drawing order
+                        expected = [
+                            layer
+                            for layer in self.project.layerTreeRoot().layerOrder()
+                            if layer is not hidden
+                        ]
+                        self.assertIn(visible, expected)
+                        self.assertEqual(layout_map.layers(), expected)
                     if styles:
                         self.assertIn(visible.id(), layout_map.layerStyleOverrides())
 
