@@ -94,8 +94,10 @@ CORSICA_MOVED = "moved"  # moved west, closer to the mainland, same scale, no fr
 CORSICA_INSET = "inset"  # in its own framed inset, with the other insets
 CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET)
 
-# gap kept between the moved Corsica and the east edge of the main map, metres
+# gap kept between the moved Corsica and the east edge of France, metres
 CORSICA_MOVED_GAP_M = 2000.0
+# the main map stops this far west of the real Corsica when Corsica is moved
+CORSICA_CLEARANCE_M = 10000.0
 
 # space between the sources and the author, at the bottom of the page (mm)
 AUTHOR_GAP_MM = 5.0
@@ -206,6 +208,8 @@ class _MapSpec:
     crs: QgsCoordinateReferenceSystem
     extent: QgsRectangle
     common_scale: bool
+    # Corsica moved closer: x (metres) where it ends, the east edge of France
+    corsica_east: float | None = None
 
 
 # ############################################################################
@@ -641,9 +645,14 @@ class LayoutBuilder:
         )
         main.title = self.language.territory_name("metropole", fallback=metropole.name)
         if options.corsica == CORSICA_MOVED:
-            # no margin on the east side: the real Corsica must stay out of the map
-            east = self._spec(metropole, main_view, True, 0.0).extent.xMaximum()
-            main.extent.setXMaximum(east)
+            # the same margin on the east side as elsewhere, but the real Corsica
+            # stays out of the map; the moved Corsica ends where France does
+            tight = self._spec(metropole, main_view, True, 0.0).extent
+            corsica = self._territory("corse")
+            real = self._spec(corsica, corsica.view(), True, 0.0).extent
+            limit = real.xMinimum() - CORSICA_CLEARANCE_M
+            main.extent.setXMaximum(min(main.extent.xMaximum(), limit))
+            main.corsica_east = tight.xMaximum()
 
         inset_ids = list(dict.fromkeys(options.territories))  # in order, no repeats
         if options.corsica != CORSICA_INSET:
@@ -681,7 +690,7 @@ class LayoutBuilder:
         spec = self._spec(
             corsica, corsica.view(), main_spec.common_scale, options.extent_margin / 2
         )
-        east = main_spec.extent.xMaximum()
+        east = main_spec.corsica_east or main_spec.extent.xMaximum()
         return spec, (east - CORSICA_MOVED_GAP_M) - spec.extent.xMaximum()
 
     def _compose_sea(

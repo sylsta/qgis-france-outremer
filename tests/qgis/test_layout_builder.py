@@ -432,6 +432,25 @@ class TestLayoutBuilder(unittest.TestCase):
                 self.assertLessEqual(main.width(), width * 1.1 + 1000)
                 self.assertLessEqual(main.height(), height * 1.1 + 1000)
 
+    def test_moved_corsica_east_margin(self):
+        """Corsica moved: an east margin like the others, the real Corsica out."""
+        layout = self.builder.build(
+            LayoutOptions(corsica=CORSICA_MOVED, scale_mode=ScaleMode.INDEPENDENT),
+            add_to_project=False,
+        ).layout
+        maps = self.maps(layout)
+        main, corsica = maps["France métropolitaine"], maps["Corse"]
+        width = 1083000 - 99000
+        east_margin = main.extent().xMaximum() - 1083000
+        self.assertGreaterEqual(east_margin, 0.04 * width)
+        self.assertLess(main.extent().xMaximum(), 1_146_000)  # Corsica: 1 156 000
+        # the moved Corsica stays west of the margin
+        margin_mm = east_margin / main.scale() * 1000
+        frame = main.sceneBoundingRect()
+        self.assertLessEqual(
+            corsica.sceneBoundingRect().right(), frame.right() - 0.8 * margin_mm
+        )
+
     def test_separation_line_black(self):
         layout = self.builder.build(
             LayoutOptions(corsica=CORSICA_MOVED), add_to_project=False
