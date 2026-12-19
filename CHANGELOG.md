@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - XYZ basemaps (`resources/data/fonds_xyz.json`): CARTO Positron and Dark Matter, OpenStreetMap, OpenStreetMap H.O.T., OpenTopoMap and ten Esri layers, with their attribution; basemap attributions in the language of the map
 - Texts in HTML: one checkbox to write the title, the sources and the author with the HTML subset of the QGIS text engine (`HTML_LABELS` parameter of the Processing algorithm)
 - Lock layers and lock styles for layers: the maps keep the layers visible when the layout is created, and their styles (`LOCK_LAYERS` and `LOCK_STYLES` parameters of the Processing algorithm)
+- Framing of metropolitan France: exact Lambert-93 extents (Ouessant to Lauterbourg, Lamanère or the Lavezzi islands to Bray-Dunes) instead of the projected longitude/latitude box, which Lambert-93 inflates; separation line of the moved Corsica in black
 - Translations: French translation of the settings page; a unit test checks that every translatable string can be extracted by pylupdate5 and is translated
 
 ## 0.1.0 - 2026-12-17

@@ -81,6 +81,10 @@ class TerritoryView:
     id: str
     name: str
     bbox: BBox
+    # exact extent in the CRS of the territory (x_min, y_min, x_max, y_max), used
+    # for the framing instead of the projected bbox, which a conic projection such
+    # as Lambert-93 inflates (meridians converge, parallels are arcs)
+    extent: tuple[float, float, float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +98,9 @@ class Territory:
     crs: str
     bbox: BBox
     views: dict[str, TerritoryView] = field(default_factory=dict)
+    # exact extent of the default framing in the CRS of the territory (see
+    # TerritoryView.extent)
+    extent: tuple[float, float, float, float] | None = None
     # parts of the map that inset maps may cover (sea, foreign land), in the CRS of
     # the territory, in order of preference
     sea_areas: tuple[SeaArea, ...] = ()
@@ -105,13 +112,29 @@ class Territory:
         :raises KeyError: if the view does not exist
         """
         if view_id is None:
-            return TerritoryView(id="default", name=self.name, bbox=self.bbox)
+            return TerritoryView(
+                id="default", name=self.name, bbox=self.bbox, extent=self.extent
+            )
         return self.views[view_id]
 
 
 # ############################################################################
 # ########## Functions #############
 # ##################################
+
+
+def _parse_extent(raw: dict, context: str) -> tuple[float, float, float, float] | None:
+    """Optional "extent": [x_min, y_min, x_max, y_max] in the CRS of the territory."""
+    if "extent" not in raw:
+        return None
+    values = raw["extent"]
+    try:
+        x_min, y_min, x_max, y_max = (float(v) for v in values)
+    except (TypeError, ValueError) as err:
+        raise TerritoryError(f"{context}: extent must be 4 numbers") from err
+    if x_min >= x_max or y_min >= y_max:
+        raise TerritoryError(f"{context}: empty extent {values}")
+    return (x_min, y_min, x_max, y_max)
 
 
 def _parse_territory(raw: dict, index: int) -> Territory:
@@ -136,6 +159,7 @@ def _parse_territory(raw: dict, index: int) -> Territory:
             id=view_id,
             name=raw_view["name"],
             bbox=BBox.from_list(raw_view["bbox"], f"{context}, view '{view_id}'"),
+            extent=_parse_extent(raw_view, f"{context}, view '{view_id}'"),
         )
 
     sea_areas = []
@@ -170,6 +194,7 @@ def _parse_territory(raw: dict, index: int) -> Territory:
         bbox=BBox.from_list(raw["bbox"], context),
         views=views,
         sea_areas=tuple(sea_areas),
+        extent=_parse_extent(raw, context),
     )
 
 

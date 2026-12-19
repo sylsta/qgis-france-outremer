@@ -601,7 +601,10 @@ class LayoutBuilder:
         transform = QgsCoordinateTransform(
             QgsCoordinateReferenceSystem(WGS84), crs, self.project.transformContext()
         )
-        extent = transform.transformBoundingBox(QgsRectangle(*view.bbox.as_tuple()))
+        if view.extent is not None:
+            extent = QgsRectangle(*view.extent)
+        else:
+            extent = transform.transformBoundingBox(QgsRectangle(*view.bbox.as_tuple()))
         extent.scale(1 + 2 * margin)
         return _MapSpec(
             id=territory.id,
@@ -957,7 +960,7 @@ class LayoutBuilder:
         line.setSymbol(
             QgsLineSymbol.createSimple(
                 {
-                    "line_color": "#b4b4b4",
+                    "line_color": "#000000",
                     "line_width": "0.5",
                     "line_width_unit": "MM",
                     "capstyle": "round",

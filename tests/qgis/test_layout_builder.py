@@ -406,6 +406,41 @@ class TestLayoutBuilder(unittest.TestCase):
             self.assertFalse(layout_map.keepLayerSet())
             self.assertTrue(layout_map.followVisibilityPreset())
 
+    def test_metropole_framing(self):
+        """The main map frames France tightly: its exact extent plus the margin."""
+        for corsica, extent in (
+            (CORSICA_IN_PLACE, (99000, 6046000, 1243000, 7111000)),
+            (CORSICA_INSET, (99000, 6137000, 1083000, 7111000)),
+        ):
+            with self.subTest(corsica=corsica):
+                result = self.builder.build(
+                    LayoutOptions(
+                        corsica=corsica,
+                        scale_mode=ScaleMode.INDEPENDENT,
+                        extent_margin=0.05,
+                    ),
+                    add_to_project=False,
+                )
+                main = self.maps(result.layout)["France métropolitaine"].extent()
+                width = extent[2] - extent[0]
+                height = extent[3] - extent[1]
+                # the frame hugs the extent: no more than the 5 % margin each side
+                self.assertLessEqual(main.xMinimum(), extent[0])
+                self.assertGreaterEqual(main.xMaximum(), extent[2])
+                self.assertLessEqual(main.yMinimum(), extent[1])
+                self.assertGreaterEqual(main.yMaximum(), extent[3])
+                self.assertLessEqual(main.width(), width * 1.1 + 1000)
+                self.assertLessEqual(main.height(), height * 1.1 + 1000)
+
+    def test_separation_line_black(self):
+        layout = self.builder.build(
+            LayoutOptions(corsica=CORSICA_MOVED), add_to_project=False
+        ).layout
+        lines = items_of(layout, QgsLayoutItemPolyline)
+        self.assertEqual(len(lines), 1)
+        color = lines[0].symbol().color()
+        self.assertEqual((color.red(), color.green(), color.blue()), (0, 0, 0))
+
     def test_empty_legend_title(self):
         """Legend ticked without a title: the title font is as small as possible."""
         layout = self.builder.build(

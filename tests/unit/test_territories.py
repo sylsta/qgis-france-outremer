@@ -85,6 +85,18 @@ class TestShippedTerritories(unittest.TestCase):
             polynesie.view("unknown")
 
 
+class TestExtents(unittest.TestCase):
+    """Exact extents of the framings of metropolitan France (Lambert-93)."""
+
+    def test_metropole(self):
+        metropole = load_territories()["metropole"]
+        self.assertEqual(metropole.view().extent, (99000, 6046000, 1243000, 7111000))
+        sans_corse = metropole.view("sans_corse").extent
+        # Ouessant to Lauterbourg, Lamanere to Bray-Dunes
+        self.assertEqual(sans_corse, (99000, 6137000, 1083000, 7111000))
+        self.assertIsNone(load_territories()["guyane"].view().extent)
+
+
 class TestInsetOrder(unittest.TestCase):
     """Default inset order and default place of a ticked territory."""
 
@@ -115,6 +127,11 @@ class TestInsetOrder(unittest.TestCase):
 
 class TestValidation(unittest.TestCase):
     """Malformed files are rejected with a clear error."""
+
+    def test_invalid_extent(self):
+        for extent in ([1, 2, 3], [0, 0, 0, 1], ["a", 0, 1, 1]):
+            with self.subTest(extent=extent), self.assertRaises(TerritoryError):
+                self._load({"territories": [self._territory(extent=extent)]})
 
     def _load(self, data: dict):
         with tempfile.TemporaryDirectory() as tmp:
