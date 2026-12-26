@@ -12,22 +12,23 @@
 
 Plugin QGIS qui crée en quelques clics une mise en page de la France métropolitaine avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque encart est dans sa projection locale, avec des emprises, des échelles, une légende et des sources cohérentes.
 
-> **État du projet :** en conception. Le dépôt contient la structure du plugin, son intégration dans QGIS (menu, barre d'outils, fenêtre encore vide) et le [document de conception](docs/development/conception.md). Le moteur de mise en page n'est pas encore écrit.
+> **État du projet :** version 0.1.0 en préparation, expérimentale. Le plugin fonctionne, mais il n'est pas encore publié sur plugins.qgis.org.
 
-## Fonctionnalités prévues
+## Fonctionnalités
 
-- **Territoires :** la métropole (avec la Corse en encart si on veut), les 5 DROM, et les COM (Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie).
+- **Territoires :** la métropole, les 5 DROM et les COM (Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie), dans l'ordre de ton choix. La Corse est à sa place, rapprochée du continent ou dans un encart.
 - **Projection :** chaque encart est dans son SCR local (Lambert-93, RGAF09 / UTM 20N, RGFG95 / UTM 22N…).
 - **Trois modes d'échelle :**
   - commune, avec toutes les cartes à la même échelle et une seule barre d'échelle ;
   - indépendante, avec une barre d'échelle par encart ;
   - mixte.
-- **Dispositions et formats :** plusieurs dispositions des encarts, formats A4, A3, carré et 16:9.
-- **Habillage :** titre, légende filtrée, sources, auteur et date.
-- **Fonds de carte :** Natural Earth, IGN (Géoplateforme)…, avec l'attribution écrite automatiquement dans les sources.
+- **Dispositions et formats :** encarts en colonne, en bandeau ou en mer, sur la carte principale ; formats A4, A3, carré et 16:9.
+- **Habillage :** titre, légende filtrée, sources et auteur, en HTML si besoin, en français ou en anglais.
+- **Fonds de carte :** Natural Earth, IGN (Géoplateforme), OpenStreetMap, CARTO, OpenTopoMap et Esri, avec l'attribution écrite automatiquement dans les sources.
+- **Préréglages :** des jeux d'options enregistrés, à partager en JSON.
 - **Sorties :** une mise en page dans le projet, un export en modèle .qpt, et l'algorithme Processing « Créer une mise en page France et outre-mer », utilisable en modèle, par lot ou en script.
 
-Le détail est dans la [conception](docs/development/conception.md).
+Le [guide d'utilisation](docs/usage/guide.md) décrit chaque option. Les choix techniques sont dans la [conception](docs/development/conception.md).
 
 ## Compatibilité
 
@@ -60,7 +61,7 @@ pre-commit run -a
 
 - **Linter :** Flake8, plus le vérificateur de compatibilité PyQGIS 4.
 - **Tester :** les tests unitaires, puis les tests QGIS dans les images Docker `qgis/qgis` : 3.40 (version minimale), `stable` (dernière version publiée, QGIS 4.x) et `latest` (version en développement, à titre d'avertissement : un échec n'y bloque pas).
-- **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org.
+- **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org, seulement si les tests passent et si le `CHANGELOG.md` a une section pour cette version.
 - **Documentation :** construite et publiée sur GitHub Pages.
 
 Pendant le développement, le dépôt est privé. Le déploiement de la documentation et le paquet de développement ne tournent que lorsque le dépôt est public, ou si la variable de dépôt `PAGES_ENABLED` vaut `true`.

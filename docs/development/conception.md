@@ -1,6 +1,6 @@
 # Conception
 
-*Statut : conception. Le dépôt ne contient encore que la structure du modèle Oslandia, le branchement du plugin dans QGIS (menu, barre d'outils, fenêtre vide) et ce document. Dernière mise à jour : 3 décembre 2026.*
+*Statut : version 0.1.0 en préparation. Les fonctions décrites ici sont en place, sauf celles de la section 6, « Pas encore fait ». Dernière mise à jour : 26 décembre 2026.*
 
 ## 0. Décisions prises
 
@@ -15,7 +15,7 @@
 | Logique métier | Sous-paquet `core/`, ajouté au modèle Oslandia (dont les dossiers restent intacts) ; données dans `resources/data/` |
 | Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
 | IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
-| Publication | plugins.qgis.org à chaque tag, documentation sur GitHub Pages |
+| Publication | plugins.qgis.org à chaque tag, si les tests passent ; documentation sur GitHub Pages |
 | Visibilité du dépôt | Privé pendant le développement, rendu public juste avant la première publication |
 | SCR des Antilles | EPSG:5490 (RGAF09 / UTM 20N) |
 | Intégration QGIS | Sous-menu dans le menu Extensions, barre d'outils propre, icône propre |
@@ -66,12 +66,11 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 - **La Corse**, au choix :
   - à sa place ;
-  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que la métropole, dans un encart sans cadre ni fond, avec un trait de séparation gris. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit la métropole. La barre d'échelle principale se place à gauche de la Corse ;
+  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que la métropole, dans un encart sans cadre ni fond, avec un trait de séparation noir. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit la métropole. La barre d'échelle principale se place à gauche de la Corse ;
   - dans un encart séparé, avec les autres encarts.
 - **Les DROM** : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte.
-- **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie. En option : TAAF et Clipperton.
+- **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie.
 - **Le cadrage de la Polynésie**, au choix : tout le territoire, l'archipel de la Société seul, ou Tahiti seule.
-- **L'option « Seulement les territoires où la couche X a des entités »**, pour éviter les cadres vides.
 
 #### Échelle et disposition
 
@@ -90,11 +89,11 @@ Il faut prévenir l'utilisateur qu'avec une échelle commune de 1:5 600 000 :
 Autres réglages :
 
 - **Formats de page** : A4 ou A3 (portrait ou paysage), carré, 16:9.
-- **Dispositions** : colonne à gauche, colonne à droite, bandeau en bas, ou placement automatique. Le placement automatique calcule la taille de chaque cadre d'après son emprise, puis les range dans l'espace libre.
+- **Dispositions** : colonne à gauche, bandeau en bas, ou en mer, sur la carte principale.
 
 #### Habillage
 
-- **Les textes et éléments généraux** : titre, légende filtrée sur les couches choisies, sources, auteur (`@project_author`) et date.
+- **Les textes et éléments généraux** : titre, légende filtrée sur les couches choisies, sources et auteur, en HTML si besoin.
 - **Les éléments de chaque cadre** : son nom, plus sa barre d'échelle si l'échelle n'est pas commune. Les deux sont groupés avec la carte.
 - **Le choix des couches visibles** : un thème de cartes (map theme) à appliquer aux cadres.
 
@@ -106,7 +105,7 @@ Voir la section 4.
 
 - **La mise en page**, créée dans le projet.
 - **Un modèle .qpt**, en option, exporté dans `composer_templates` du profil actif.
-- **Un algorithme Processing** « Créer une mise en page France et outre-mer » (`carto_france_outremer:create_layout`), pour l'utiliser dans un modèle, en traitement par lot ou depuis un script. Il propose les mêmes options que la fenêtre, plus un modèle `.qpt` en sortie facultative, et il s'exécute dans le fil principal de QGIS, comme l'exige la création de mises en page.
+- **Un algorithme Processing** « Créer une mise en page France et outre-mer » (`carto_france_outremer:create_layout`), pour l'utiliser dans un modèle, en traitement par lot ou depuis un script. Il propose les mêmes options que la fenêtre (les langues et les fonds y sont des identifiants fixes, pour que les modèles enregistrés restent valables quand la liste s'allonge), plus un modèle `.qpt` en sortie facultative, et il s'exécute dans le fil principal de QGIS, comme l'exige la création de mises en page.
 
   ```python
   processing.run(
@@ -128,12 +127,14 @@ carto_france_outremer/
 │   ├── territories.py    # lecture et validation de territoires.json (sans QGIS)
 │   ├── composition.py    # taille et position des cadres, échelle commune (sans QGIS)
 │   ├── layout_builder.py # création des objets QGIS (cartes, titres, échelles, groupes)
-│   └── basemaps.py       # fonds de carte : catalogue, couverture, couches, attributions
+│   ├── basemaps.py       # fonds de carte : catalogue, couverture, couches, attributions
+│   ├── presets.py        # préréglages : profil QGIS et fichiers JSON
+│   ├── map_texts.py      # textes écrits sur les cartes, en anglais (sans QGIS)
+│   └── map_language.py   # langue de ces textes, d'après les fichiers .qm
 ├── gui/                  # interface : dlg_main (fenêtre principale), dlg_settings (modèle)
-├── processing/           # fournisseur Processing (modèle) et algorithme (version 2)
+├── processing/           # fournisseur Processing (modèle) et algorithme
 ├── resources/
-│   ├── data/             # territoires.json ; plus tard préréglages, contours simplifiés
-│   ├── styles/           # à créer : styles .qml des fonds
+│   ├── data/             # territoires.json, fonds_xyz.json
 │   ├── help/, i18n/      # modèle Oslandia
 │   └── images/           # icône du plugin (icon.svg, icon.png)
 └── toolbelt/             # modèle Oslandia : journal, préférences
@@ -169,9 +170,9 @@ Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme
 
 #### Encarts en mer (`compose_sea`)
 
-La carte principale remplit la zone des cartes. Son emprise s'agrandit jusqu'à la forme de la page : 2/3 de l'agrandissement horizontal vont à l'ouest, et tout va à l'ouest quand la Corse est rapprochée (la carte est alors ancrée sur son bord est). L'agrandissement vertical est partagé moitié-moitié.
+La carte principale remplit la zone des cartes. Son emprise s'agrandit jusqu'à la forme de la page : 2/3 de l'agrandissement horizontal vont à l'ouest, et tout va à l'ouest quand la Corse est rapprochée (la carte est alors ancrée sur son bord est). Quand la Corse est rapprochée ou en encart, la carte ne dépasse pas une limite à l'est, 10 km avant la vraie Corse (`east_limit`). L'agrandissement vertical est partagé moitié-moitié.
 
-Les zones que les encarts peuvent couvrir sont définies dans `territoires.json` (`sea_areas` de la métropole). Ce sont des rectangles en Lambert-93, ouverts sur un ou plusieurs côtés, tracés à 15 km au moins des côtes et frontières françaises. Ils ont été calculés à partir de points de référence (Ouessant, île d'Yeu, Hendaye, Lamanère, Cerbère, Porquerolles, Givet, Lauterbourg, Menton, cap Corse, Bonifacio, etc.). Des rectangles plutôt que des polygones : le calcul reste en Python pur, rapide et testable sans QGIS.
+Les zones que les encarts peuvent couvrir sont définies dans `territoires.json` (`sea_areas` de la métropole). Ce sont des rectangles en Lambert-93, ouverts sur un ou plusieurs côtés, tracés à 8 km au moins des côtes et frontières françaises (plus de 14 km partout, sauf en Manche). Ils ont été calculés à partir de points de référence (Ouessant, île d'Yeu, Hendaye, Lamanère, Cerbère, Porquerolles, Givet, Lauterbourg, Menton, cap Corse, Bonifacio, etc.). Des rectangles plutôt que des polygones : le calcul reste en Python pur, rapide et testable sans QGIS.
 
 Le placement suit ces règles :
 
@@ -180,7 +181,7 @@ Le placement suit ces règles :
 3. Les encarts à échelle commune ont l'échelle de la carte principale. Les encarts indépendants ont tous le même grand côté, le plus grand qui permet de tout placer (recherche par dichotomie, entre 15 mm et 32 % du petit côté du cadre).
 4. Si cela ne tient pas, la carte principale est dézoomée par étapes (× 1 à × 1,7).
 5. Si cela ne tient toujours pas : sans débordement autorisé, `InsetsDoNotFitError` (puis `SeaOverflowError` côté constructeur, et la fenêtre propose de déborder) ; avec débordement, les derniers encarts vont dans une colonne à gauche (composition classique), et les autres en mer.
-6. La légende, mesurée avant la composition, prend une place libre en partant des dernières zones (est et sud), sinon le coin bas gauche de la carte principale.
+6. La légende est mesurée avant la composition par le moteur de rendu de QGIS (`QgsLegendRenderer.minimumSize`), car l'élément de mise en page n'a pas de taille avant d'être dessiné. Elle est placée avec les encarts, en partant des dernières zones (est et sud), quitte à les réduire ou à dézoomer la carte jusqu'à × 1,35. Si elle ne tient pas, elle va dans le coin bas gauche de la carte principale, avec un avertissement.
 
 ### 3.2 `territoires.json`
 
@@ -218,7 +219,7 @@ Limites en longitude et latitude déjà utilisées dans le script de test :
 
 ### 3.3 Préréglages
 
-Un préréglage est un jeu d'options nommé (« DROM seuls A4 », « France + COM A3 »…). Il exclut les couches de légende et le thème de carte, qui dépendent du projet (`core/presets.py`). Les préréglages sont gardés dans le profil QGIS (`plugins/carto_france_outremer/presets`). Ils s'échangent par fichiers JSON (`format: carto_france_outremer.presets`, `version: 1`). La lecture est tolérante : une clé inconnue est ignorée, et l'ancienne case « Corse en encart » est convertie. Un fichier d'une version plus récente est refusé. Les derniers choix de l'utilisateur sont gardés dans le profil (`plugins/carto_france_outremer/last_options`), avec la même conversion.
+Un préréglage est un jeu d'options nommé (« DROM seuls A4 », « France + COM A3 »…). Il exclut les couches de légende et le thème de carte, qui dépendent du projet (`core/presets.py`). Les préréglages sont gardés dans le profil QGIS (`plugins/carto_france_outremer/presets`). Ils s'échangent par fichiers JSON (`format: carto_france_outremer.presets`, `version: 1`). À la lecture, une clé inconnue est ignorée, et chaque valeur est vérifiée : un préréglage inutilisable est refusé avec un message qui cite l'option en cause. Un préréglage du profil que cette version ne sait pas lire est gardé tel quel. Un fichier d'une version plus récente est refusé. Les derniers choix de l'utilisateur sont gardés dans le profil (`plugins/carto_france_outremer/last_options`), avec la même conversion.
 
 **Traductions.** pylupdate5 n'extrait pas un appel `translate()` écrit sur plusieurs lignes avec une virgule finale, la forme que Black impose aux longues chaînes. Ces appels tiennent donc sur une ligne marquée `# fmt: skip`. `tests/unit/test_translations.py` vérifie cette forme pour chaque appel, ainsi que la présence de la traduction française.
 
@@ -258,7 +259,10 @@ Principes de mise en œuvre :
 
 - **Rangement :** les couches de fond sont ajoutées dans un groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches.
 - **Marquage :** elles portent la propriété `carto_france_outremer/basemap`. Elles sont ainsi exclues de la légende et de la liste des couches de la fenêtre, et réutilisées au lieu d'être ajoutées deux fois.
-- **Attribution :** elle est ajoutée sous les sources.
+- **Un seul fond visible :** le fond choisi remplace le précédent, qui est décoché. Une couche transparente se pose sur le fond affiché.
+- **Thème de carte :** si le thème ne montre pas le fond choisi, les cartes suivent une copie du thème avec ce fond. Le thème de l'utilisateur n'est pas modifié.
+- **Attribution :** les sources citent les fonds que les cartes montrent vraiment, qu'elles suivent le projet ou un thème.
+- **Grilles de l'IGN :** les capacités du WMTS rattachent les couches à une grille limitée à leurs niveaux de zoom (`PM_0_19`). Le plugin la demande d'abord, puis `PM`, l'ancien nom.
 - **Couverture :** un avertissement signale les encarts que le fond ne couvre pas.
 
 ### Pièges
@@ -274,19 +278,13 @@ Principes de mise en œuvre :
 2. **La reprise du modèle de Cédric Rossi** : il est sous CC BY-SA 4.0, alors que le plugin est sous GPLv2+. Si on reprend sa disposition, il faut le citer, et idéalement lui demander son accord.
 3. **Wallis-et-Futuna** : utiliser le SCR local RGWF96 plutôt que l'UTM générique.
 
-## 6. Feuille de route
+## 6. Pas encore fait
 
-**Version 1**
+Pistes notées en cours de route, sans engagement :
 
-- La métropole, la Corse en encart et les DROM.
-- Les trois modes d'échelle.
-- Deux dispositions : colonne à gauche, bandeau en bas.
-- Les fonds Natural Earth et IGN (Géoplateforme).
-- L'export .qpt.
-
-**Version 2**
-
-- Les COM, avec la gestion de la Polynésie.
-- Le placement automatique.
-- Les autres fonds et la matrice de couverture.
-- Les préréglages partagés.
+- les TAAF et Clipperton ;
+- le SCR local RGWF96 pour Wallis-et-Futuna ;
+- l'option « Seulement les territoires où la couche X a des entités », pour éviter les cadres vides ;
+- une colonne d'encarts à droite ;
+- des contours simplifiés fournis avec le plugin, pour un fond sans connexion ;
+- un estompage du relief en surimpression.

@@ -33,7 +33,7 @@ Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans t
 | Choix | Résultat |
 |---|---|
 | À sa place | La Corse est dans la carte principale, à sa position réelle. |
-| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait gris. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
+| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait noir. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
 | Dans un encart séparé | La Corse rejoint les autres encarts, avec son propre cadre. |
 
 ### Les DROM et les COM
@@ -89,7 +89,7 @@ La carte principale est placée à 3 mm des encarts, le même écart qu'entre de
 
 - **Sur la carte principale, en mer :** la carte principale occupe toute la page et les encarts se posent dessus, là où il n'y a pas la France.
 
-Pour les encarts en mer, l'emprise de la métropole s'agrandit jusqu'à la forme de la page, surtout vers l'ouest (vers l'ouest seulement quand la Corse est rapprochée). Les encarts se placent dans des zones définies à l'avance, en mer ou sur les pays voisins, à au moins 15 km des côtes et des frontières françaises :
+Pour les encarts en mer, l'emprise de la métropole s'agrandit jusqu'à la forme de la page, surtout vers l'ouest. Quand la Corse est rapprochée ou dans un encart, la carte s'arrête avant la vraie Corse, pour que l'île n'apparaisse pas deux fois. Les encarts se placent dans des zones définies à l'avance, en mer ou sur les pays voisins, à au moins 8 km des côtes et des frontières françaises (plus de 14 km partout, sauf en Manche) :
 
 1. l'Atlantique ;
 2. le golfe de Gascogne ;
@@ -108,13 +108,13 @@ Chaque encart, dans l'ordre choisi, prend la première zone où il tient. Dans u
 - **Si la place manque :** la carte principale est dézoomée par étapes, jusqu'à 1,7 fois.
 - **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
 
-Le titre et la barre d'échelle de la carte principale sont en haut à gauche. La légende se place en mer si elle y trouve de la place, sinon en bas à gauche de la carte principale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
+Le titre et la barre d'échelle de la carte principale sont en haut à gauche. La légende se place en mer, sans couvrir d'encart : la carte principale est dézoomée un peu s'il le faut. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
 
 ### Format et orientation
 
 Formats : A4, A3, carré et 16:9 (diapositive), en paysage ou en portrait.
 
-La case **Ajuster la page au contenu** réduit la page autour des cartes, de la légende et des textes, avec une marge de 8 mm.
+La case **Ajuster la page au contenu** réduit la page autour des cartes, de la légende et des textes, avec une marge de 8 mm. Un titre ou des sources trop longs restent sur plusieurs lignes.
 
 ## Onglet Habillage
 
@@ -124,7 +124,7 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 - **Auteur :** affiché en bas à droite de la page, sur la même ligne que les sources, qui prennent le reste de la largeur. Laisse le champ vide pour ne rien afficher.
 - **Textes en HTML :** le titre, les sources et l'auteur sont lus comme du HTML, avec les balises du moteur de texte de QGIS : `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:…; font-size:…">`, etc. Par exemple : `<b>Sources :</b> Insee 2024<br><i>Traitement : UMR ART-Dev</i>`. L'attribution du fond de carte est alors ajoutée après un `<br>`. Les noms des cartes et le titre de la légende restent en texte simple.
 - **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
-- **Thème de carte :** toutes les cartes suivent le thème choisi. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
+- **Thème de carte :** toutes les cartes suivent le thème choisi. Si tu choisis aussi un fond de carte que le thème ne montre pas, les cartes suivent une copie du thème avec ce fond, par exemple « Mon thème + OpenStreetMap » ; ton thème n'est pas modifié. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
 - **Verrouiller les couches :** chaque carte garde les couches visibles au moment de la création, dans leur ordre d'affichage, fond de carte compris. Masquer ou afficher une couche ensuite ne change plus la mise en page. Indisponible avec un thème de carte, qui décide déjà des couches.
 - **Verrouiller les styles des couches :** les cartes gardent aussi les styles actuels des couches. Nécessite de verrouiller les couches.
 
@@ -142,11 +142,17 @@ La légende se place sous les encarts si elle y tient, sinon dans le coin bas ga
 | CARTO Positron, CARTO Dark Matter | © CARTO, données © les contributeurs d'OpenStreetMap (ODbL) | Monde | Tuiles raster. Nécessite une connexion réseau. |
 | OpenStreetMap, OpenStreetMap H.O.T., OpenTopoMap | Données © les contributeurs d'OpenStreetMap (ODbL) ; OpenTopoMap sous CC BY-SA | Monde | Tuiles raster. Les serveurs d'OpenStreetMap limitent les usages intensifs : convient à un usage ponctuel. |
 | Esri : Standard, Topo World, Terrain, Ocean, National Geographic, Gray (clair et sombre), Satellite | © Esri et ses fournisseurs de données | Monde | Tuiles raster. Les conditions d'utilisation d'Esri s'appliquent : un compte ArcGIS peut être nécessaire, notamment pour un usage commercial. |
-| Esri Boundaries Places, Esri Transportation | Idem | Monde | Couches transparentes (noms, limites, routes) à superposer à une autre couche. |
+| Esri Boundaries Places, Esri Transportation | Idem | Monde | Couches transparentes (noms, limites, routes), posées sur le fond déjà affiché. |
 
 Les fonds en tuiles XYZ sont décrits dans `resources/data/fonds_xyz.json`. L'attribution de chaque fond est ajoutée sous les sources, dans la langue de la carte pour les fonds intégrés.
 
-Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà. Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
+Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà.
+
+**Un seul fond est visible à la fois.** Le fond choisi remplace le précédent, qui est décoché, pas supprimé. Avec « Aucun », tous les fonds du plugin sont décochés. Pour superposer une couche transparente d'Esri à un fond, crée d'abord la mise en page avec le fond, puis choisis la couche transparente : les deux sont affichés et cités dans les sources.
+
+**Les mises en page déjà créées changent aussi de fond**, car elles suivent les couches visibles du projet ; un message les cite. Pour qu'une mise en page garde son fond, coche **Verrouiller les couches** quand tu la crées.
+
+ Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
 
 ## Après la création
 
@@ -164,7 +170,7 @@ Ses paramètres reprennent les options de la fenêtre :
 
 | Paramètre | Valeurs |
 |---|---|
-| `PRESET` | Nom d'un préréglage (facultatif). S'il est indiqué, ses options remplacent tous les paramètres ci-dessous, sauf `LEGEND_LAYERS`, `MAP_THEME` et `OUTPUT_TEMPLATE` |
+| `PRESET` | Nom d'un préréglage (facultatif). S'il est indiqué, ses options remplacent tous les paramètres ci-dessous, sauf `LEGEND_LAYERS`, `MAP_THEME`, `LOCK_LAYERS`, `LOCK_STYLES`, `SEA_OVERFLOW` et `OUTPUT_TEMPLATE` |
 | `NAME` | Nom de la mise en page |
 | `TERRITORIES` | Liste d'indices des DROM et COM, dans l'ordre de la fenêtre (les 5 DROM par défaut) |
 | `INSET_ORDER` | Ordre des encarts : identifiants séparés par des virgules, par exemple `mayotte, guadeloupe` (facultatif). Les territoires non cités suivent, dans l'ordre par défaut ; `corse` place la Corse quand elle est en encart. Identifiants : `corse`, `guadeloupe`, `martinique`, `guyane`, `reunion`, `mayotte`, `saint_pierre_et_miquelon`, `saint_martin_saint_barthelemy`, `wallis_et_futuna`, `polynesie_francaise`, `nouvelle_caledonie` |
@@ -176,14 +182,14 @@ Ses paramètres reprennent les options de la fenêtre :
 | `PAGE_FORMAT` | 0 : A4 ; 1 : A3 ; 2 : carré ; 3 : 16:9 |
 | `ORIENTATION` | 0 : paysage ; 1 : portrait |
 | `FIT_PAGE` | Ajuster la page au contenu |
-| `LANGUAGE` | Langue des cartes, parmi l'anglais et les langues traduites (français par défaut). Les textes restés aux valeurs par défaut françaises passent dans cette langue |
+| `LANGUAGE` | Langue des cartes : `"fr"` (par défaut) ou `"en"`. Les textes restés aux valeurs par défaut françaises passent dans cette langue |
 | `TITLE`, `SOURCES`, `AUTHOR` | Textes ; un auteur vide n'affiche rien |
 | `HTML_LABELS` | Titre, sources et auteur en HTML (non par défaut) |
 | `LOCK_LAYERS`, `LOCK_STYLES` | Verrouiller les couches visibles, et leurs styles (non par défaut ; sans effet avec `MAP_THEME`) |
 | `LEGEND`, `LEGEND_TITLE` | Légende et son titre |
 | `LEGEND_LAYERS` | Couches de la légende (toutes les couches vecteur si vide) |
 | `MAP_THEME` | Thème de carte (facultatif) |
-| `BASEMAP` | 0 : aucun ; 1 : Natural Earth ; 2 : Plan IGN vectoriel ; 3 : Plan IGN v2 raster ; 4 : orthophotographies |
+| `BASEMAP` | Identifiant du fond : `"none"` (aucun, par défaut), `"natural_earth"`, `"plan_ign_vector"`, `"plan_ign_raster"`, `"ign_orthophotos"`, `"carto_positron"`, `"carto_dark_matter"`, `"openstreetmap"`, `"openstreetmap_hot"`, `"opentopomap"`, `"esri_standard"`, `"esri_topo"`, `"esri_terrain"`, `"esri_ocean"`, `"esri_national_geographic"`, `"esri_gray_light"`, `"esri_gray_dark"`, `"esri_satellite"`, `"esri_boundaries_places"`, `"esri_transportation"` |
 | `BASEMAP_STYLE` | 0 : gris neutre ; 1 : mer bleutée ; 2 : sombre |
 | `OUTPUT_TEMPLATE` | Modèle `.qpt` à enregistrer (facultatif) |
 
@@ -197,6 +203,7 @@ processing.run(
         "CORSICA": 1,
         "SCALE_MODE": 1,
         "FIT_PAGE": True,
+        "BASEMAP": "esri_ocean",
         "TITLE": "Projets alimentaires territoriaux",
         "OUTPUT_TEMPLATE": "/tmp/pat.qpt",
     },
@@ -207,6 +214,5 @@ Les avertissements (encart trop petit, territoire non couvert par le fond) s'aff
 
 ## Limites connues
 
-- **Taille de la légende :** QGIS ne mesure une légende qu'au moment de la dessiner. Le plugin estime sa taille pour la placer : avec des noms de couches très longs, elle peut déborder un peu sur une carte voisine. Il suffit alors de la déplacer.
-- **Ordre des encarts :** c'est celui de la fenêtre, et il n'est pas encore modifiable. Il influe sur la répartition en colonnes.
+- **Légende modifiée après coup :** la légende est placée d'après sa taille à la création. Si tu ajoutes des couches ou des classes ensuite, elle s'agrandit vers le haut et peut couvrir une carte. Il suffit alors de la déplacer.
 - **Tuiles raster :** reprojetées dans les SCR locaux, elles peuvent se déformer légèrement, surtout leurs étiquettes.
