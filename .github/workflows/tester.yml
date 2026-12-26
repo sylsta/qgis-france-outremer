@@ -20,6 +20,9 @@ on:
       - .github/workflows/tester.yml
       - requirements/testing.txt
 
+  # called by package_and_release.yml: a release waits for the tests
+  workflow_call:
+
 env:
   PROJECT_FOLDER: "carto_france_outremer"
   PYTHON_VERSION: "3.10"
