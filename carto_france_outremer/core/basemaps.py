@@ -2,7 +2,7 @@
 
 """Basemaps: catalogue, coverage, layer creation and attribution.
 
-Two families:
+Three families:
 
 - Natural Earth (public domain), countries at 1:10m, downloaded once into the
   profile cache and drawn with one of the built-in styles. The sea is the background
@@ -17,11 +17,14 @@ Two families:
 Attributions are written in English and translated in the language of the map.
 
 Basemap layers are tagged with a custom property, so that the legend and the dialog
-can leave them out.
+can leave them out. The project shows one basemap at a time, the last one chosen, with
+the overlays (names, boundaries) above it: what the maps show and what the sources
+mention stay the same.
 """
 
 # standard
 import json
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -32,6 +35,7 @@ from qgis.core import (
     QgsFillSymbol,
     QgsLayerTreeGroup,
     QgsMapLayer,
+    QgsMapThemeCollection,
     QgsNetworkAccessManager,
     QgsProject,
     QgsRasterLayer,
@@ -56,6 +60,8 @@ XYZ_FILE = Path(__file__).parent.parent / "resources" / "data" / "fonds_xyz.json
 XYZ_FAMILIES = ("open", "esri")
 
 BASEMAP_PROPERTY = "carto_france_outremer/basemap"
+# background colour the map frames need under a basemap (the sea of Natural Earth)
+BACKGROUND_PROPERTY = "carto_france_outremer/background"
 BASEMAP_GROUP_NAME = "Fonds de carte (Carto France Outre-mer)"
 
 NATURAL_EARTH = "natural_earth"
@@ -72,6 +78,9 @@ NATURAL_EARTH_LAYER = "ne_10m_admin_0_countries.shp"
 GEOPF_WMTS_CAPABILITIES = (
     "https://data.geopf.fr/wmts?SERVICE=WMTS&VERSION=1.0.0&REQUEST=GetCapabilities"
 )
+# tile matrix sets of the raster layers, first that works: the service links its layers
+# to a set limited to their zoom levels, "PM" is its former name
+GEOPF_TILE_MATRIX_SETS: tuple[str, ...] = ("PM_0_19", "PM")
 PLAN_IGN_TILES = "https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf"
 PLAN_IGN_STYLE = (
     "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json"
@@ -224,13 +233,28 @@ def is_basemap_layer(layer: QgsMapLayer | None) -> bool:
     return layer is not None and bool(layer.customProperty(BASEMAP_PROPERTY, ""))
 
 
-def wmts_uri(layer_name: str, image_format: str) -> str:
+def wmts_uri(
+    layer_name: str,
+    image_format: str,
+    tile_matrix_set: str = GEOPF_TILE_MATRIX_SETS[0],
+) -> str:
     """Data source of a Géoplateforme WMTS layer, Web Mercator tile matrix set."""
     return (
         "contextualWMSLegend=0&crs=EPSG:3857&dpiMode=7&featureCount=10"
-        f"&format={image_format}&layers={layer_name}&styles=normal&tileMatrixSet=PM"
+        f"&format={image_format}&layers={layer_name}&styles=normal"
+        f"&tileMatrixSet={tile_matrix_set}"
         f"&url={quote(GEOPF_WMTS_CAPABILITIES, safe=':/?')}"
     )
+
+
+def _wmts_layer(layer_name: str, image_format: str, title: str) -> QgsRasterLayer:
+    """Géoplateforme WMTS layer, with the first tile matrix set the service accepts."""
+    for tile_matrix_set in GEOPF_TILE_MATRIX_SETS:
+        uri = wmts_uri(layer_name, image_format, tile_matrix_set)
+        layer = QgsRasterLayer(uri, title, "wms")
+        if layer.isValid():
+            break
+    return layer
 
 
 def xyz_uri(basemap: Basemap) -> str:
@@ -244,13 +268,27 @@ def vector_tiles_uri() -> str:
     return f"type=xyz&url={PLAN_IGN_TILES}&zmin=0&zmax=18&styleUrl={PLAN_IGN_STYLE}"
 
 
+def _is_natural_earth_archive(path: Path) -> bool:
+    """Tell if a file is a complete archive holding the Natural Earth countries."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return (
+                NATURAL_EARTH_LAYER in archive.namelist() and archive.testzip() is None
+            )
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
 def download_natural_earth(cache_dir: Path) -> Path:
     """Download the Natural Earth countries once, return the zip path.
+
+    A damaged file in the cache (interrupted download, web page of a proxy) is
+    downloaded again, and a damaged download is never kept.
 
     :raises BasemapError: if the download fails
     """
     target = cache_dir / NATURAL_EARTH_FILE
-    if target.is_file() and target.stat().st_size > 0:
+    if _is_natural_earth_archive(target):
         return target
     reply = QgsNetworkAccessManager.instance().blockingGet(
         QNetworkRequest(QUrl(NATURAL_EARTH_URL))
@@ -259,8 +297,21 @@ def download_natural_earth(cache_dir: Path) -> Path:
     if reply.error() != QNetworkReply.NetworkError.NoError or not content:
         message = translate("Basemaps", "Natural Earth could not be downloaded from {}: {}")  # fmt: skip
         raise BasemapError(message.format(NATURAL_EARTH_URL, reply.errorString()))
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(content)
+    partial = target.with_suffix(".part")
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        partial.write_bytes(content)
+        if not _is_natural_earth_archive(partial):
+            partial.unlink()
+            raise BasemapError(
+                translate("Basemaps", "Invalid Natural Earth file: {}").format(
+                    NATURAL_EARTH_URL
+                )
+            )
+        partial.replace(target)
+    except OSError as err:
+        message = translate("Basemaps", "Natural Earth could not be saved in {}: {}")
+        raise BasemapError(message.format(cache_dir, err.strerror)) from err
     return target
 
 
@@ -303,11 +354,110 @@ def _existing(project: QgsProject, key: str) -> QgsMapLayer | None:
     return None
 
 
-def _add(project: QgsProject, layer: QgsMapLayer, key: str) -> QgsMapLayer:
-    layer.setCustomProperty(BASEMAP_PROPERTY, key)
+def _add(
+    project: QgsProject, layer: QgsMapLayer, basemap: Basemap, shown: bool
+) -> None:
+    """Add a new basemap layer to the project, in the basemap group."""
+    layer.setCustomProperty(BASEMAP_PROPERTY, basemap.id)
     project.addMapLayer(layer, False)
-    _basemap_group(project).addLayer(layer)
-    return layer
+    _add_node(project, layer, basemap).setItemVisibilityChecked(shown)
+
+
+def _add_node(project: QgsProject, layer: QgsMapLayer, basemap: Basemap):
+    """Put a basemap in the basemap group: overlays first, over the others."""
+    group = _basemap_group(project)
+    return group.insertLayer(0, layer) if basemap.overlay else group.addLayer(layer)
+
+
+def _basemap_of(layer: QgsMapLayer) -> Basemap | None:
+    return CATALOGUE.get(layer.customProperty(BASEMAP_PROPERTY, ""))
+
+
+def shown_basemaps(
+    project: QgsProject, map_theme: str | None = None
+) -> list[QgsMapLayer]:
+    """Basemap layers of this plugin drawn by the maps, from bottom to top.
+
+    :param map_theme: theme followed by the maps; None: visible layers of the project
+    """
+    root = project.layerTreeRoot()
+    if map_theme:
+        layers = project.mapThemeCollection().mapThemeVisibleLayers(map_theme)
+    else:
+        layers = []
+        for layer in root.layerOrder():
+            node = root.findLayer(layer.id())
+            if node is not None and node.isVisible():
+                layers.append(layer)
+    return [layer for layer in reversed(layers) if is_basemap_layer(layer)]
+
+
+def _replaced_by(layer: QgsMapLayer, basemap: Basemap | None) -> bool:
+    """Tell if a basemap layer must give way to the chosen basemap.
+
+    An overlay goes over the basemap already shown; any other choice (None included)
+    replaces every basemap.
+    """
+    other = _basemap_of(layer)
+    if basemap is not None and basemap.overlay:
+        return other is None or other.overlay
+    return True
+
+
+def show_basemap(project: QgsProject, layer: QgsMapLayer | None) -> None:
+    """Show a basemap layer in the project and hide those it replaces.
+
+    :param layer: layer of the chosen basemap; None hides every basemap
+    """
+    root = project.layerTreeRoot()
+    kept = {shown.id() for shown in shown_basemaps(project)}
+    basemap = _basemap_of(layer) if layer is not None else None
+    if layer is not None:
+        node = root.findLayer(layer.id()) or _add_node(project, layer, basemap)
+        node.setItemVisibilityCheckedParentRecursive(True)
+    for node in root.findLayers():
+        other = node.layer()
+        if not is_basemap_layer(other):
+            continue
+        if layer is not None and other.id() == layer.id():
+            continue
+        if other.id() not in kept or _replaced_by(other, basemap):
+            node.setItemVisibilityChecked(False)
+
+
+def theme_with_basemap(project: QgsProject, theme: str, layer: QgsMapLayer) -> str:
+    """Name of a map theme showing the layers of a theme and a basemap.
+
+    The theme itself if it already shows that basemap; otherwise a copy of it, named
+    after both, so that the theme of the user is left as it is.
+    """
+    collection = project.mapThemeCollection()
+    basemap = _basemap_of(layer)
+    shown = {other.id(): other for other in shown_basemaps(project, theme)}
+    replaced = {
+        other_id
+        for other_id, other in shown.items()
+        if other_id != layer.id() and _replaced_by(other, basemap)
+    }
+    if layer.id() in shown and not replaced:
+        return theme
+
+    source = collection.mapThemeState(theme)
+    left_out = {*replaced, layer.id()}
+    records = [
+        record
+        for record in source.layerRecords()
+        if record.layer() is not None and record.layer().id() not in left_out
+    ]
+    record = QgsMapThemeCollection.MapThemeLayerRecord(layer)
+    record.isVisible = True
+    source.setLayerRecords([*records, record])
+    name = f"{theme} + {layer.name()}"
+    if collection.hasMapTheme(name):
+        collection.update(name, source)
+    else:
+        collection.insert(name, source)
+    return name
 
 
 def load_basemap(
@@ -315,13 +465,19 @@ def load_basemap(
     basemap_id: str,
     style_id: str = "grey",
     cache_dir: Path | None = None,
+    show: bool = True,
 ) -> BasemapResult:
     """Add a basemap to the project, or reuse it if it is already there.
+
+    It replaces the basemap shown until then, which is hidden, not removed; an overlay
+    goes over it.
 
     :param project: target project
     :param basemap_id: id of the catalogue
     :param style_id: Natural Earth style (grey, blue or dark)
     :param cache_dir: download folder, defaults to the profile cache
+    :param show: show it in the project; False leaves the visible layers as they are,
+        for maps that follow a map theme
     :raises BasemapError: if the basemap is unknown or cannot be loaded
     """
     if basemap_id not in CATALOGUE:
@@ -351,9 +507,12 @@ def load_basemap(
                         archive
                     )
                 )
-            _add(project, layer, NATURAL_EARTH)
+            _add(project, layer, basemap, show)
         layer.setRenderer(_natural_earth_renderer(style))
+        layer.setCustomProperty(BACKGROUND_PROPERTY, style.sea)
         layer.triggerRepaint()
+        if show:
+            show_basemap(project, layer)
         result.layers.append(layer)
         result.background_color = style.sea
         return result
@@ -364,7 +523,7 @@ def load_basemap(
         if not layer.isValid():
             message = translate("Basemaps", "The tile service could not be reached: {}")  # fmt: skip
             raise BasemapError(message.format(basemap.name))
-        _add(project, layer, basemap_id)
+        _add(project, layer, basemap, show)
     if layer is None:
         if basemap_id == PLAN_IGN_VECTOR:
             layer = QgsVectorTileLayer(vector_tiles_uri(), "Plan IGN")
@@ -373,20 +532,20 @@ def load_basemap(
             except (AttributeError, TypeError):  # signature differs across versions
                 pass
         elif basemap_id == PLAN_IGN_RASTER:
-            layer = QgsRasterLayer(
-                wmts_uri("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png"),
-                "Plan IGN v2",
-                "wms",
+            layer = _wmts_layer(
+                "GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png", "Plan IGN v2"
             )
         else:
-            layer = QgsRasterLayer(
-                wmts_uri("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg"),
+            layer = _wmts_layer(
+                "ORTHOIMAGERY.ORTHOPHOTOS",
+                "image/jpeg",
                 translate("Basemaps", "IGN orthophotos"),
-                "wms",
             )
         if not layer.isValid():
             message = translate("Basemaps", "The IGN service could not be reached: check the network connection.")  # fmt: skip
             raise BasemapError(message)
-        _add(project, layer, basemap_id)
+        _add(project, layer, basemap, show)
+    if show:
+        show_basemap(project, layer)
     result.layers.append(layer)
     return result

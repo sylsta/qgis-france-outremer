@@ -48,6 +48,7 @@ class TestMapLanguage(unittest.TestCase):
             self.assertEqual(available_languages(Path(tmp)), ["de", "en", "es"])
         self.assertIn("en", available_languages())
         self.assertEqual(language_name("fr"), "Français")
+        self.assertEqual(language_name("en"), "English")
 
     def test_english_and_missing(self):
         english = MapLanguage("en")

@@ -19,8 +19,18 @@ from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication
 
 # project
-from carto_france_outremer.core.composition import Arrangement, Orientation, ScaleMode
-from carto_france_outremer.core.layout_builder import CORSICA_INSET, LayoutOptions
+from carto_france_outremer.core.basemaps import CATALOGUE, NATURAL_EARTH_STYLES
+from carto_france_outremer.core.composition import (
+    PAGE_FORMATS,
+    Arrangement,
+    Orientation,
+    ScaleMode,
+)
+from carto_france_outremer.core.layout_builder import (
+    CORSICA_INSET,
+    CORSICA_MODES,
+    LayoutOptions,
+)
 
 # ############################################################################
 # ########## Globals ###############
@@ -41,6 +51,8 @@ _ENUMS = {
     "arrangement": Arrangement,
     "orientation": Orientation,
 }
+# largest margin around a territory, as a share of its extent
+MAX_EXTENT_MARGIN = 1.0
 
 # ############################################################################
 # ########## Classes ###############
@@ -70,15 +82,51 @@ def options_to_dict(options: LayoutOptions, project_keys: bool = False) -> dict:
     return data
 
 
+def _is_text_list(value) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)
+
+
+def _is_text_dict(value) -> bool:
+    return isinstance(value, dict) and _is_text_list([*value, *value.values()])
+
+
+def _is_margin(value) -> bool:
+    number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return number and 0 <= value <= MAX_EXTENT_MARGIN
+
+
+def _invalid_keys(options: LayoutOptions) -> list[str]:
+    """Names of the options whose value cannot be used."""
+    checks = {
+        "territories": _is_text_list(options.territories),
+        "views": _is_text_dict(options.views),
+        "corsica": options.corsica in CORSICA_MODES,
+        "page_format": options.page_format in tuple(PAGE_FORMATS),
+        "basemap": options.basemap is None or options.basemap in tuple(CATALOGUE),
+        "basemap_style": options.basemap_style in tuple(NATURAL_EARTH_STYLES),
+        "extent_margin": _is_margin(options.extent_margin),
+        "legend_layers": options.legend_layers is None
+        or _is_text_list(options.legend_layers),
+        "map_theme": options.map_theme is None or isinstance(options.map_theme, str),
+    }
+    defaults = LayoutOptions()
+    for field in fields(LayoutOptions):
+        if field.name not in checks and field.name not in _ENUMS:
+            # texts and tick boxes: same type as the default value
+            expected = type(getattr(defaults, field.name))
+            checks[field.name] = isinstance(getattr(options, field.name), expected)
+    return [key for key, valid in checks.items() if not valid]
+
+
 def options_from_dict(data: dict) -> LayoutOptions:
     """Options from plain JSON values; unknown keys are ignored.
 
-    :raises PresetError: if a value has not the expected type
+    :raises PresetError: if a value cannot be used
     """
     if not isinstance(data, dict):
         raise PresetError(translate("Presets", "A preset must be a JSON object."))
     data = dict(data)
-    # before version 0.2, Corsica was a checkbox
+    # in the first development versions, Corsica was a checkbox
     if data.pop("corsica_inset", False):
         data["corsica"] = CORSICA_INSET
     known = {field.name for field in fields(LayoutOptions)}
@@ -92,10 +140,11 @@ def options_from_dict(data: dict) -> LayoutOptions:
         raise PresetError(
             translate("Presets", "Invalid preset: {}").format(err)
         ) from err
-    defaults = LayoutOptions()
-    for key in ("territories", "views"):
-        if not isinstance(getattr(options, key), type(getattr(defaults, key))):
-            raise PresetError(translate("Presets", "Invalid preset: {}").format(key))
+    invalid = _invalid_keys(options)
+    if invalid:
+        raise PresetError(
+            translate("Presets", "Invalid preset: {}").format(", ".join(invalid))
+        )
     return options
 
 
@@ -119,7 +168,12 @@ def presets_from_file_data(data) -> dict[str, LayoutOptions]:
         raise PresetError(
             translate("Presets", "This file does not hold presets of this plugin.")
         )
-    if data.get("version", 0) > FILE_VERSION:
+    version = data.get("version")
+    if not isinstance(version, int):
+        raise PresetError(
+            translate("Presets", "This file does not hold presets of this plugin.")
+        )
+    if version > FILE_VERSION:
         message = translate("Presets", "This file was written by a newer version of the plugin: update it.")  # fmt: skip
         raise PresetError(message)
     presets = data.get("presets")
@@ -127,7 +181,13 @@ def presets_from_file_data(data) -> dict[str, LayoutOptions]:
         raise PresetError(
             translate("Presets", "This file does not hold presets of this plugin.")
         )
-    return {str(name): options_from_dict(options) for name, options in presets.items()}
+    result = {}
+    for name, options in presets.items():
+        try:
+            result[str(name)] = options_from_dict(options)
+        except PresetError as err:
+            raise PresetError(f"{name} - {err}") from err
+    return result
 
 
 def write_preset_file(path: Path, presets: dict[str, LayoutOptions]) -> None:
@@ -175,19 +235,19 @@ class PresetStore:
     def __init__(self, settings_key: str = PRESETS_KEY) -> None:
         self.settings_key = settings_key
 
-    def load(self) -> dict[str, LayoutOptions]:
-        """Every preset, by name; unreadable presets are skipped."""
+    def _stored(self) -> dict[str, dict]:
+        """Every stored preset as plain JSON values, readable or not."""
         raw = QgsSettings().value(self.settings_key, "", type=str)
-        if not raw:
-            return {}
         try:
-            data = json.loads(raw)
+            data = json.loads(raw) if raw else {}
         except ValueError:
             return {}
-        if not isinstance(data, dict):
-            return {}
+        return data if isinstance(data, dict) else {}
+
+    def load(self) -> dict[str, LayoutOptions]:
+        """Every preset, by name; unreadable presets are skipped."""
         presets = {}
-        for name, options in data.items():
+        for name, options in self._stored().items():
             try:
                 presets[str(name)] = options_from_dict(options)
             except PresetError:
@@ -195,8 +255,14 @@ class PresetStore:
         return presets
 
     def save_all(self, presets: dict[str, LayoutOptions]) -> None:
-        """Replace every stored preset."""
-        data = {name: options_to_dict(options) for name, options in presets.items()}
+        """Replace every stored preset.
+
+        A preset this version cannot read (written by a newer one, for instance) is
+        kept as it is, unless another one takes its name.
+        """
+        readable = self.load()
+        data = {n: raw for n, raw in self._stored().items() if n not in readable}
+        data.update({n: options_to_dict(options) for n, options in presets.items()})
         QgsSettings().setValue(self.settings_key, json.dumps(data, ensure_ascii=False))
 
     def names(self) -> list[str]:

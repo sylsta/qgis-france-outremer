@@ -13,6 +13,7 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import QgsLayoutItemMap, QgsProject, QgsSettings, QgsVectorLayer
+from qgis.PyQt.QtWidgets import QApplication
 from qgis.testing import start_app, unittest
 
 # project
@@ -174,6 +175,51 @@ class TestDlgMain(unittest.TestCase):
         self.assertIsNotNone(self.project.layoutManager().layoutByName("Sea test"))
         # the choice is asked again next time: it is not remembered
         self.assertFalse(DlgMain().options().sea_overflow)
+
+    def test_arrow_buttons(self):
+        """The buttons themselves move the selected inset."""
+        dialog = DlgMain()
+        dialog.lst_inset_order.setCurrentRow(1)
+        dialog.btn_inset_up.click()
+        self.assertEqual(dialog.inset_order()[:2], ["martinique", "guadeloupe"])
+        dialog.btn_inset_down.click()
+        self.assertEqual(dialog.inset_order()[:2], ["guadeloupe", "martinique"])
+
+    def test_cursor_restored_after_an_error(self):
+        """An unexpected error does not leave the wait cursor."""
+        dialog = DlgMain()
+
+        def fail(options):
+            self.assertIsNotNone(QApplication.overrideCursor())
+            raise PermissionError("disk full")
+
+        dialog.build_layout = fail
+        with self.assertRaises(PermissionError):
+            dialog.create_layout()
+        self.assertIsNone(QApplication.overrideCursor())
+
+    def test_names_in_the_language_of_qgis(self):
+        """The dialog names the territories in the language of QGIS."""
+        key = "locale/userLocale"
+        previous = QgsSettings().value(key)
+        try:
+            for locale, name in (("en_US", "French Guiana"), ("de", "French Guiana")):
+                with self.subTest(locale=locale):
+                    QgsSettings().setValue(key, locale)
+                    dialog = DlgMain()
+                    checkbox = dialog.territory_checkboxes["guyane"]
+                    self.assertEqual(checkbox.text(), name)
+                    items = [
+                        dialog.lst_inset_order.item(row).text()
+                        for row in range(dialog.lst_inset_order.count())
+                    ]
+                    self.assertIn(name, items)
+                    self.assertEqual(
+                        dialog.cbb_polynesia_view.itemText(1),
+                        "French Polynesia (Society Islands)",
+                    )
+        finally:
+            QgsSettings().setValue(key, previous)
 
     def test_map_language(self):
         """Changing the map language changes the default texts, not typed ones."""

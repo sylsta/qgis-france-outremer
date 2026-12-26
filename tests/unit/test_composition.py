@@ -329,6 +329,38 @@ class TestComposeSea(unittest.TestCase):
         self.assertAlmostEqual(composition.main_extent[2], MAIN_EXTENT[2])
         self.assertLess(composition.main_extent[0], MAIN_EXTENT[0])
 
+    def test_east_limit(self):
+        """The extent stops at the limit and grows westwards instead."""
+        limit = MAIN_EXTENT[2] + 20000
+        composition = compose_sea(
+            297, 210, sea_main(), MAIN_EXTENT, requests(DROM), AREAS, east_limit=limit
+        )
+        self.check(composition)
+        self.assertAlmostEqual(composition.main_extent[2], limit)
+        # a limit inside the territory never crops it
+        composition = compose_sea(
+            297, 210, sea_main(), MAIN_EXTENT, requests(DROM), AREAS, east_limit=0.0
+        )
+        self.assertAlmostEqual(composition.main_extent[2], MAIN_EXTENT[2])
+
+    def test_legend(self):
+        """The legend finds room with the insets, or a warning says it does not."""
+        for size, fits in (((40.0, 60.0), True), ((40.0, 170.0), False)):
+            with self.subTest(size=size):
+                composition = compose_sea(
+                    297,
+                    210,
+                    sea_main(False),
+                    MAIN_EXTENT,
+                    requests(DROM, False),
+                    AREAS,
+                    legend_size=size,
+                )
+                self.check(composition)
+                codes = [code for code, _ in composition.warnings]
+                self.assertEqual("legend_no_room" not in codes, fits)
+                self.assertEqual(composition.legend is not None, fits)
+
     def test_obstacles(self):
         """Insets keep clear of an obstacle, here the whole Bay of Biscay."""
         biscay = (-500000.0, 6000000.0, 270000.0, 6680000.0)

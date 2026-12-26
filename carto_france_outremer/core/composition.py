@@ -39,6 +39,8 @@ MAX_SUB_COLUMNS: int = 4
 # the smaller side of the main frame, at least SEA_MIN_SIZE_MM); at the last step,
 # free insets may go down to SEA_MIN_SIZE_MM
 SEA_ZOOMS: tuple[float, ...] = (1.0, 1.1, 1.2, 1.35, 1.5, 1.7)
+# the main map is zoomed out no further than this to find room for the legend too
+SEA_LEGEND_MAX_ZOOM: float = 1.35
 SEA_MIN_SIZE_MM: float = 15.0
 SEA_PREFERRED_SIZE: float = 0.14
 SEA_MAX_SIZE: float = 0.32
@@ -188,7 +190,8 @@ class Composition:
     insets: dict[str, Rect]
     # scale denominator shared by the maps at a common scale (None if there is none)
     common_scale: float | None
-    # (code, map id) pairs: "too_small", "main_reduced", "sea_overflow"
+    # (code, map id) pairs: "too_small", "main_reduced", "sea_overflow",
+    # "legend_no_room"
     warnings: list[tuple[str, str]] = field(default_factory=list)
     # insets in the sea: extent of the main map (x_min, y_min, x_max, y_max, metres),
     # chosen to fill its frame, and frame of the legend if it found room in the sea
@@ -635,18 +638,25 @@ def _pack_sea(
     legend_size: tuple[float, float] | None,
     min_size: float,
     gap: float,
+    east_limit: float | None = None,
 ) -> _SeaResult | None:
     """Insets in the sea areas of a main map filling its frame at a given scale.
 
     The extent of the main map grows to the shape of the frame: horizontally,
-    west_share of the growth goes west; vertically, half goes north.
+    west_share of the growth goes west, more if the east side would go past
+    east_limit; vertically, half goes north.
     Free insets are as large as possible, their larger side between min_size and
     SEA_MAX_SIZE of the smaller side of the frame.
+
+    :param legend_size: the legend must fit too; None: no legend to place
     """
     x_min, y_min, x_max, y_max = main_extent
     extra_w = frame.width * scale - (x_max - x_min)
     extra_h = frame.height * scale - (y_max - y_min)
-    x_min -= extra_w * west_share
+    grown_east = x_max + extra_w * (1 - west_share)
+    if east_limit is not None:
+        grown_east = min(grown_east, max(east_limit, x_max))
+    x_min = grown_east - frame.width * scale
     y_min -= extra_h / 2
     extent = (x_min, y_min, x_min + frame.width * scale, y_min + frame.height * scale)
 
@@ -685,7 +695,11 @@ def _pack_sea(
                 return None
             placed[map_id] = spot
             taken.append(spot.inflated(gap))
-        return placed, taken
+        if legend_size is None:
+            return placed, None
+        # the legend takes what the insets leave, starting from the last areas
+        legend = _find_spot(*legend_size, list(reversed(area_rects)), taken)
+        return None if legend is None else (placed, legend)
 
     max_size = max(min_size, SEA_MAX_SIZE * min(frame.width, frame.height))
     packed = pack(max_size)
@@ -702,12 +716,7 @@ def _pack_sea(
                     low, packed = middle, attempt
     if packed is None:
         return None
-    placed, taken = packed
-
-    legend = None
-    if legend_size is not None:
-        # the legend takes what the insets leave, starting from the last areas
-        legend = _find_spot(*legend_size, list(reversed(area_rects)), taken)
+    placed, legend = packed
     return _SeaResult(placed, legend, extent)
 
 
@@ -723,6 +732,7 @@ def compose_sea(
     legend_size: tuple[float, float] | None = None,
     west_share: float = 2 / 3,
     overflow: bool = False,
+    east_limit: float | None = None,
     margin: float = 8.0,
     title_height: float = 14.0,
     footer_height: float = 8.0,
@@ -736,7 +746,9 @@ def compose_sea(
     2. The insets, in display order, take the first sea area where they fit, as
        near as possible to the start corner of the area. Free insets are as large
        as possible; maps at a common scale share the scale of the main map.
-    3. If they do not fit, the main map is zoomed out step by step (SEA_ZOOMS).
+    3. If they do not fit, the main map is zoomed out step by step (SEA_ZOOMS). The
+       legend is placed with them if it fits without zooming out too much
+       (SEA_LEGEND_MAX_ZOOM); otherwise it is left out, with a warning.
     4. If they still do not fit: with overflow, the last insets go in a column on
        the left, beside the main map; otherwise InsetsDoNotFitError.
 
@@ -746,10 +758,12 @@ def compose_sea(
         cover, such as Corsica moved closer to the mainland
     :param reserved: size (mm) kept free in the top-left corner of the main frame,
         for its title and scale bar
-    :param legend_size: estimated size of the legend (mm), placed in the sea after
-        the insets if it finds room there
+    :param legend_size: size of the legend (mm), placed in the sea after the insets if
+        it finds room there
     :param west_share: share of the horizontal growth of the extent on the west side
     :param overflow: put the insets that do not fit in a column on the left
+    :param east_limit: x (metres) the main map must not go past on the east side, such
+        as the real Corsica when it is in an inset; the map grows westwards instead
     :raises InsetsDoNotFitError: if the insets do not fit and overflow is False
     """
     content = Rect(
@@ -774,7 +788,7 @@ def compose_sea(
     def round_scale(scale: float) -> float:
         return nice_scale(scale * 1000.0) / 1000.0 if any_common else scale
 
-    def attempt(frame: Rect, scale: float, requests, min_size: float):
+    def attempt(frame: Rect, scale: float, requests, min_size: float, legend=None):
         blocked = []
         if reserved[0] > 0 and reserved[1] > 0:
             blocked.append(Rect(frame.x, frame.y, *reserved).inflated(gap))
@@ -787,9 +801,10 @@ def compose_sea(
             areas,
             blocked,
             list(obstacles_m),
-            legend_size,
+            legend,
             min_size,
             gap,
+            east_limit,
         )
 
     def scale_for(frame: Rect, zoom: float) -> float:
@@ -799,9 +814,14 @@ def compose_sea(
     preferred = max(SEA_MIN_SIZE_MM, SEA_PREFERRED_SIZE * smaller)
     frame, result, scale = content, None, 0.0
     column: Composition | None = None
-    for zoom in SEA_ZOOMS:
+    steps = [(zoom, None) for zoom in SEA_ZOOMS]
+    if legend_size is not None:
+        # first with the legend, then without it
+        with_legend = [z for z in SEA_ZOOMS if z <= SEA_LEGEND_MAX_ZOOM]
+        steps = [(zoom, legend_size) for zoom in with_legend] + steps
+    for zoom, legend in steps:
         scale = scale_for(content, zoom)
-        result = attempt(content, scale, insets, preferred)
+        result = attempt(content, scale, insets, preferred, legend)
         if result is not None:
             break
     if result is None:
@@ -833,7 +853,9 @@ def compose_sea(
                 scale = column.common_scale / 1000.0
             else:
                 scale = max(width_m / frame.width, height_m / frame.height)
-            result = attempt(frame, scale, insets[:count], SEA_MIN_SIZE_MM)
+            result = attempt(
+                frame, scale, insets[:count], SEA_MIN_SIZE_MM, legend_size
+            ) or attempt(frame, scale, insets[:count], SEA_MIN_SIZE_MM)
             if result is not None:
                 in_sea = insets[:count]
                 break
@@ -845,6 +867,8 @@ def compose_sea(
         warnings.extend(
             ("sea_overflow", request.id) for request in insets[len(in_sea) :]
         )
+    if legend_size is not None and result.legend is None:
+        warnings.append(("legend_no_room", main.id))
     for request in insets:
         rect = placed[request.id]
         if request.common_scale and min(rect.width, rect.height) < MIN_READABLE_SIZE_MM:

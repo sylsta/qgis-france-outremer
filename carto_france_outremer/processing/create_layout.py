@@ -29,13 +29,7 @@ from qgis.PyQt.QtGui import QIcon
 
 # project
 from carto_france_outremer.__about__ import __icon_path__
-from carto_france_outremer.core.basemaps import (
-    IGN_ORTHOPHOTOS,
-    NATURAL_EARTH,
-    PLAN_IGN_RASTER,
-    PLAN_IGN_VECTOR,
-    XYZ_BASEMAPS,
-)
+from carto_france_outremer.core.basemaps import CATALOGUE
 from carto_france_outremer.core.composition import (
     PAGE_FORMATS,
     Arrangement,
@@ -52,9 +46,11 @@ from carto_france_outremer.core.layout_builder import (
     LayoutOptions,
 )
 from carto_france_outremer.core.map_language import (
+    SOURCE_LANGUAGE,
+    MapLanguage,
     available_languages,
-    language_name,
     relocalize_defaults,
+    ui_language,
 )
 from carto_france_outremer.core.presets import PresetError, PresetStore
 from carto_france_outremer.core.territories import (
@@ -71,19 +67,15 @@ from carto_france_outremer.core.territories import (
 
 POLYNESIA_ID = "polynesie_francaise"
 
-# values of the enumeration parameters, in the order of their labels
+# values of the enumeration parameters, in the order of their labels: models and scripts
+# store the index, so new values only go at the end
 CORSICA_MODES = [CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET]
 SCALE_MODES = [ScaleMode.COMMON, ScaleMode.INDEPENDENT, ScaleMode.MIXED]
 ARRANGEMENTS = [Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND, Arrangement.SEA]
 ORIENTATIONS = [Orientation.LANDSCAPE, Orientation.PORTRAIT]
-BASEMAPS = [
-    None,
-    NATURAL_EARTH,
-    PLAN_IGN_VECTOR,
-    PLAN_IGN_RASTER,
-    IGN_ORTHOPHOTOS,
-    *XYZ_BASEMAPS,
-]
+# identifiers stored as such (static strings): the list can change freely
+NO_BASEMAP = "none"
+BASEMAPS = [NO_BASEMAP, *CATALOGUE]
 BASEMAP_STYLES = ["grey", "blue", "dark"]
 
 
@@ -132,9 +124,8 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
         ) + territories_by_group(territories, GROUP_COM)
         polynesia = territories.get(POLYNESIA_ID)
         self.polynesia_views = [None] + (list(polynesia.views) if polynesia else [])
-        self.polynesia_view_names = [self.tr("Whole territory")] + (
-            [view.name for view in polynesia.views.values()] if polynesia else []
-        )
+        # names of the territories in the language of QGIS, not of the map
+        self.names = MapLanguage(ui_language(), strict=False)
 
     # -- Identification -----------------------------------------------------------
 
@@ -184,7 +175,10 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterEnum(
                 self.TERRITORIES,
                 self.tr("Overseas territories (inset maps)"),
-                options=[territory.name for territory in self.inset_territories],
+                options=[
+                    self.names.territory_name(territory.id)
+                    for territory in self.inset_territories
+                ],
                 allowMultiple=True,
                 defaultValue=[
                     index
@@ -219,7 +213,14 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterEnum(
                 self.POLYNESIA_VIEW,
                 self.tr("French Polynesia framing"),
-                options=self.polynesia_view_names,
+                options=[
+                    (
+                        self.names.territory_name(POLYNESIA_ID, view_id)
+                        if view_id
+                        else self.tr("Whole territory")
+                    )
+                    for view_id in self.polynesia_views
+                ],
                 defaultValue=0,
             )
         )
@@ -279,17 +280,16 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
                 defaultValue=False,
             )
         )
-        self.languages = available_languages()
+        languages = available_languages()
         self.addParameter(
             QgsProcessingParameterEnum(
                 self.LANGUAGE,
                 self.tr(
                     "Language of the maps (names of the territories, default texts, units)"
                 ),
-                options=[f"{language_name(c)} ({c})" for c in self.languages],
-                defaultValue=(
-                    self.languages.index("fr") if "fr" in self.languages else 0
-                ),
+                options=languages,
+                defaultValue="fr" if "fr" in languages else SOURCE_LANGUAGE,
+                usesStaticStrings=True,
             )
         )
         self.addParameter(
@@ -364,15 +364,9 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             QgsProcessingParameterEnum(
                 self.BASEMAP,
                 self.tr("Basemap"),
-                options=[
-                    self.tr("None (project layers only)"),
-                    self.tr("Natural Earth - countries"),
-                    self.tr("IGN - Plan IGN (vector tiles)"),
-                    self.tr("IGN - Plan IGN v2 (raster tiles)"),
-                    self.tr("IGN - orthophotos"),
-                    *(basemap.name for basemap in XYZ_BASEMAPS.values()),
-                ],
-                defaultValue=0,
+                options=BASEMAPS,
+                defaultValue=NO_BASEMAP,
+                usesStaticStrings=True,
             )
         )
         self.addParameter(
@@ -469,10 +463,9 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
         view = self.polynesia_views[
             self.parameterAsEnum(parameters, self.POLYNESIA_VIEW, context)
         ]
+        basemap = self.parameterAsEnumString(parameters, self.BASEMAP, context)
         options = LayoutOptions(
-            language=self.languages[
-                self.parameterAsEnum(parameters, self.LANGUAGE, context)
-            ],
+            language=self.parameterAsEnumString(parameters, self.LANGUAGE, context),
             name=self.parameterAsString(parameters, self.NAME, context).strip()
             or "France et outre-mer",
             territories=territories,
@@ -506,7 +499,7 @@ class CreateLayoutAlgorithm(QgsProcessingAlgorithm):
             legend_title=self.parameterAsString(parameters, self.LEGEND_TITLE, context),
             legend_layers=legend_layers,
             map_theme=map_theme,
-            basemap=BASEMAPS[self.parameterAsEnum(parameters, self.BASEMAP, context)],
+            basemap=basemap if basemap != NO_BASEMAP else None,
             basemap_style=BASEMAP_STYLES[
                 self.parameterAsEnum(parameters, self.BASEMAP_STYLE, context)
             ],

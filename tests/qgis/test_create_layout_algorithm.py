@@ -85,12 +85,12 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
 
     def test_options_from_parameters(self):
         """Every parameter reaches the layout options."""
-        names = [t.name for t in self.algorithm.inset_territories]
+        ids = [t.id for t in self.algorithm.inset_territories]
         parameters = {
             "NAME": "Carte test",
             "TERRITORIES": [
-                names.index("Guyane"),
-                names.index("Polynésie française"),
+                ids.index("guyane"),
+                ids.index("polynesie_francaise"),
             ],
             "CORSICA": 1,
             "POLYNESIA_VIEW": self.algorithm.polynesia_views.index("tahiti"),
@@ -108,9 +108,13 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
             "LEGEND": True,
             "LEGEND_TITLE": "",
             "LEGEND_LAYERS": [self.layer.id()],
+            "LANGUAGE": "en",
+            "BASEMAP": "opentopomap",
         }
         options = self.algorithm.options_from_parameters(parameters, self.context)
         self.assertEqual(options.name, "Carte test")
+        self.assertEqual(options.language, "en")
+        self.assertEqual(options.basemap, "opentopomap")
         self.assertEqual(options.territories, ["guyane", "polynesie_francaise"])
         self.assertEqual(options.corsica, CORSICA_MOVED)
         self.assertEqual(options.views, {"polynesie_francaise": "tahiti"})
@@ -124,10 +128,25 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         self.assertTrue(options.lock_layers)
         self.assertTrue(options.lock_styles)
         self.assertEqual(options.legend_layers, [self.layer.id()])
-        self.assertIsNone(options.basemap)
         # the whole algorithm runs with these parameters
         results = self.run_algorithm(parameters)
         self.assertEqual(results[CreateLayoutAlgorithm.LAYOUT_NAME], "Carte test")
+
+    def test_identifiers(self):
+        """Languages and basemaps are stored by identifier, not by position."""
+        for name, value, default in (
+            ("LANGUAGE", "en", None),
+            ("BASEMAP", "esri_ocean", "none"),
+        ):
+            with self.subTest(name=name):
+                definition = self.algorithm.parameterDefinition(name)
+                self.assertTrue(definition.usesStaticStrings())
+                self.assertIn(value, definition.options())
+                self.assertFalse(definition.checkValueIsAcceptable("google"))
+                if default:
+                    self.assertEqual(definition.defaultValue(), default)
+        options = self.algorithm.options_from_parameters({}, self.context)
+        self.assertIsNone(options.basemap)
 
     def test_template_output(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -84,9 +84,26 @@ class TestConversion(unittest.TestCase):
             {"scale_mode": "nope"},
             {"territories": "guyane"},
             {"views": ["tahiti"]},
+            {"territories": [["guyane"]]},
+            {"title": 5},
+            {"show_legend": "no"},
+            {"page_format": "A5"},
+            {"page_format": ["A4"]},
+            {"corsica": "moon"},
+            {"basemap": "google"},
+            {"basemap_style": None},
+            {"extent_margin": "x"},
+            {"extent_margin": -0.6},
+            {"extent_margin": True},
         ):
             with self.subTest(data=data), self.assertRaises(PresetError):
                 options_from_dict(data)
+
+    def test_every_option_is_checked(self):
+        """Whatever the option, a value of the wrong type is refused by name."""
+        for key in options_to_dict(LayoutOptions(), project_keys=True):
+            with self.subTest(key=key), self.assertRaises(PresetError):
+                options_from_dict({key: {"wrong": 1}})
 
 
 class TestPresetStore(unittest.TestCase):
@@ -128,6 +145,16 @@ class TestPresetStore(unittest.TestCase):
         )
         self.assertEqual(self.store.names(), ["ok"])
 
+    def test_unreadable_preset_is_kept(self):
+        """Saving another preset does not erase one this version cannot read."""
+        future = {"scale_mode": "from_a_newer_version"}
+        QgsSettings().setValue(TEST_KEY, json.dumps({"future": future}))
+        self.store.save("mine", LayoutOptions())
+        self.assertEqual(self.store.names(), ["mine"])
+        self.store.delete("mine")
+        stored = json.loads(QgsSettings().value(TEST_KEY, "", type=str))
+        self.assertEqual(stored, {"future": future})
+
     def test_import(self):
         self.store.save("kept", LayoutOptions(title="old"))
         imported = {"kept": LayoutOptions(title="new"), "new": LayoutOptions()}
@@ -164,6 +191,8 @@ class TestPresetFiles(unittest.TestCase):
             "not json",
             json.dumps({"presets": {}}),
             json.dumps({"format": FILE_FORMAT, "version": 99, "presets": {}}),
+            json.dumps({"format": FILE_FORMAT, "version": "1", "presets": {}}),
+            json.dumps({"format": FILE_FORMAT, "presets": {}}),
             json.dumps({"format": FILE_FORMAT, "version": 1, "presets": []}),
         )
         for content in contents:
@@ -171,6 +200,12 @@ class TestPresetFiles(unittest.TestCase):
                 self.path.write_text(content, encoding="utf-8")
                 with self.assertRaises(PresetError):
                     read_preset_file(self.path)
+        # the message tells which preset is wrong, and why
+        presets = {"ok": {}, "Atlas": {"title": 5}}
+        data = {"format": FILE_FORMAT, "version": 1, "presets": presets}
+        self.path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(PresetError, "Atlas.*title"):
+            read_preset_file(self.path)
         with self.assertRaises(PresetError):
             read_preset_file(Path(self.tmp.name) / "missing.json")
         with self.assertRaises(PresetError):

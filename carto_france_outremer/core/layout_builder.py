@@ -31,6 +31,8 @@ from qgis.core import (
     QgsLayoutObject,
     QgsLayoutPoint,
     QgsLayoutSize,
+    QgsLayoutUtils,
+    QgsLegendRenderer,
     QgsLegendStyle,
     QgsLineSymbol,
     QgsPrintLayout,
@@ -40,6 +42,7 @@ from qgis.core import (
     QgsRectangle,
     QgsScaleBarSettings,
     QgsTextFormat,
+    QgsTextRenderer,
     QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QPointF, Qt
@@ -47,10 +50,16 @@ from qgis.PyQt.QtGui import QColor, QFont, QPolygonF
 
 # project
 from carto_france_outremer.core.basemaps import (
+    BACKGROUND_PROPERTY,
+    BASEMAP_PROPERTY,
+    CATALOGUE,
+    Basemap,
     BasemapError,
-    BasemapResult,
     is_basemap_layer,
     load_basemap,
+    show_basemap,
+    shown_basemaps,
+    theme_with_basemap,
 )
 from carto_france_outremer.core.composition import (
     Arrangement,
@@ -96,7 +105,7 @@ CORSICA_MODES: tuple[str, ...] = (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET
 
 # gap kept between the moved Corsica and the east edge of France, metres
 CORSICA_MOVED_GAP_M = 2000.0
-# the main map stops this far west of the real Corsica when Corsica is moved
+# the main map stops this far west of the real Corsica when Corsica is elsewhere
 CORSICA_CLEARANCE_M = 10000.0
 
 # space between the sources and the author, at the bottom of the page (mm)
@@ -210,6 +219,23 @@ class _MapSpec:
     common_scale: bool
     # Corsica moved closer: x (metres) where it ends, the east edge of France
     corsica_east: float | None = None
+    # Corsica elsewhere: x (metres) the main map must not go past, or it would show the
+    # real Corsica too
+    east_limit: float | None = None
+
+
+@dataclass
+class _Background:
+    """What the maps show under the data: basemaps, theme followed, sea colour."""
+
+    basemaps: list[Basemap] = field(default_factory=list)  # from bottom to top
+    map_theme: str | None = None
+    color: str | None = None
+    messages: list[str] = field(default_factory=list)
+
+    def covers(self, territory_id: str) -> bool:
+        """Tell if every basemap covers a territory."""
+        return all(basemap.covers(territory_id) for basemap in self.basemaps)
 
 
 # ############################################################################
@@ -345,6 +371,35 @@ def _fit_page(layout: QgsPrintLayout, margin: float) -> None:
     )
 
 
+def _fit_label(label: QgsLayoutItemLabel, max_width: float, max_height: float) -> None:
+    """Resize a label to its text, wrapped over several lines if it is too long.
+
+    :param max_width: width (mm) the label must not go past
+    :param max_height: height (mm) the label must not go past
+    """
+    label.adjustSizeToText()
+    width = label.sizeWithUnits().width()
+    height = label.sizeWithUnits().height()
+    if width > max_width:
+        width = max_width
+        context = QgsLayoutUtils.createRenderContextForLayout(label.layout(), None)
+        pixels = context.convertToPainterUnits(1, Qgis.RenderUnit.Millimeters)
+        height = (
+            QgsTextRenderer.textHeight(
+                context,
+                label.textFormat(),
+                label.text().split("\n"),
+                Qgis.TextLayoutMode.Rectangle,
+                None,
+                Qgis.TextRendererFlag.WrapLines,
+                (width - 2 * label.marginX()) * pixels,
+            )
+            / pixels
+            + 2 * label.marginY()
+        )
+    label.attemptResize(QgsLayoutSize(width, min(height, max_height), MM))
+
+
 def _place(item: QgsLayoutItem, rect: Rect) -> None:
     item.attemptMove(QgsLayoutPoint(rect.x, rect.y, MM))
     item.attemptResize(QgsLayoutSize(rect.width, rect.height, MM))
@@ -398,19 +453,6 @@ class LayoutBuilder:
         self.language = MapLanguage(options.language, strict=False)
         main_spec, inset_specs = self._map_specs(options, scale_mode)
 
-        basemap: BasemapResult | None = None
-        if options.basemap:
-            try:
-                basemap = load_basemap(
-                    self.project,
-                    options.basemap,
-                    options.basemap_style,
-                    self.basemap_cache_dir,
-                )
-            except BasemapError as err:
-                raise LayoutBuildError(str(err)) from err
-        background = basemap.background_color if basemap else None
-
         width, height = page_size(options.page_format, options.orientation)
         layout = QgsPrintLayout(self.project)
         layout.initializeDefaults()
@@ -442,6 +484,10 @@ class LayoutBuilder:
                 layout, LAYOUT_SCALE_VARIABLE, composition.common_scale
             )
 
+        # once the maps are known to fit: a failure above leaves the project untouched
+        background = self._background(options)
+        options = replace(options, map_theme=background.map_theme)
+
         # one scale bar for the maps at a common scale, one per map otherwise
         main_map = self._add_map(
             layout,
@@ -451,7 +497,7 @@ class LayoutBuilder:
             options,
             frame=True,
             scalebar=True,
-            background=background,
+            background=background.color,
         )
         main_scalebar = self._last_scalebar
         corsica_left: float | None = None
@@ -486,7 +532,7 @@ class LayoutBuilder:
                 options,
                 frame=True,
                 scalebar=not spec.common_scale,
-                background=background,
+                background=background.color,
             )
 
         html = options.html_labels
@@ -498,9 +544,10 @@ class LayoutBuilder:
         )
         title.setId(translate("LayoutBuilder", "Title"))
         sources = options.sources
-        if basemap:
-            attribution = self.language.text(BASEMAP_PREFIX) + self.language.text(
-                basemap.basemap.attribution
+        if background.basemaps:
+            attribution = self.language.text(BASEMAP_PREFIX) + "; ".join(
+                self.language.text(basemap.attribution)
+                for basemap in background.basemaps
             )
             if html:
                 attribution = escape(attribution, quote=False)
@@ -546,14 +593,15 @@ class LayoutBuilder:
                 legend.attemptMove(QgsLayoutPoint(*anchor, MM))
             else:
                 self._place_legend(
-                    legend, self._estimate_legend_size(legend), main_rect, composition
+                    legend, self._legend_size(legend), main_rect, composition
                 )
 
         if options.fit_page_to_content:
             # texts as wide as their content, so that they do not hold the page
-            # width, then the page around every item
-            title.adjustSizeToText()
-            sources_label.adjustSizeToText()
+            # width, then the page around every item; long texts stay wrapped: they
+            # neither widen the page nor run over the author
+            _fit_label(title, composition.title.width, composition.title.height)
+            _fit_label(sources_label, footer.width, height)
             if author_label is not None:
                 author_label.adjustSizeToText()
             _fit_page(layout, margin=8.0)
@@ -564,7 +612,7 @@ class LayoutBuilder:
         return LayoutBuildResult(
             layout=layout,
             composition=composition,
-            messages=self._messages(composition, main_spec, inset_specs, basemap)
+            messages=self._messages(composition, main_spec, inset_specs, background)
             + ([self.language.missing_message()] if self.language.missing else []),
         )
 
@@ -574,7 +622,10 @@ class LayoutBuilder:
 
         :return: True if the file was written
         """
-        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return False
         return layout.saveAsTemplate(str(path), QgsReadWriteContext())
 
     # -- Maps --------------------------------------------------------------------
@@ -644,14 +695,16 @@ class LayoutBuilder:
             options.extent_margin,
         )
         main.title = self.language.territory_name("metropole", fallback=metropole.name)
-        if options.corsica == CORSICA_MOVED:
+        if options.corsica != CORSICA_IN_PLACE:
             # the same margin on the east side as elsewhere, but the real Corsica
-            # stays out of the map; the moved Corsica ends where France does
-            tight = self._spec(metropole, main_view, True, 0.0).extent
+            # stays out of the map
             corsica = self._territory("corse")
             real = self._spec(corsica, corsica.view(), True, 0.0).extent
-            limit = real.xMinimum() - CORSICA_CLEARANCE_M
-            main.extent.setXMaximum(min(main.extent.xMaximum(), limit))
+            main.east_limit = real.xMinimum() - CORSICA_CLEARANCE_M
+            main.extent.setXMaximum(min(main.extent.xMaximum(), main.east_limit))
+        if options.corsica == CORSICA_MOVED:
+            # the moved Corsica ends where France does
+            tight = self._spec(metropole, main_view, True, 0.0).extent
             main.corsica_east = tight.xMaximum()
 
         inset_ids = list(dict.fromkeys(options.territories))  # in order, no repeats
@@ -741,9 +794,10 @@ class LayoutBuilder:
                 list(self._territory("metropole").sea_areas),
                 obstacles,
                 reserved,
-                self._estimate_legend_size(legend) if legend is not None else None,
+                self._legend_size(legend) if legend is not None else None,
                 west_share,
                 options.sea_overflow,
+                main_spec.east_limit,
             )
         except InsetsDoNotFitError as err:
             raise SeaOverflowError(err.count) from err
@@ -913,8 +967,8 @@ class LayoutBuilder:
 
         The main map is anchored on its east edge, which stops before the real
         Corsica. Corsica is drawn in a map without frame nor background, shifted
-        west so that it ends at that edge, at its real latitude, and separated from
-        the mainland by a grey line.
+        west so that it ends where France does, at its real latitude, and separated
+        from the mainland by a black line.
         """
         scale = main_map.scale()
         width_m = rect.width * scale / 1000.0
@@ -1118,22 +1172,15 @@ class LayoutBuilder:
         return legend
 
     @staticmethod
-    def _estimate_legend_size(legend: QgsLayoutItemLegend) -> tuple[float, float]:
-        """Rough size of the legend (mm), from its title, layers and entries.
+    def _legend_size(legend: QgsLayoutItemLegend) -> tuple[float, float]:
+        """Size of the legend (mm), measured by the QGIS legend renderer.
 
-        QGIS only measures a legend when it draws it: this estimate is used to
-        choose where it goes.
+        The layout item itself has no size until it is drawn.
         """
-        model = legend.model()
-        lines = [(legend.title(), 9)] if legend.title().strip() else []
-        for node in model.rootGroup().findLayers():
-            lines.append((node.name(), 8))
-            for legend_node in model.layerLegendNodes(node):
-                text = legend_node.data(Qt.ItemDataRole.DisplayRole) or ""
-                lines.append((str(text), 7))
-        height = 4.0 + sum(size * 0.55 for _, size in lines)
-        width = 12.0 + max((len(text) * size * 0.22 for text, size in lines), default=0)
-        return width, height
+        context = QgsLayoutUtils.createRenderContextForLayout(legend.layout(), None)
+        renderer = QgsLegendRenderer(legend.model(), legend.legendSettings())
+        size = renderer.minimumSize(context)
+        return size.width(), size.height()
 
     @staticmethod
     def _place_legend(
@@ -1145,8 +1192,8 @@ class LayoutBuilder:
         """Put the legend in the free room left by the insets if it fits there,
         otherwise in the bottom-left corner of the main map.
 
-        The legend is anchored by its lower-left corner: when QGIS measures it for
-        real, it grows upwards and stays inside the page.
+        The legend is anchored by its lower-left corner: if it grows later (new
+        layer, longer name), it goes upwards and stays inside the page.
         """
         width, height = size
         anchor = None
@@ -1170,29 +1217,92 @@ class LayoutBuilder:
             index += 1
         return candidate
 
+    def _background(self, options: LayoutOptions) -> _Background:
+        """Prepare the basemap chosen, and find out what the maps will show.
+
+        The maps follow the visible layers of the project, or a map theme. Either way,
+        the basemaps to mention in the sources are those the maps really show.
+
+        :raises LayoutBuildError: if the basemap or the map theme is not available
+        """
+        theme = options.map_theme or None
+        themes = self.project.mapThemeCollection()
+        if theme and not themes.hasMapTheme(theme):
+            raise LayoutBuildError(
+                translate("LayoutBuilder", "Unknown map theme: {}").format(theme)
+            )
+        messages = []
+        before = {layer.id() for layer in shown_basemaps(self.project)}
+        if options.basemap:
+            try:
+                result = load_basemap(
+                    self.project,
+                    options.basemap,
+                    options.basemap_style,
+                    self.basemap_cache_dir,
+                    show=theme is None,
+                )
+            except BasemapError as err:
+                raise LayoutBuildError(str(err)) from err
+            if theme:
+                followed = theme_with_basemap(self.project, theme, result.layers[0])
+                if followed != theme:
+                    message = translate("LayoutBuilder", "The map theme {} does not show this basemap: the maps follow a copy of it, {}.")  # fmt: skip
+                    messages.append(message.format(theme, followed))
+                theme = followed
+        elif not theme:
+            show_basemap(self.project, None)
+
+        if before != {layer.id() for layer in shown_basemaps(self.project)}:
+            others = self._layouts_following_project()
+            if others:
+                message = translate("LayoutBuilder", "The basemap also changes in these layouts, which follow the visible layers of the project: {}. To avoid it, lock the layers when you create a layout.")  # fmt: skip
+                messages.append(message.format(", ".join(others)))
+
+        shown = shown_basemaps(self.project, theme)
+        ids = [layer.customProperty(BASEMAP_PROPERTY) for layer in shown]
+        colors = [layer.customProperty(BACKGROUND_PROPERTY) for layer in shown]
+        return _Background(
+            basemaps=[CATALOGUE[i] for i in ids if i in CATALOGUE],
+            map_theme=theme,
+            color=next((color for color in colors if color), None),
+            messages=messages,
+        )
+
+    def _layouts_following_project(self) -> list[str]:
+        """Names of the layouts with a map that shows the visible layers."""
+        names = []
+        for layout in self.project.layoutManager().printLayouts():
+            maps = [i for i in layout.items() if isinstance(i, QgsLayoutItemMap)]
+            if any(
+                not m.keepLayerSet() and not m.followVisibilityPreset() for m in maps
+            ):
+                names.append(layout.name())
+        return names
+
     @staticmethod
     def _messages(
         composition: Composition,
         main: _MapSpec,
         insets: list[_MapSpec],
-        basemap: BasemapResult | None = None,
+        background: _Background,
     ) -> list[str]:
         """User-facing messages for the composition and basemap warnings."""
         titles = {spec.id: spec.title for spec in [main, *insets]}
-        messages = []
-        if basemap:
-            uncovered = [
-                spec.title for spec in insets if not basemap.basemap.covers(spec.id)
-            ]
-            if uncovered:
-                message = translate("LayoutBuilder", "The basemap does not cover: {}.")
-                messages.append(message.format(", ".join(uncovered)))
+        messages = list(background.messages)
+        uncovered = [spec.title for spec in insets if not background.covers(spec.id)]
+        if uncovered:
+            message = translate("LayoutBuilder", "The basemap does not cover: {}.")
+            messages.append(message.format(", ".join(uncovered)))
         for code, map_id in composition.warnings:
             if code == "too_small":
                 message = translate("LayoutBuilder", "{} is very small at the common scale: consider the mixed or independent scale mode.")  # fmt: skip
                 messages.append(message.format(titles.get(map_id, map_id)))
             elif code == "main_reduced":
                 message = translate("LayoutBuilder", "The common scale had to be reduced so that the insets fit: the main map is smaller than its frame.")  # fmt: skip
+                messages.append(message)
+            elif code == "legend_no_room":
+                message = translate("LayoutBuilder", "No room for the legend in the sea: it may cover inset maps. Move it, or choose fewer inset maps or a larger page.")  # fmt: skip
                 messages.append(message)
         overflow = [
             titles.get(map_id, map_id)

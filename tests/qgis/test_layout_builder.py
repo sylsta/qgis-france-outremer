@@ -15,6 +15,7 @@ from pathlib import Path
 # PyQGIS
 from qgis.core import (
     Qgis,
+    QgsCategorizedSymbolRenderer,
     QgsLayoutExporter,
     QgsLayoutItem,
     QgsLayoutItemGroup,
@@ -30,6 +31,8 @@ from qgis.core import (
     QgsPrintLayout,
     QgsProject,
     QgsReadWriteContext,
+    QgsRendererCategory,
+    QgsSymbol,
     QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QRectF, QSize
@@ -450,6 +453,103 @@ class TestLayoutBuilder(unittest.TestCase):
         self.assertLessEqual(
             corsica.sceneBoundingRect().right(), frame.right() - 0.8 * margin_mm
         )
+
+    def test_corsica_shown_once(self):
+        """Corsica in an inset or moved: the real one stays out of the main map."""
+        for corsica in (CORSICA_INSET, CORSICA_MOVED):
+            for arrangement in Arrangement:
+                for page_format in ("A4", "16:9", "square"):
+                    with self.subTest(
+                        corsica=corsica, arrangement=arrangement, page=page_format
+                    ):
+                        result = self.builder.build(
+                            LayoutOptions(
+                                corsica=corsica,
+                                arrangement=arrangement,
+                                page_format=page_format,
+                                sea_overflow=True,
+                            ),
+                            add_to_project=False,
+                        )
+                        main = self.maps(result.layout)["France métropolitaine"]
+                        # west coast of Corsica: 1 156 000
+                        self.assertLess(main.extent().xMaximum(), 1_150_000)
+                        self.assertGreater(main.extent().xMaximum(), 1_083_000)
+
+    def test_legend_clear_of_the_insets(self):
+        """The legend is measured before it is placed: it covers no inset map."""
+        layer = QgsVectorLayer("Polygon?crs=EPSG:4326&field=c:string", "PAT", "memory")
+        self.project.addMapLayer(layer)
+        for count in (3, 10):
+            layer.setRenderer(
+                QgsCategorizedSymbolRenderer(
+                    "c",
+                    [
+                        QgsRendererCategory(
+                            str(index),
+                            QgsSymbol.defaultSymbol(layer.geometryType()),
+                            f"Classe {index} de la carte",
+                        )
+                        for index in range(count)
+                    ],
+                )
+            )
+            for arrangement in Arrangement:
+                for scale_mode in (ScaleMode.COMMON, ScaleMode.INDEPENDENT):
+                    with self.subTest(
+                        count=count, arrangement=arrangement, scale_mode=scale_mode
+                    ):
+                        result = self.builder.build(
+                            LayoutOptions(
+                                arrangement=arrangement, scale_mode=scale_mode
+                            ),
+                            add_to_project=False,
+                        )
+                        legend = items_of(result.layout, QgsLayoutItemLegend)[0]
+                        width, height = self.builder._legend_size(legend)
+                        render(result.layout)
+                        size = legend.sizeWithUnits()
+                        self.assertAlmostEqual(size.width(), width, delta=3)
+                        self.assertAlmostEqual(size.height(), height, delta=1)
+                        box = legend.sceneBoundingRect()
+                        page = result.layout.pageCollection().page(0)
+                        self.assertTrue(page.sceneBoundingRect().contains(box))
+                        for rect in result.composition.insets.values():
+                            common = box.intersected(
+                                QRectF(rect.x, rect.y, rect.width, rect.height)
+                            )
+                            self.assertLess(min(common.width(), common.height()), 1)
+
+    def test_long_sources_on_a_fitted_page(self):
+        """Long sources stay wrapped: clear of the author, page not widened."""
+        author = "Auteur : S. Théry, UMR ART-Dev"
+        short = self.builder.build(
+            LayoutOptions(author=author, fit_page_to_content=True), add_to_project=False
+        )
+        for html in (False, True):
+            with self.subTest(html=html):
+                result = self.builder.build(
+                    LayoutOptions(
+                        sources="Sources : " + "Insee, IGN, data.gouv.fr, " * 12,
+                        author=author,
+                        html_labels=html,
+                        fit_page_to_content=True,
+                    ),
+                    add_to_project=False,
+                )
+                render(result.layout)
+                labels = {
+                    item.id(): item.sceneBoundingRect()
+                    for item in items_of(result.layout, QgsLayoutItemLabel)
+                }
+                self.assertFalse(labels["Sources"].intersects(labels["Author"]))
+                widths = [
+                    r.layout.pageCollection().page(0).pageSize().width()
+                    for r in (short, result)
+                ]
+                self.assertAlmostEqual(*widths, delta=1)
+                page = result.layout.pageCollection().page(0).sceneBoundingRect()
+                self.assertTrue(page.contains(labels["Sources"]))
 
     def test_separation_line_black(self):
         layout = self.builder.build(

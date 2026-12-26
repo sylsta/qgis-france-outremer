@@ -8,6 +8,7 @@ decorations, then build the layout and open it in the layout designer.
 # standard
 import json
 import re
+from contextlib import contextmanager
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -64,9 +65,11 @@ from carto_france_outremer.core.layout_builder import (
     SeaOverflowError,
 )
 from carto_france_outremer.core.map_language import (
+    MapLanguage,
     available_languages,
     language_name,
     relocalize_defaults,
+    ui_language,
 )
 from carto_france_outremer.core.presets import (
     FILE_SUFFIX,
@@ -98,6 +101,21 @@ SETTINGS_KEY = "plugins/carto_france_outremer/last_options"
 POLYNESIA_ID = "polynesie_francaise"
 
 # ############################################################################
+# ########## Functions #############
+# ##################################
+
+
+@contextmanager
+def _wait_cursor():
+    """Show the wait cursor, and restore the cursor whatever happens."""
+    QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
+    try:
+        yield
+    finally:
+        QApplication.restoreOverrideCursor()
+
+
+# ############################################################################
 # ########## Classes ###############
 # ##################################
 
@@ -118,6 +136,8 @@ class DlgMain(QDialog):
         self.log = PlgLogger().log
         self.project = QgsProject.instance()
         self.territories = load_territories()
+        # names of the territories in the language of QGIS, not of the map
+        self.names = MapLanguage(ui_language(), strict=False)
         self.territory_checkboxes: dict[str, QCheckBox] = {}
         self.default_order = default_inset_order(self.territories)
         self.last_result: LayoutBuildResult | None = None
@@ -165,7 +185,7 @@ class DlgMain(QDialog):
             for index, territory in enumerate(
                 territories_by_group(self.territories, group)
             ):
-                checkbox = QCheckBox(territory.name, self)
+                checkbox = QCheckBox(self.names.territory_name(territory.id), self)
                 checkbox.setObjectName(f"chk_{territory.id}")
                 grid.addWidget(checkbox, index // 2, index % 2)
                 self.territory_checkboxes[territory.id] = checkbox
@@ -180,8 +200,9 @@ class DlgMain(QDialog):
         polynesia = self.territories.get(POLYNESIA_ID)
         self.cbb_polynesia_view.addItem(translate("DlgMain", "Whole territory"), None)
         if polynesia:
-            for view in polynesia.views.values():
-                self.cbb_polynesia_view.addItem(view.name, view.id)
+            for view_id in polynesia.views:
+                name = self.names.territory_name(POLYNESIA_ID, view_id)
+                self.cbb_polynesia_view.addItem(name, view_id)
             self.territory_checkboxes[POLYNESIA_ID].toggled.connect(
                 self._update_enabled_widgets
             )
@@ -316,8 +337,7 @@ class DlgMain(QDialog):
         selected = current.data(Qt.ItemDataRole.UserRole) if current else None
         self.lst_inset_order.clear()
         for territory_id in territory_ids:
-            territory = self.territories.get(territory_id)
-            item = QListWidgetItem(territory.name if territory else territory_id)
+            item = QListWidgetItem(self.names.territory_name(territory_id))
             item.setData(Qt.ItemDataRole.UserRole, territory_id)
             self.lst_inset_order.addItem(item)
             if territory_id == selected:
@@ -740,23 +760,20 @@ class DlgMain(QDialog):
         options = self.options()
         attempt = options
         while True:
-            # the first use of Natural Earth downloads it: show that QGIS is busy
-            QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
             try:
-                result = self.build_layout(attempt)
+                # the first use of Natural Earth downloads it: show that QGIS is busy
+                with _wait_cursor():
+                    result = self.build_layout(attempt)
             except SeaOverflowError as err:
-                QApplication.restoreOverrideCursor()
                 if self.ask_sea_overflow(err.count):
                     attempt = replace(attempt, sea_overflow=True)
                     continue
                 return
             except (LayoutBuildError, ValueError) as err:
-                QApplication.restoreOverrideCursor()
                 QMessageBox.warning(
                     self, translate("DlgMain", "Layout not created"), str(err)
                 )
                 return
-            QApplication.restoreOverrideCursor()
             break
 
         self.last_result = result

@@ -414,6 +414,22 @@
 <context>
     <name>LayoutBuilder</name>
     <message>
+        <source>Unknown map theme: {}</source>
+        <translation>Thème de carte inconnu : {}</translation>
+    </message>
+    <message>
+        <source>The map theme {} does not show this basemap: the maps follow a copy of it, {}.</source>
+        <translation>Le thème de carte {} ne montre pas ce fond : les cartes suivent une copie de ce thème, {}.</translation>
+    </message>
+    <message>
+        <source>The basemap also changes in these layouts, which follow the visible layers of the project: {}. To avoid it, lock the layers when you create a layout.</source>
+        <translation>Le fond de carte change aussi dans ces mises en page, qui suivent les couches visibles du projet : {}. Pour l'éviter, verrouillez les couches à la création d'une mise en page.</translation>
+    </message>
+    <message>
+        <source>No room for the legend in the sea: it may cover inset maps. Move it, or choose fewer inset maps or a larger page.</source>
+        <translation>Pas de place en mer pour la légende : elle peut couvrir des encarts. Déplacez-la, ou choisissez moins d'encarts ou une page plus grande.</translation>
+    </message>
+    <message>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
@@ -511,6 +527,10 @@
 </context>
 <context>
     <name>Basemaps</name>
+    <message>
+        <source>Natural Earth could not be saved in {}: {}</source>
+        <translation>Impossible d'enregistrer Natural Earth dans {} : {}</translation>
+    </message>
     <message>
         <source>The tile service could not be reached: {}</source>
         <translation>Le service de tuiles est injoignable : {}</translation>
@@ -705,26 +725,6 @@
     <message>
         <source>Basemap</source>
         <translation>Fond de carte</translation>
-    </message>
-    <message>
-        <source>None (project layers only)</source>
-        <translation>Aucun (couches du projet seulement)</translation>
-    </message>
-    <message>
-        <source>Natural Earth - countries</source>
-        <translation>Natural Earth - pays</translation>
-    </message>
-    <message>
-        <source>IGN - Plan IGN (vector tiles)</source>
-        <translation>IGN - Plan IGN (tuiles vectorielles)</translation>
-    </message>
-    <message>
-        <source>IGN - Plan IGN v2 (raster tiles)</source>
-        <translation>IGN - Plan IGN v2 (tuiles raster)</translation>
-    </message>
-    <message>
-        <source>IGN - orthophotos</source>
-        <translation>IGN - orthophotographies</translation>
     </message>
     <message>
         <source>Natural Earth style</source>

@@ -6,6 +6,9 @@ Language of the texts written on the maps.
 The languages offered are the source language (English) and those of the compiled
 translation files of the plugin (``resources/i18n/*.qm``). Each map language has its
 own translator, independent of the language of QGIS.
+
+The texts in the source code are plain ASCII, as pylupdate5 needs: the English file only
+restores the accents and symbols they lack (Réunion, ©).
 """
 
 # standard
@@ -13,6 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 
 # PyQGIS
+from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator
 
 # project
@@ -53,8 +57,17 @@ def available_languages(i18n_dir: Path = I18N_DIR) -> list[str]:
 
 def language_name(code: str) -> str:
     """Name of a language in that language, such as Français; the code if unknown."""
+    if code == SOURCE_LANGUAGE:
+        return "English"  # Qt says "American English"
     name = QLocale(code).nativeLanguageName()
     return name[:1].upper() + name[1:] if name else code
+
+
+def ui_language(i18n_dir: Path = I18N_DIR) -> str:
+    """Language of QGIS if the plugin has it, otherwise the source language."""
+    locale = QgsSettings().value("locale/userLocale", QLocale().name(), type=str)
+    code = locale[:2]
+    return code if code in available_languages(i18n_dir) else SOURCE_LANGUAGE
 
 
 class MapLanguage:
@@ -72,11 +85,11 @@ class MapLanguage:
         self.code = code
         self.missing = False  # no translation file: texts in the source language
         self._translator: QTranslator | None = None
-        if code == SOURCE_LANGUAGE:
-            return
         path = Path(i18n_dir) / f"{QM_PREFIX}{code}.qm"
         translator = QTranslator()
         if not path.exists() or not translator.load(str(path)):
+            if code == SOURCE_LANGUAGE:
+                return
             if strict:
                 raise MapLanguageError(self.missing_message())
             self.missing = True
