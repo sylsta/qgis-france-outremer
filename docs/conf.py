@@ -24,7 +24,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 # -- Project information --
 changes: dict[str, dict] = keepachangelog.to_dict("../CHANGELOG.md")
 latest_version: str = [
-    v for v in changes.keys() if v not in ("Unreleased", "version_tag")
+    v for v in changes.keys() if v.lower() not in ("unreleased", "version_tag")
 ][0]
 
 author: str = __about__.__author__

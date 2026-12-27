@@ -12,7 +12,7 @@
 
 Plugin QGIS qui crée en quelques clics une mise en page de la France métropolitaine avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque encart est dans sa projection locale, avec des emprises, des échelles, une légende et des sources cohérentes.
 
-> **État du projet :** version 0.1.0 en préparation, expérimentale. Le plugin fonctionne, mais il n'est pas encore publié sur plugins.qgis.org.
+> **État du projet :** version 1.0.0, la première. Une question ou un problème : [ouvre un ticket](https://github.com/sylsta/qgis-france-outremer/issues).
 
 ## Fonctionnalités
 
@@ -37,7 +37,7 @@ Le [guide d'utilisation](docs/usage/guide.md) décrit chaque option. Les choix t
 
 ## Installation
 
-Le plugin n'est pas encore publié. Une fois publié, il s'installera depuis le gestionnaire d'extensions de QGIS. Voir la [documentation](https://sylsta.github.io/qgis-france-outremer/).
+Dans QGIS, menu *Extensions > Installer/Gérer les extensions…*, cherche « Carto France Outre-mer » et clique sur **Installer l'extension**. La [documentation](https://sylsta.github.io/qgis-france-outremer/) décrit aussi l'installation de la version de développement.
 
 ## Développement
 
@@ -63,8 +63,6 @@ pre-commit run -a
 - **Tester :** les tests unitaires, puis les tests QGIS dans les images Docker `qgis/qgis` : 3.40 (version minimale), `stable` (dernière version publiée, QGIS 4.x) et `latest` (version en développement, à titre d'avertissement : un échec n'y bloque pas).
 - **Package & Release :** un paquet à chaque commit sur `main`. À chaque tag, une release GitHub et la publication sur plugins.qgis.org, seulement si les tests passent et si le `CHANGELOG.md` a une section pour cette version.
 - **Documentation :** construite et publiée sur GitHub Pages.
-
-Pendant le développement, le dépôt est privé. Le déploiement de la documentation et le paquet de développement ne tournent que lorsque le dépôt est public, ou si la variable de dépôt `PAGES_ENABLED` vaut `true`.
 
 La publication sur plugins.qgis.org demande d'enregistrer les identifiants OSGeo comme secrets du dépôt, sous les noms `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`. Pour la documentation, la source de GitHub Pages doit être réglée sur « GitHub Actions ».
 

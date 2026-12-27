@@ -8,9 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 -->
 
-## 0.1.0 - 2026-12-26
+## 1.0.0 - 2026-12-27
 
-First release, experimental.
+First release.
 
 Maps and layout:
 
