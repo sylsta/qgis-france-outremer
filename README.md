@@ -12,6 +12,8 @@
 
 Plugin QGIS qui crée en quelques clics une mise en page de la France métropolitaine avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque encart est dans sa projection locale, avec des emprises, des échelles, une légende et des sources cohérentes.
 
+![Une mise en page créée par le plugin : la France métropolitaine, la Corse rapprochée et les cinq DROM en encarts sur la mer (données fictives)](docs/static/screenshots/fr/layout-sea-page.png)
+
 > **État du projet :** version 1.0.0, la première. Une question ou un problème : [ouvre un ticket](https://github.com/sylsta/qgis-france-outremer/issues).
 
 ## Fonctionnalités
@@ -27,6 +29,8 @@ Plugin QGIS qui crée en quelques clics une mise en page de la France métropoli
 - **Fonds de carte :** Natural Earth, IGN (Géoplateforme), OpenStreetMap, CARTO, OpenTopoMap et Esri, avec l'attribution écrite automatiquement dans les sources.
 - **Préréglages :** des jeux d'options enregistrés, à partager en JSON.
 - **Sorties :** une mise en page dans le projet, un export en modèle .qpt, et l'algorithme Processing « Créer une mise en page France et outre-mer », utilisable en modèle, par lot ou en script.
+
+![La fenêtre du plugin, onglet Territoires](docs/static/screenshots/fr/tab-territories-window.png)
 
 Le [guide d'utilisation](docs/usage/guide.md) décrit chaque option. Les choix techniques sont dans la [conception](docs/development/conception.md).
 

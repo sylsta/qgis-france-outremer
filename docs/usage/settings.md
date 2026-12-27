@@ -2,7 +2,7 @@
 
 The settings used by the plugin are integrated into QGIS `Settings` > ![QGIS mActionOptions](https://docs.qgis.org/3.40/en/_images/mActionOptions.png) `Options...` menu:
 
-![QGIS - General settings panel](https://docs.qgis.org/3.40/en/_images/options_general.png)
+![Settings of the plugin in the QGIS options](../static/screenshots/en/settings-window.png)
 
 ----
 
