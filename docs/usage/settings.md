@@ -1,30 +1,22 @@
-# Settings
+# Réglages
 
-The settings used by the plugin are integrated into QGIS `Settings` > ![QGIS mActionOptions](https://docs.qgis.org/3.40/en/_images/mActionOptions.png) `Options...` menu:
+Les options d'une carte se règlent dans la fenêtre du plugin, décrite dans le [guide](guide.md). Les réglages du plugin lui-même sont dans les options de QGIS : menu *Préférences > Options…*, page **Carto France Outre-mer (DROM & COM)**. Le menu du plugin y mène aussi.
 
-![Settings of the plugin in the QGIS options](../static/screenshots/en/settings-window.png)
+![La page du plugin dans les options de QGIS](../static/screenshots/fr/settings-window.png)
 
-----
+- **Aide** ouvre cette documentation, et **Signaler un problème** ouvre un ticket sur GitHub.
+- **Mode débogage** écrit plus de détails dans le journal des messages de QGIS. Active-le seulement pour chercher la cause d'un problème, car il ralentit le plugin.
+- **Rétablir les paramètres par défaut** remet ces réglages à zéro.
 
-## Environment variables
+## Variable d'environnement
 
-Most of parameters can be defined via environment variables. This allows plugin configuration to be managed directly by the IT Department or tools like [QGIS Deployment Toolbelt (QDT)](https://qgis-deployment.github.io/qgis-deployment-toolbelt-cli/jobs/environment_variables.html). It offers different scopes:
+Le mode débogage peut aussi être fixé par une variable d'environnement. Un service informatique peut ainsi le régler pour plusieurs postes, par exemple avec [QGIS Deployment Toolbelt](https://qgis-deployment.github.io/qgis-deployment-toolbelt-cli/jobs/environment_variables.html).
 
-- for every QGIS profiles on a computer (requires admin access level)
-- for every QGIS profiles in an user session
-- in a specific QGIS profile: see `Preferences` > `System` and `Environment variables` panel (see the [relevant section in the official documentation](https://docs.qgis.org/3.40/en/docs/user_manual/introduction/qgis_configuration.html#system-settings))
-- during a QGIS session only once: set it in the command line when launching QGIS, for example: `QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE=true qgis` or `env QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE=true qgis` depending on your system.
+| Réglage | Variable d'environnement | Valeur par défaut |
+|---|---|---|
+| Mode débogage | `QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE` | `False` |
 
-For example, in a classic Linux system, if you want to enable GitLab notifications and include QGIS and plugins in new issues for every QGIS profile in your user session, you can add the following lines to your `.bashrc`, `.zshrc`, or `.profile` file:
-
-```sh
-export QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE="true"
-```
-
-On Windows, it's even more simple, there is a GUI to set environment variables to both system (admin) and user scopes. Find it through your start menu.
-
-The following table lists the available parameters with their associated environment variable and default value:
-
-| Parameter         | Environment variable                         | Default value                |
-| :---------------- | :------------------------------------------: | :--------------------------: |
-| Enable debug mode | `QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE` | `False` |
+- **Pour un profil QGIS :** *Préférences > Options… > Système > Environnement*.
+- **Pour une seule session, sous Linux ou macOS :** `QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE=true qgis` dans un terminal.
+- **Pour toutes tes sessions, sous Linux :** ajoute `export QGIS_CARTO_FRANCE_OUTREMER_DEBUG_MODE="true"` à ton fichier `.profile`.
+- **Sous Windows :** cherche « variables d'environnement » dans le menu Démarrer.

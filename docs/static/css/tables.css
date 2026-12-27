@@ -1,0 +1,9 @@
+/* the theme keeps each cell on one line: long texts were cut on the right */
+.wy-table-responsive table td,
+.wy-table-responsive table th {
+  white-space: normal;
+}
+
+.rst-content table.docutils td code {
+  white-space: normal;
+}

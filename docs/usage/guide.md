@@ -28,6 +28,9 @@ Un préréglage enregistre toutes les options de la fenêtre sous un nom, par ex
 
 - **Choisir un préréglage** dans la liste en haut de la fenêtre remplit tous les onglets. Tu peux encore modifier les options avant de créer la mise en page.
 - **Le bouton Enregistrer**, à droite de la liste, enregistre les options actuelles sous un nom. Si ce nom existe déjà, la fenêtre demande confirmation avant de remplacer le préréglage.
+
+  ![Le nom du préréglage à enregistrer](../static/screenshots/fr/preset-save-window.png)
+
 - **Le bouton « … »** ouvre un menu pour mettre à jour, renommer ou supprimer le préréglage choisi, et pour importer ou exporter des préréglages.
 
 ![La liste des préréglages, le bouton Enregistrer et le menu « … »](../static/screenshots/fr/presets-window.png)
@@ -92,7 +95,13 @@ La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscul
 
 ![Échelle commune : les noms des petites îles sont au-dessus de leur cadre](../static/screenshots/fr/layout-common-page.png)
 
-L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, modifie cette variable dans les propriétés de la mise en page (*Mise en page > Propriétés de la mise en page… > Variables*) : toutes les cartes à l'échelle commune suivent.
+Quand un encart est trop petit, un message le signale dans QGIS après la création :
+
+![Le message signale que Mayotte est très petit à l'échelle commune](../static/screenshots/fr/messages-panel.png)
+
+L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, ouvre le panneau **Mise en page** du composeur, déplie **Variables** et modifie cette variable : toutes les cartes à l'échelle commune suivent.
+
+![La variable layout_scale dans le panneau Mise en page du composeur](../static/screenshots/fr/layout-scale-panel.png)
 
 ### La disposition des encarts
 
@@ -120,6 +129,8 @@ Pour les encarts en mer, le plugin essaie de nombreux rangements et garde celui 
 - **Taille de la métropole :** elle est aussi grande que la page le permet. Avec beaucoup de territoires, elle rétrécit de 10 % au plus, et seulement si les encarts y gagnent davantage. Si la place manque vraiment, elle est réduite par étapes, jusqu'à 1,7 fois.
 - **Mer inutile :** elle est coupée. Avec peu de territoires, le cadre est plus étroit que la page et centré. Coche **Ajuster la page au contenu** pour réduire aussi la page.
 - **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
+
+  ![La question posée quand des encarts ne tiennent pas en mer](../static/screenshots/fr/sea-overflow-window.png)
 
 Le titre et la barre d'échelle de la carte principale sont en haut à droite. La légende se place dans un coin libre, sans couvrir d'encart. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
 
@@ -171,19 +182,26 @@ Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France
 
 **Les mises en page déjà créées changent aussi de fond**, car elles suivent les couches visibles du projet ; un message les cite. Pour qu'une mise en page garde son fond, coche **Verrouiller les couches** quand tu la crées.
 
- Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
+Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
 
 ## Après la création
 
 La mise en page est une mise en page QGIS ordinaire, modifiable dans le composeur :
 
 - **Groupes :** chaque carte est groupée avec son titre et, s'il y en a une, sa barre d'échelle, pour se déplacer d'un bloc.
+
+  ![L'encart de la Guadeloupe, sélectionné avec son titre et sa barre d'échelle](../static/screenshots/fr/layout-group.png)
+
 - **Barres d'échelle :** leur longueur est une valeur ronde (1, 2 ou 5 × 10ⁿ, en km, ou en m sous 1 km).
 - **Modèle :** la case **Enregistrer aussi comme modèle de mise en page** l'enregistre en `.qpt` dans le dossier `composer_templates` du profil QGIS. Le modèle est ensuite proposé dans le gestionnaire de mises en page.
 
 ## Algorithme Processing
 
 Dans la boîte à outils Traitements : groupe *Carto France Outre-mer (DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
+
+![L'algorithme dans la boîte à outils de traitements](../static/screenshots/fr/toolbox.png)
+
+Un double-clic ouvre sa fenêtre :
 
 ![La fenêtre de l'algorithme](../static/screenshots/fr/processing-window.png)
 

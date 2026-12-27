@@ -13,7 +13,16 @@ python -m pip install -U -r requirements/documentation.txt
 sphinx-build -b html -d docs/_build/cache -j auto -q docs docs/_build/html
 ```
 
-Open `docs/_build/index.html` in a web browser.
+Open `docs/_build/html/index.html` in a web browser.
+
+## Read the Docs
+
+The site is built by [Read the Docs](https://readthedocs.org/) from `.readthedocs.yaml`, at each push on `main` (version `latest`) and at each tag (version `stable`). It builds from the `docs/` folder. To check the same build before pushing:
+
+```bash
+cd docs
+python -m sphinx -T -b html -d _build/doctrees -D language=fr . _build/html
+```
 
 ## Write documentation using live render
 
