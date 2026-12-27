@@ -12,7 +12,7 @@ description[EN]=Print layouts of metropolitan France with its overseas territori
 about[EN]=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources.
 
 icon=resources/images/icon.png
-tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartography
+tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartography,cartographie,composeur d'impression, cartouche, encarts
 
 # credits and contact
 author=Sylvain Théry - UMR5281 - ART-Dev
