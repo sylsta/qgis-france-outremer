@@ -27,6 +27,7 @@ Maps and layout:
 Texts, legend and basemaps:
 
 - Titles, round-length scale bars, sources, author, and a legend without basemaps, measured so that it covers no inset map
+- Name of each territory inside its frame, or above it when it would hide too much of a small inset
 - Map language: names of the territories, default texts and scale units in English, French or any language with a translation file, independently of the language of QGIS
 - Title, sources and author in HTML if wanted
 - Basemaps: Natural Earth (3 styles, downloaded once), IGN Géoplateforme (Plan IGN vector and raster tiles, orthophotos), and XYZ tiles from OpenStreetMap data and Esri; the sources mention the basemaps the maps really show, and a message lists the insets a basemap does not cover

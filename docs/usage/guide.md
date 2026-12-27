@@ -90,6 +90,8 @@ La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscul
 | Échelles indépendantes | Chaque encart est cadré au mieux, avec sa propre barre d'échelle. |
 | Mixte | La métropole et les DROM à l'échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle. |
 
+![Échelle commune : les noms des petites îles sont au-dessus de leur cadre](../static/screenshots/fr/layout-common-page.png)
+
 L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, modifie cette variable dans les propriétés de la mise en page (*Mise en page > Propriétés de la mise en page… > Variables*) : toutes les cartes à l'échelle commune suivent.
 
 ### La disposition des encarts
@@ -101,6 +103,8 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 - **En bandeau en bas :** même principe, sous la carte principale. Ce choix convient mieux aux pages en portrait.
 
   ![Encarts en bandeau en bas d'une page A4 en portrait](../static/screenshots/fr/layout-band-page.png)
+
+Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus large que le cadre, ou s'il cache plus de 15 % de la carte, il passe au-dessus : c'est le cas des petites îles à l'échelle commune.
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 

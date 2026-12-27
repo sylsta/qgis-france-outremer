@@ -157,10 +157,12 @@ Le choix de `core/` a été confirmé face à deux alternatives :
 1. **Zones de la page :** une marge, un bandeau de titre en haut, une ligne de sources en bas, et le reste pour les cartes.
 2. **Place laissée par la métropole :** la carte principale est d'abord calculée à sa taille maximale sur la page. La place qu'elle laisse sur le côté (ou en bas pour un bandeau) revient aux encarts, avec un minimum de 25 à 45 mm. En A4 paysage, cela fait environ 85 mm.
 3. **Colonnes d'encarts :** les encarts sont répartis, dans l'ordre d'affichage, sur 1 à 4 sous-colonnes (sous-rangées dans un bandeau). Toutes les répartitions sont évaluées, et on garde celle qui donne les cartes les plus grandes : d'abord la plus grande échelle commune, puis les encarts indépendants les plus grands.
-4. **Largeur des sous-colonnes :** une sous-colonne d'encarts à l'échelle commune est juste assez large pour son encart le plus large. Le reste est partagé entre les sous-colonnes d'encarts cadrés indépendamment, qui en prennent toute la largeur.
-5. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
-6. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
-7. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
+4. **Noms des petits encarts :** le nom d'un encart passe au-dessus de son cadre s'il est plus large que lui ou s'il cache plus de 15 % de la carte (`MAX_NAME_SHARE`). La place du nom, mesurée par QGIS, est réservée avec celle du cadre : la « cellule » (`Composition.cells`) est ce qui compte pour les écarts, l'alignement et la légende, dans les trois dispositions.
+5. **Épaisseur de la colonne :** elle part de la place que laisse la métropole et s'agrandit, jusqu'à la moitié de la page, si les encarts n'y tiennent pas ou si cela permet une échelle commune plus grande. Les encarts cadrés indépendamment gardent si possible au moins 15 mm (`GOOD_FREE_SIZE_MM`).
+6. **Largeur des sous-colonnes :** une sous-colonne d'encarts à l'échelle commune est juste assez large pour son encart le plus large. Le reste est partagé entre les sous-colonnes d'encarts cadrés indépendamment, qui en prennent toute la largeur.
+7. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
+8. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
+9. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
 
 Le cadre principal est ensuite resserré sur la métropole à son échelle, et centré dans sa zone : il n'y a plus de bande vide entre les encarts et la métropole. La légende va dans l'espace libre sous les encarts si elle y tient, sinon dans le coin bas gauche du cadre principal. L'option « Ajuster la page au contenu » réduit la page autour de tous les éléments, avec une marge de 8 mm.
 

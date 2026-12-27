@@ -468,7 +468,7 @@ class Studio:
             window.tab_main.setCurrentWidget(getattr(window, name))
             return prepare(window) if prepare else None
 
-        self.dialog(self.plugin.open_main_dialog, bring, size=(860, 610))
+        self.dialog(self.plugin.open_main_dialog, bring)
 
     def designer(self, options):
         """The layout designer on a new layout, then its page alone."""
@@ -560,6 +560,10 @@ class Studio:
     @shot("layout-column")
     def layout_column(self):
         self.designer(self.with_com())
+
+    @shot("layout-common")
+    def layout_common(self):
+        self.designer(self.options())
 
     @shot("layout-band")
     def layout_band(self):
