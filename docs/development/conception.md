@@ -1,6 +1,6 @@
 # Conception
 
-*Statut : version 0.1.0 en préparation. Les fonctions décrites ici sont en place, sauf celles de la section 6, « Pas encore fait ». Dernière mise à jour : 26 décembre 2026.*
+*Statut : version 1.0.0. Les fonctions décrites ici sont en place, sauf celles de la section 6, « Pas encore fait ». Dernière mise à jour : 27 décembre 2026.*
 
 ## 0. Décisions prises
 
@@ -16,7 +16,7 @@
 | Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
 | IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
 | Publication | plugins.qgis.org à chaque tag, si les tests passent ; documentation sur GitHub Pages |
-| Visibilité du dépôt | Privé pendant le développement, rendu public juste avant la première publication |
+| Visibilité du dépôt | Public depuis le 27 décembre 2026, privé pendant le développement |
 | SCR des Antilles | EPSG:5490 (RGAF09 / UTM 20N) |
 | Intégration QGIS | Sous-menu dans le menu Extensions, barre d'outils propre, icône propre |
 
@@ -30,11 +30,11 @@
 - **`metadata.txt` :** l'ancienne clé `supportsQt6` n'est plus reconnue. Seul `qgisMaximumVersion=4.99` déclare la compatibilité QGIS 4.
 - **Intégration continue :** le workflow `linter.yml` lance le vérificateur PyQGIS 4 (`pyqt5_to_pyqt6.py`), et `tester.yml` exécute les tests QGIS sous 3.40, sous la dernière version publiée (`stable`) et, à titre d'avertissement, sous la version en développement (`latest`).
 
-### Conséquences du dépôt privé pendant le développement
+### Publication et visibilité du dépôt
 
 - **GitHub Pages** n'est pas disponible pour un dépôt privé sur un compte gratuit. Le déploiement de la documentation (`documentation.yml`) et le job de paquet de `package_and_release.yml`, qui construit l'adresse `plugins.xml` à partir de Pages, ne s'exécutent donc que si le dépôt est public. La documentation est quand même construite à chaque commit, ce qui vérifie qu'elle compile.
 - **Si le compte permet Pages sur un dépôt privé**, il suffit de créer la variable de dépôt `PAGES_ENABLED` avec la valeur `true` (*Settings > Secrets and variables > Actions*, onglet *Variables*) pour réactiver ces étapes.
-- **Avant la première publication :** rendre le dépôt public, choisir « GitHub Actions » comme source de Pages et ajouter les secrets `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`. plugins.qgis.org demande un code source accessible publiquement.
+- **Pour publier :** le dépôt est public, la source de Pages est « GitHub Actions » et les secrets `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` sont nécessaires. plugins.qgis.org vérifie que les liens de `metadata.txt` (dépôt, tickets, page d'accueil) répondent : la documentation doit donc être en ligne avant le tag.
 - **Les GitHub Actions** consomment un quota de minutes sur un dépôt privé. Les tests dans les images Docker de QGIS sont les plus coûteux.
 
 ## 1. Objectif

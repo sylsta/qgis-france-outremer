@@ -9,10 +9,16 @@ Il s'utilise de deux façons :
 
 Dans les deux cas, la mise en page est ajoutée au projet. Les cartes affichent les couches du projet, quel que soit leur SCR : des données en EPSG:4326 conviennent.
 
+![Une mise en page ouverte dans le composeur, avec les encarts en mer](../static/screenshots/fr/layout-sea.png)
+
+Les données des captures de ce guide sont fictives.
+
 ## Ouvrir la fenêtre
 
 - **Menu :** *Extensions > Carto France Outre-mer (DROM & COM) > Créer une mise en page…*
 - **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, fais un clic droit dans une zone de barres d'outils et coche « Carto France Outre-mer (DROM & COM) ».
+
+![Le menu du plugin dans le menu Extensions, et sa barre d'outils](../static/screenshots/fr/menu.png)
 
 La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Tes choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
 
@@ -24,9 +30,13 @@ Un préréglage enregistre toutes les options de la fenêtre sous un nom, par ex
 - **Le bouton Enregistrer**, à droite de la liste, enregistre les options actuelles sous un nom. Si ce nom existe déjà, la fenêtre demande confirmation avant de remplacer le préréglage.
 - **Le bouton « … »** ouvre un menu pour mettre à jour, renommer ou supprimer le préréglage choisi, et pour importer ou exporter des préréglages.
 
+![La liste des préréglages, le bouton Enregistrer et le menu « … »](../static/screenshots/fr/presets-window.png)
+
 Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans tous les projets. Pour les partager, exporte-les dans un fichier `.json`, puis importe ce fichier sur un autre poste. À l'import, si des préréglages portent déjà le même nom, la fenêtre propose de les remplacer ou de les garder et d'importer seulement les autres.
 
 ## Onglet Territoires
+
+![L'onglet Territoires](../static/screenshots/fr/tab-territories-window.png)
 
 ### La Corse
 
@@ -70,6 +80,8 @@ La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscul
 
 ## Onglet Échelle et disposition
 
+![L'onglet Échelle et disposition](../static/screenshots/fr/tab-scale-window.png)
+
 ### Le mode d'échelle
 
 | Mode | Usage |
@@ -83,11 +95,18 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 ### La disposition des encarts
 
 - **En colonne à gauche :** les encarts occupent la place que la métropole laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes.
+
+  ![Encarts en colonne à gauche : tous les territoires sur une page A3](../static/screenshots/fr/layout-column-page.png)
+
 - **En bandeau en bas :** même principe, sous la carte principale. Ce choix convient mieux aux pages en portrait.
+
+  ![Encarts en bandeau en bas d'une page A4 en portrait](../static/screenshots/fr/layout-band-page.png)
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
 - **Sur la carte principale, en mer :** la carte principale occupe toute la page et les encarts se posent dessus, là où il n'y a pas la France.
+
+  ![Encarts en mer, sur la carte principale](../static/screenshots/fr/layout-sea-page.png)
 
 Pour les encarts en mer, l'emprise de la métropole s'agrandit jusqu'à la forme de la page, surtout vers l'ouest. Quand la Corse est rapprochée ou dans un encart, la carte s'arrête avant la vraie Corse, pour que l'île n'apparaisse pas deux fois. Les encarts se placent dans des zones définies à l'avance, en mer ou sur les pays voisins, à au moins 8 km des côtes et des frontières françaises (plus de 14 km partout, sauf en Manche) :
 
@@ -118,6 +137,8 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 
 ## Onglet Habillage
 
+![L'onglet Habillage](../static/screenshots/fr/tab-texts-window.png)
+
 - **Nom de la mise en page :** si ce nom existe déjà dans le projet, un numéro est ajouté, par exemple « (2) ».
 - **Langue de la carte :** langue des noms des territoires, des textes par défaut (titre, sources, auteur, légende) et des unités des barres d'échelle. La liste propose l'anglais et les langues dont l'extension a un fichier de traduction. Quand tu changes de langue, un texte resté à sa valeur par défaut passe dans la nouvelle langue ; un texte que tu as saisi est conservé.
 - **Titre** et **Sources :** l'attribution du fond de carte est ajoutée automatiquement sous les sources.
@@ -131,6 +152,8 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 La légende se place sous les encarts si elle y tient, sinon dans le coin bas gauche de la carte principale.
 
 ## Onglet Fond de carte
+
+![L'onglet Fond de carte](../static/screenshots/fr/tab-basemap-window.png)
 
 | Fond | Source et licence | Couverture | Remarques |
 |---|---|---|---|
@@ -165,6 +188,8 @@ La mise en page est une mise en page QGIS ordinaire, modifiable dans le composeu
 ## Algorithme Processing
 
 Dans la boîte à outils Traitements : groupe *Carto France Outre-mer (DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
+
+![La fenêtre de l'algorithme](../static/screenshots/fr/processing-window.png)
 
 Ses paramètres reprennent les options de la fenêtre :
 
