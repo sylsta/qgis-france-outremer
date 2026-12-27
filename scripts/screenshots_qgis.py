@@ -4,10 +4,11 @@ Started by ``screenshots.py`` (``qgis --code``), never by hand: it refuses any o
 profile than the throw-away one made for it.
 
 Each picture is a method of :class:`Studio` registered with ``@shot``: to add one, write
-a method that brings the plugin to the wanted state and calls ``whole``, ``dialog`` or
-``designer``. A window gives two pictures: QGIS as a whole with the window over it, which
-has the size asked, to the pixel, and the window alone (``-window``). A picture that
-fails is reported and does not stop the next ones.
+a method that brings the plugin to the wanted state and calls ``dialog``, ``tab``,
+``panel`` or ``designer``. A window gives two pictures: QGIS as a whole with the window
+over it, which has the size asked, to the pixel, and the window alone (``-window``). So
+does a panel (``-panel``). A picture that fails is reported and does not stop the next
+ones.
 """
 
 # standard
@@ -20,12 +21,14 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import (
+    Qgis,
     QgsApplication,
     QgsCategorizedSymbolRenderer,
     QgsCoordinateReferenceSystem,
     QgsFeature,
     QgsGeometry,
     QgsLayoutExporter,
+    QgsLayoutItemGroup,
     QgsMarkerSymbol,
     QgsPointXY,
     QgsProject,
@@ -35,7 +38,15 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QPoint, QRect, QSize, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QImage, QPainter, QPalette
-from qgis.PyQt.QtWidgets import QApplication, QDialog, QDockWidget
+from qgis.PyQt.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDockWidget,
+    QLineEdit,
+    QScrollArea,
+    QTreeView,
+    QWidget,
+)
 from qgis.utils import iface, plugins
 
 # ############################################################################
@@ -470,8 +481,23 @@ class Studio:
 
         self.dialog(self.plugin.open_main_dialog, bring)
 
-    def designer(self, options):
-        """The layout designer on a new layout, then its page alone."""
+    def new_window(self):
+        """The main window of the plugin, not shown: to open the windows it asks."""
+        from carto_france_outremer.gui.dlg_main import DlgMain
+
+        return DlgMain(iface=iface, parent=self.main)
+
+    def panel(self, widget, window=None):
+        """The whole window as it is, then one of its panels alone."""
+        self.save(self.photograph(window or self.main))
+        self.save(self.photograph(widget), "-panel")
+
+    def designer(self, options, prepare=None):
+        """The layout designer on a new layout, then its page alone.
+
+        :param prepare: function that brings the designer to the wanted state, from its
+            window and the layout; it returns the panel to show alone instead of the page
+        """
         from carto_france_outremer.core.layout_builder import LayoutBuilder
 
         result = LayoutBuilder(self.project).build(options)
@@ -487,9 +513,19 @@ class Studio:
             pump(4)
             designer.messageBar().clearWidgets()
             pump()
-            self.save(self.photograph(window))
+            if prepare:
+                widget = prepare(window, result.layout)
+                pump(1)
+                self.panel(widget, window)
+            else:
+                self.save(self.photograph(window))
         finally:
             designer.close()
+            if prepare:
+                self.project.layoutManager().removeLayout(result.layout)
+                pump()
+        if prepare:
+            return
         page = result.layout.pageCollection().page(0).pageSize()
         dpi = PAGE_SIZE * self.scale * 25.4 / max(page.width(), page.height())
         self.save(
@@ -547,6 +583,15 @@ class Studio:
     def tab_basemap(self):
         self.tab("tab_basemap", self.options())
 
+    @shot("basemaps")
+    def basemaps(self):
+        def unfold(window):
+            window.cbb_basemap.showPopup()
+            pump()
+            return [window.cbb_basemap.view().window()]
+
+        self.tab("tab_basemap", self.options(), unfold)
+
     @shot("presets")
     def presets(self):
         def unfold(window):
@@ -556,6 +601,106 @@ class Studio:
             return [button.menu()]
 
         self.tab("tab_territories", self.with_com(), unfold)
+
+    @shot("preset-save")
+    def preset_save(self):
+        window = self.new_window()
+        window.apply_options(self.options())
+        # wide enough for its title
+        self.dialog(window._ask_save_preset, size=(420, 130))
+        window.deleteLater()
+
+    @shot("sea-overflow")
+    def sea_overflow(self):
+        from carto_france_outremer.core.composition import Arrangement, ScaleMode
+        from carto_france_outremer.core.layout_builder import (
+            LayoutBuilder,
+            SeaOverflowError,
+        )
+
+        options = self.options(
+            territories=self.everyone(),
+            arrangement=Arrangement.SEA,
+            scale_mode=ScaleMode.COMMON,
+        )
+        try:
+            LayoutBuilder(self.project).build(options, add_to_project=False)
+        except SeaOverflowError as err:
+            count = err.count
+        else:
+            raise RuntimeError("every inset fits in the sea: nothing is asked")
+        window = self.new_window()
+        self.dialog(lambda: window.ask_sea_overflow(count))
+        window.deleteLater()
+
+    @shot("messages")
+    def messages(self):
+        from carto_france_outremer.core.layout_builder import LayoutBuilder
+
+        result = LayoutBuilder(self.project).build(self.options(), add_to_project=False)
+        window = self.new_window()
+        layers = self.main.findChild(QDockWidget, "Layers")
+        layers.hide()  # room for the message on one line
+        try:
+            self.hold_size()
+            self.settle()
+            for message in result.messages:
+                window.log(
+                    message=message, log_level=Qgis.MessageLevel.Warning, push=True
+                )
+            pump(1)
+            self.save(self.photograph(self.main))
+            # without its right end, empty: the text stays readable in a page
+            bar = self.photograph(iface.messageBar())
+            self.save(bar.copy(0, 0, 1020 * self.scale, bar.height()), "-panel")
+        finally:
+            layers.show()
+            self.settle()
+            window.deleteLater()
+
+    @shot("layout-group")
+    def layout_group(self):
+        """A map of the layout is selected with its name and its scale bar."""
+        from carto_france_outremer.core.composition import ScaleMode
+
+        def select(window, layout):
+            groups = [i for i in layout.items() if isinstance(i, QgsLayoutItemGroup)]
+            group = next(g for g in groups if g.id().endswith("Guadeloupe"))
+            layout.setSelectedItem(group)
+            return window.findChild(QDockWidget, "ItemsDock")
+
+        self.designer(self.options(scale_mode=ScaleMode.INDEPENDENT), select)
+
+    @shot("layout-scale")
+    def layout_scale(self):
+        """The variable of the common scale, in the properties of the layout."""
+
+        def scroll(window, _layout):
+            dock = window.findChild(QDockWidget, "LayoutDock")
+            dock.raise_()
+            pump()
+            # by the name of their class: QGIS does not find them by their type
+            widgets = {
+                w: w.metaObject().className() for w in dock.findChildren(QWidget)
+            }
+            editor = next(
+                w for w, c in widgets.items() if c == "QgsVariableEditorWidget"
+            )
+            for widget, name in widgets.items():
+                if name.startswith("QgsCollapsibleGroupBox"):
+                    widget.setProperty("collapsed", not widget.isAncestorOf(editor))
+            pump()
+            tree = editor.findChild(QTreeView)
+            tree.setColumnWidth(0, 150)
+            tree.scrollToBottom()
+            for area in dock.findChildren(QScrollArea):
+                if area.isAncestorOf(editor):
+                    area.verticalScrollBar().setValue(
+                        area.verticalScrollBar().maximum()
+                    )
+            return dock
+
+        self.designer(self.options(), scroll)
 
     @shot("layout-column")
     def layout_column(self):
@@ -588,6 +733,26 @@ class Studio:
         self.designer(
             self.options(arrangement=Arrangement.SEA, scale_mode=ScaleMode.INDEPENDENT)
         )
+
+    @shot("toolbox")
+    def toolbox(self):
+        """The algorithm in the Processing toolbox."""
+        toolbox = getattr(plugins["processing"], "toolbox", None)  # QGIS 3
+        name = "ProcessingToolboxDockWidget"  # QGIS 4
+        dock = toolbox or self.main.findChild(QDockWidget, name)
+        dock.show()
+        dock.raise_()
+        width = round(ORDER["size"][0] * 0.3)
+        self.main.resizeDocks([dock], [width], Qt.Orientation.Horizontal)
+        dock.findChild(QLineEdit).setText(text("outre-mer", "overseas"))
+        pump(1)
+        dock.findChild(QTreeView).expandAll()
+        try:
+            self.hold_size()
+            self.settle()
+            self.panel(dock)
+        finally:
+            dock.hide()
 
     @shot("processing")
     def processing(self):

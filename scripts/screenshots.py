@@ -54,8 +54,8 @@ LOCALES = {"fr": "fr_FR", "en": "en_US"}
 # size of the pictures of QGIS as a whole, in pixels
 SIZE = "1280x900"
 
-# end of the names of the others: a window or a page alone, at its own size
-ALONE = ("-window.png", "-page.png")
+# end of the names of the others: a window, a panel or a page alone, at its own size
+ALONE = ("-window.png", "-panel.png", "-page.png")
 
 # pictures shown by the pages of the documentation, one folder per language
 DOCS_PICTURES = "docs/static/screenshots"
@@ -115,7 +115,8 @@ def not_compiled(asked: list[str]) -> list[str]:
 def pictures_of_the_docs() -> list[str]:
     """Pictures that the README and the documentation show, as "fr/layout-sea.png"."""
     link = re.compile(r"static/screenshots/([a-z_A-Z]+/[\w-]+\.png)")
-    pages = [DIR_ROOT / "README.md", *(DIR_ROOT / "docs").glob("*/*.md")]
+    docs = DIR_ROOT / "docs"
+    pages = [DIR_ROOT / "README.md", *docs.glob("*.md"), *docs.glob("*/*.md")]
     return sorted(
         {name for page in pages for name in link.findall(page.read_text("utf-8"))}
     )
