@@ -9,7 +9,7 @@ description[FR]=Créé des cartes de la France hexagonale et des territoires d'O
 about[FR]=Crée en quelques clics une mise en page pour impression présentant la France métropolitaine ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Elles utilisent leur propre projection locale, emprise, échelle, légende et source.
 
 description[EN]=Print layouts of metropolitan France with its overseas territories  as inset maps.
-about=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources.
+about[EN]=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources.
 
 icon=resources/images/icon.png
 tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartography
