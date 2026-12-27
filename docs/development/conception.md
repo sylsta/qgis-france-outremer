@@ -15,7 +15,7 @@
 | Logique métier | Sous-paquet `core/`, ajouté au modèle Oslandia (dont les dossiers restent intacts) ; données dans `resources/data/` |
 | Qualité | Flake8 et PyLint (`linters/pylintrc`), Black, isort, Ruff, pre-commit |
 | IDE | Configuration PyCharm partagée dans `.idea/` (style, inspections, exécutions) |
-| Publication | plugins.qgis.org à chaque tag, si les tests passent ; documentation sur GitHub Pages |
+| Publication | plugins.qgis.org à chaque tag, si les tests passent ; documentation sur Read the Docs, à chaque commit |
 | Visibilité du dépôt | Public depuis le 27 décembre 2026, privé pendant le développement |
 | SCR des Antilles | EPSG:5490 (RGAF09 / UTM 20N) |
 | Intégration QGIS | Sous-menu dans le menu Extensions, barre d'outils propre, icône propre |
@@ -32,7 +32,8 @@
 
 ### Publication et visibilité du dépôt
 
-- **GitHub Pages** n'est pas disponible pour un dépôt privé sur un compte gratuit. Le déploiement de la documentation (`documentation.yml`) et le job de paquet de `package_and_release.yml`, qui construit l'adresse `plugins.xml` à partir de Pages, ne s'exécutent donc que si le dépôt est public. La documentation est quand même construite à chaque commit, ce qui vérifie qu'elle compile.
+- **La documentation** est construite par Read the Docs (`.readthedocs.yaml`).
+- **GitHub Pages** ne garde que le dépôt d'extensions de la version de développement (`plugins.xml` et le paquet, déposés par `pages.yml`) et renvoie les anciennes adresses de la documentation vers Read the Docs. Pages n'est pas disponible pour un dépôt privé sur un compte gratuit : le job de paquet de `package_and_release.yml`, qui construit l'adresse `plugins.xml` à partir de Pages, ne s'exécute que si le dépôt est public.
 - **Si le compte permet Pages sur un dépôt privé**, il suffit de créer la variable de dépôt `PAGES_ENABLED` avec la valeur `true` (*Settings > Secrets and variables > Actions*, onglet *Variables*) pour réactiver ces étapes.
 - **Pour publier :** le dépôt est public, la source de Pages est « GitHub Actions » et les secrets `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` sont nécessaires. plugins.qgis.org vérifie que les liens de `metadata.txt` (dépôt, tickets, page d'accueil) répondent : la documentation doit donc être en ligne avant le tag.
 - **Les GitHub Actions** consomment un quota de minutes sur un dépôt privé. Les tests dans les images Docker de QGIS sont les plus coûteux.

@@ -2,5 +2,5 @@ blank_issues_enabled: true
 
 contact_links:
   - name: Documentation
-    url: https://sylsta.github.io/qgis-france-outremer/
+    url: https://qgis-france-outremer.readthedocs.io/
     about: Please read carefully the documentation before to submit an issue.

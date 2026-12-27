@@ -17,7 +17,7 @@ tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartograph
 # credits and contact
 author=Sylvain Théry - UMR5281 - ART-Dev
 email=sylvain.thery@cnrs.fr
-homepage=https://sylsta.github.io/qgis-france-outremer/
+homepage=https://qgis-france-outremer.readthedocs.io/
 repository=https://github.com/sylsta/qgis-france-outremer
 tracker=https://github.com/sylsta/qgis-france-outremer/issues/
 
