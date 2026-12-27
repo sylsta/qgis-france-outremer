@@ -22,6 +22,8 @@ Les données des captures de ce guide sont fictives.
 
 La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Tes choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
 
+Les deux boutons **Aide**, en haut à droite et en bas à gauche, et la touche F1 ouvrent ce guide à la section de l'onglet affiché.
+
 ## Préréglages
 
 Un préréglage enregistre toutes les options de la fenêtre sous un nom, par exemple « DROM seuls A4 » ou « France + COM A3 ». Les couches de la légende et le thème de carte n'en font pas partie, car ils dépendent du projet.

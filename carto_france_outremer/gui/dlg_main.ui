@@ -53,6 +53,29 @@
        </property>
       </widget>
      </item>
+     <item>
+      <widget class="QFrame" name="lin_help">
+       <property name="frameShape">
+        <enum>QFrame::VLine</enum>
+       </property>
+       <property name="frameShadow">
+        <enum>QFrame::Sunken</enum>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QToolButton" name="btn_help_top">
+       <property name="toolTip">
+        <string>Open the user guide at the section of this tab (F1)</string>
+       </property>
+       <property name="text">
+        <string>Help</string>
+       </property>
+       <property name="toolButtonStyle">
+        <enum>Qt::ToolButtonTextBesideIcon</enum>
+       </property>
+      </widget>
+     </item>
     </layout>
    </item>
    <item>
@@ -469,11 +492,31 @@
     </widget>
    </item>
    <item>
-    <widget class="QDialogButtonBox" name="btn_box">
-     <property name="standardButtons">
-      <set>QDialogButtonBox::Close</set>
-     </property>
-    </widget>
+    <layout class="QHBoxLayout" name="lyt_buttons">
+     <item>
+      <widget class="QPushButton" name="btn_help">
+       <property name="toolTip">
+        <string>Open the user guide at the section of this tab (F1)</string>
+       </property>
+       <property name="text">
+        <string>Help</string>
+       </property>
+       <property name="shortcut">
+        <string notr="true">F1</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QDialogButtonBox" name="btn_box">
+       <property name="standardButtons">
+        <set>QDialogButtonBox::Close</set>
+       </property>
+      </widget>
+     </item>
+    </layout>
    </item>
   </layout>
  </widget>

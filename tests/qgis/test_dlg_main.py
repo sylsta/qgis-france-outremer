@@ -8,12 +8,17 @@
 """
 
 # standard
+import re
 import tempfile
+import unicodedata
 from pathlib import Path
+from unittest.mock import patch
 
 # PyQGIS
 from qgis.core import QgsLayoutItemMap, QgsProject, QgsSettings, QgsVectorLayer
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QFont
+from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication
 from qgis.testing import start_app, unittest
 
@@ -26,6 +31,8 @@ from carto_france_outremer.core.layout_builder import (
 )
 from carto_france_outremer.core.presets import PRESETS_KEY, write_preset_file
 from carto_france_outremer.gui.dlg_main import SETTINGS_KEY, DlgMain
+
+GUIDE = Path(__file__).parents[2] / "docs" / "usage" / "guide.md"
 
 start_app()
 
@@ -196,6 +203,43 @@ class TestDlgMain(unittest.TestCase):
         self.assertIsNotNone(self.project.layoutManager().layoutByName("Sea test"))
         # the choice is asked again next time: it is not remembered
         self.assertFalse(DlgMain().options().sea_overflow)
+
+    def test_help_at_the_section_of_the_tab(self):
+        """Both buttons and F1 open the guide at a section that exists, on each tab."""
+        headings = re.findall(r"^## (.+)$", GUIDE.read_text("utf-8"), re.MULTILINE)
+        anchors = set()
+        for heading in headings:  # as Sphinx does
+            text = unicodedata.normalize("NFKD", heading.lower())
+            text = text.encode("ascii", "ignore").decode()
+            anchors.add(re.sub(r"[^a-z0-9]+", "-", text).strip("-"))
+        dialog = DlgMain()
+        dialog.show()
+        sections = []
+        with patch(
+            "carto_france_outremer.gui.dlg_main.QDesktopServices.openUrl"
+        ) as opened:
+            for index in range(dialog.tab_main.count()):
+                dialog.tab_main.setCurrentIndex(index)
+                dialog.btn_help.click()
+                url = opened.call_args.args[0]
+                self.assertTrue(url.toString().startswith("https://"))
+                self.assertIn("/usage/guide.html#", url.toString())
+                self.assertIn(url.fragment(), anchors)
+                sections.append(url.fragment())
+            self.assertEqual(len(set(sections)), dialog.tab_main.count())
+            opened.reset_mock()
+            dialog.btn_help_top.click()
+            self.assertEqual(opened.call_args.args[0], url)
+            opened.reset_mock()
+            dialog.activateWindow()
+            QApplication.processEvents()
+            QTest.keyClick(dialog, Qt.Key.Key_F1)
+            QTest.qWait(300)  # the button is pressed, then released
+            opened.assert_called_once()
+        # Enter still creates the layout
+        self.assertTrue(dialog.btn_create.isDefault())
+        self.assertFalse(dialog.btn_help.isDefault())
+        dialog.close()
 
     def test_arrow_buttons(self):
         """The buttons themselves move the selected inset."""

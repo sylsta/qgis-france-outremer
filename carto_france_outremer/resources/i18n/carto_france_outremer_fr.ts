@@ -4,6 +4,14 @@
 <context>
     <name>dlg_carto_france_outremer_main</name>
     <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Open the user guide at the section of this tab (F1)</source>
+        <translation>Ouvrir le guide d'utilisation à la section de cet onglet (F1)</translation>
+    </message>
+    <message>
         <source>Lock layers</source>
         <translation>Verrouiller les couches</translation>
     </message>

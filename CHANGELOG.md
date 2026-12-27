@@ -39,5 +39,6 @@ Around the layout:
 - Export as a layout template (`.qpt`)
 - Processing algorithm "Create a layout of France and overseas territories" for models, batch mode and scripts, with the same options
 - Main dialog in 4 tabs, plugin menu entry and dedicated toolbar, choices remembered
+- Help buttons and F1 in the main dialog: they open the user guide at the section of the current tab
 - French translation
 - Compatible with QGIS 3.40 LTR and QGIS 4.x; tested on QGIS 3.40, the latest release and the development version

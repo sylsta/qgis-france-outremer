@@ -22,8 +22,8 @@ from qgis.core import (
     QgsVectorLayer,
 )
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import QCoreApplication, Qt
-from qgis.PyQt.QtGui import QCursor, QIcon
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QUrl
+from qgis.PyQt.QtGui import QCursor, QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -39,7 +39,11 @@ from qgis.PyQt.QtWidgets import (
 )
 
 # project
-from carto_france_outremer.__about__ import __icon_path__, __title__
+from carto_france_outremer.__about__ import (
+    __icon_path__,
+    __title__,
+    __uri_homepage__,
+)
 from carto_france_outremer.core.basemaps import (
     IGN_ORTHOPHOTOS,
     NATURAL_EARTH,
@@ -100,6 +104,16 @@ translate = QCoreApplication.translate
 SETTINGS_KEY = "plugins/carto_france_outremer/last_options"
 POLYNESIA_ID = "polynesie_francaise"
 
+# user guide: Read the Docs sends /page/ to the default version of the documentation
+GUIDE_PAGE = "page/usage/guide.html"
+# section of the guide on each tab (anchors made from the headings of the page)
+GUIDE_SECTIONS = {
+    "tab_territories": "onglet-territoires",
+    "tab_scale_layout": "onglet-echelle-et-disposition",
+    "tab_decorations": "onglet-habillage",
+    "tab_basemap": "onglet-fond-de-carte",
+}
+
 # ############################################################################
 # ########## Functions #############
 # ##################################
@@ -158,6 +172,9 @@ class DlgMain(QDialog):
             QDialogButtonBox.ButtonRole.AcceptRole,
         )
         self.btn_create.setDefault(True)
+        for button in (self.btn_help, self.btn_help_top):
+            button.setIcon(QgsApplication.getThemeIcon("mActionHelpContents.svg"))
+            button.clicked.connect(self.open_help)
         self.btn_box.accepted.connect(self.create_layout)
         self.btn_box.rejected.connect(self.reject)
         self.chk_legend.toggled.connect(self._update_enabled_widgets)
@@ -763,6 +780,15 @@ class DlgMain(QDialog):
             message.format(count),
         )
         return answer == QMessageBox.StandardButton.Yes
+
+    def help_url(self) -> QUrl:
+        """Address of the user guide, at the section of the current tab."""
+        section = GUIDE_SECTIONS[self.tab_main.currentWidget().objectName()]
+        return QUrl(f"{__uri_homepage__.rstrip('/')}/{GUIDE_PAGE}#{section}")
+
+    def open_help(self) -> None:
+        """Open the user guide in the web browser."""
+        QDesktopServices.openUrl(self.help_url())
 
     def create_layout(self) -> None:
         """Build the layout from the widgets and open it in the layout designer."""
