@@ -265,6 +265,50 @@ class TestComposeSea(unittest.TestCase):
                 self.assertEqual("legend_no_room" not in codes, fits)
                 self.assertEqual(composition.legend is not None, fits)
 
+    def test_name_that_goes_above_a_smaller_inset(self):
+        """Slightly smaller insets may need more room: their names go above them."""
+        names = {
+            "guadeloupe": (17.14, 0.0),
+            "martinique": (15.7, 0.0),
+            "guyane": (11.95, 0.0),
+            "reunion": (15.99, 12.81),
+            "mayotte": (12.81, 0.0),
+            "saint_pierre_et_miquelon": (30.99, 17.43),
+            "saint_martin_saint_barthelemy": (37.63, 22.91),
+            "wallis_et_futuna": (21.76, 14.26),
+            "polynesie_francaise": (43.4, 24.93),
+            "nouvelle_caledonie": (25.51, 14.83),
+        }
+        sizes = {
+            "guadeloupe": (98280.507, 84744.564),
+            "martinique": (52690.042, 62535.575),
+            "guyane": (370022.668, 447623.278),
+            "reunion": (72587.775, 66425.697),
+            "mayotte": (35839.922, 47463.375),
+            "saint_pierre_et_miquelon": (25580.481, 50351.042),
+            "saint_martin_saint_barthelemy": (44285.434, 32874.204),
+            "wallis_et_futuna": (249139.08, 145136.183),
+            "polynesie_francaise": (99974.297, 56136.756),  # Tahiti and Moorea
+            "nouvelle_caledonie": (531411.412, 398006.833),
+        }
+        insets = [
+            MapRequest(
+                i, *sizes[i], False, one_line, 3.55, two_lines, 6.436 * bool(two_lines)
+            )
+            for i, (one_line, two_lines) in names.items()
+        ]
+        composition = compose_sea(
+            210.0,
+            210.0,
+            MapRequest("metropole", 1258400.0, 1171500.0, common_scale=False),
+            (41800.0, 5992750.0, 1300200.0, 7164250.0),
+            insets,
+            FRANCE + list(TERRITORIES["corse"].outline),
+            (45.0, 11.55),
+            (22.89, 15.06),
+        )
+        self.assertEqual(list(composition.insets), list(names))
+
     def test_no_inset(self):
         """Without insets, the frame hugs France."""
         composition = sea([])

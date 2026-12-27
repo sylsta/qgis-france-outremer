@@ -641,7 +641,10 @@ def compose_sea(
     if column is None:
         # a little smaller than the largest size: it leaves room to line them up
         if size < largest:
-            size = max(min(size, SEA_MIN_SIZE_MM), size * 0.985)
+            reduced = max(min(size, SEA_MIN_SIZE_MM), size * 0.985)
+            # not if a name then goes above its inset, which takes more room
+            if _first_fit(sea, chosen, reduced) is not None:
+                size = reduced
         chosen = _cut(sea, chosen, size, view, (width_m, height_m), main_extent)
         frame = Rect(
             content.x + (content.width - chosen.width) / 2,
