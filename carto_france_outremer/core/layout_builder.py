@@ -44,13 +44,14 @@ from qgis.core import (
     QgsProperty,
     QgsReadWriteContext,
     QgsRectangle,
+    QgsRenderContext,
     QgsScaleBarSettings,
     QgsTextFormat,
     QgsTextRenderer,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QPointF, Qt
-from qgis.PyQt.QtGui import QColor, QFont, QPolygonF
+from qgis.PyQt.QtCore import QCoreApplication, QPointF, QRectF, Qt
+from qgis.PyQt.QtGui import QColor, QFont, QImage, QPainter, QPolygonF
 
 # project
 from carto_france_outremer.core.basemaps import (
@@ -116,6 +117,9 @@ NAME_FONT_SIZE = 7
 NAME_GAP_MM = 0.4
 # room between a name and the sides of the frame it is in (mm)
 NAME_MARGIN_MM = 0.5
+# white above the capitals of a name, and under its letters that go down (mm)
+NAME_WHITE_ABOVE_MM = 0.6
+NAME_WHITE_BELOW_MM = 0.4
 
 # space between the sources and the author, at the bottom of the page (mm)
 AUTHOR_GAP_MM = 5.0
@@ -126,8 +130,8 @@ CORSICA_COAST_MM = 1.0
 
 # insets in the sea: room for the title of the main map, then its scale bar, in the
 # top-right corner of the main frame (mm)
-SEA_TITLE_HEIGHT = 6.0
 SEA_SCALEBAR_WIDTH = 45.0
+SEA_SCALEBAR_HEIGHT = 7.0
 
 
 def _segment_mode(name: str):
@@ -415,6 +419,41 @@ def _fit_label(label: QgsLayoutItemLabel, max_width: float, max_height: float) -
     label.attemptResize(QgsLayoutSize(width, min(height, max_height), MM))
 
 
+def _letter_rows(text_format: QgsTextFormat) -> tuple[float, float] | None:
+    """Where the letters are in a line of text, from the top of the line (mm).
+
+    :return: top of the capitals and bottom of the letters that go down, as QGIS draws
+        them; None if nothing is drawn
+    """
+    pixels = 20  # per millimetre
+    rows = []
+    for letters in ("H", "gjpq"):
+        image = QImage(8 * pixels, 8 * pixels, QImage.Format.Format_ARGB32)
+        image.setDotsPerMeterX(1000 * pixels)
+        image.setDotsPerMeterY(1000 * pixels)
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        context = QgsRenderContext.fromQPainter(painter)
+        QgsTextRenderer.drawText(
+            QRectF(image.rect()),
+            0,
+            Qgis.TextHorizontalAlignment.Left,
+            [letters],
+            context,
+            text_format,
+        )
+        painter.end()
+        drawn = [
+            y
+            for y in range(image.height())
+            if any(image.pixelColor(x, y).alpha() > 127 for x in range(image.width()))
+        ]
+        if not drawn:
+            return None
+        rows.append(drawn)
+    return rows[0][0] / pixels, (rows[1][-1] + 1) / pixels
+
+
 def _two_lines(name: str) -> str | None:
     """A name cut where its two lines are the most even, None if it has one word.
 
@@ -457,6 +496,8 @@ class LayoutBuilder:
         self.territories = territories or load_territories()
         self.basemap_cache_dir = basemap_cache_dir
         self._last_scalebar: QgsLayoutItemScaleBar | None = None
+        # where the letters of the names are in a line of text (see _letter_rows)
+        self._name_letters: tuple[float, float] | None = None
         self.language = MapLanguage(SOURCE_LANGUAGE)
 
     # -- Public ------------------------------------------------------------------
@@ -490,6 +531,7 @@ class LayoutBuilder:
         if legend and not (legend.title().strip() or legend.model().rowCount()):
             legend = None  # no title, no layer: it would be a small white box
         # so are the names: those too big for a small inset go above its frame
+        self._name_letters = _letter_rows(_text_format(NAME_FONT_SIZE))
         for spec in inset_specs:
             wrapped = _two_lines(spec.title)
             spec.name_size = (
@@ -551,7 +593,7 @@ class LayoutBuilder:
             main_scalebar.attemptMove(
                 QgsLayoutPoint(
                     main_rect.right - main_scalebar.sizeWithUnits().width() - 0.5,
-                    main_rect.y + SEA_TITLE_HEIGHT,
+                    main_rect.y + self._name_size(layout, main_spec.title)[1] + 1.0,
                     MM,
                 )
             )
@@ -815,8 +857,11 @@ class LayoutBuilder:
         elif options.corsica == CORSICA_IN_PLACE:
             outline += corsica
         # title of the main map and its scale bar, in the top-right corner
-        title_width, _ = self._name_size(layout, main_spec.title)
-        corner = (max(title_width, SEA_SCALEBAR_WIDTH), SEA_TITLE_HEIGHT + 7.0)
+        title_width, title_height = self._name_size(layout, main_spec.title)
+        corner = (
+            max(title_width, SEA_SCALEBAR_WIDTH),
+            title_height + 1.0 + SEA_SCALEBAR_HEIGHT,
+        )
         extent = main_spec.extent
         try:
             return compose_sea(
@@ -896,15 +941,10 @@ class LayoutBuilder:
         text = spec.title
         if name is None and spec.name_size[0] > rect.width:
             text = _two_lines(spec.title) or text
-        title = self._add_label(
-            layout,
-            text,
-            Rect(rect.x + NAME_MARGIN_MM, rect.y + NAME_MARGIN_MM, 60, 5),
-            _text_format(NAME_FONT_SIZE),
-            background=True,
+        title = self._add_name(
+            layout, text, rect.x + NAME_MARGIN_MM, rect.y + NAME_MARGIN_MM
         )
         title.setId(translate("LayoutBuilder", "Title {}").format(spec.title))
-        title.adjustSizeToText()
         if name is not None:
             title.attemptMove(QgsLayoutPoint(name.x + NAME_MARGIN_MM, name.y, MM))
         elif title_right:
@@ -1223,12 +1263,38 @@ class LayoutBuilder:
 
     def _name_size(self, layout: QgsPrintLayout, name: str) -> tuple[float, float]:
         """Room for the name of a map, above or inside its frame (mm)."""
-        text_format = _text_format(NAME_FONT_SIZE)
-        label = self._add_label(layout, name, Rect(0, 0, 60, 5), text_format, True)
-        label.adjustSizeToText()
+        label = self._add_name(layout, name, 0, 0)
         size = label.sizeWithUnits()
         layout.removeLayoutItem(label)
         return size.width() + 2 * NAME_MARGIN_MM, size.height() + NAME_GAP_MM
+
+    def _add_name(
+        self, layout: QgsPrintLayout, name: str, x: float, y: float
+    ) -> QgsLayoutItemLabel:
+        """Name of a map on a white background, as high as its letters.
+
+        QGIS sizes a label to the lines of its font: with most fonts, it leaves more
+        white under the letters than above.
+        """
+        text_format = _text_format(NAME_FONT_SIZE)
+        label = self._add_label(layout, name, Rect(x, y, 60, 5), text_format, True)
+        if self._name_letters is None:
+            label.adjustSizeToText()
+            return label
+        top, bottom = self._name_letters
+        label.setMarginY(max(0.0, NAME_WHITE_ABOVE_MM - top))
+        label.adjustSizeToText()
+        # white QGIS leaves under the last line, whatever the number of lines
+        one_line = QgsLayoutItemLabel(layout)
+        one_line.setTextFormat(text_format)
+        one_line.setText("H")
+        one_line.setMarginY(0)
+        one_line.adjustSizeToText()
+        spare = one_line.sizeWithUnits().height() - bottom
+        size = label.sizeWithUnits()
+        height = size.height() - label.marginY() - spare + NAME_WHITE_BELOW_MM
+        label.attemptResize(QgsLayoutSize(size.width(), height, MM))
+        return label
 
     @staticmethod
     def _add_label(

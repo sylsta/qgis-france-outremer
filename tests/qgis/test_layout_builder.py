@@ -568,6 +568,34 @@ class TestLayoutBuilder(unittest.TestCase):
                         self.assertGreater(gap, 0.1)
                         self.assertLess(gap, 1)
 
+    def test_white_around_names(self):
+        """About as much white under the letters of a name as above them."""
+        # the letters are measured at the start of a layout
+        self.builder.build(
+            LayoutOptions(territories=["guadeloupe"]), add_to_project=False
+        )
+        scale = 20  # pixels per millimetre
+        for text in ("Guadeloupe", "Saint-Pierre-\net-Miquelon"):
+            with self.subTest(text=text):
+                blank = QgsPrintLayout(self.project)
+                blank.initializeDefaults()
+                label = self.builder._add_name(blank, text, 10, 10)
+                box = label.sceneBoundingRect()
+                image = QgsLayoutExporter(blank).renderPageToImage(0, dpi=scale * 25.4)
+                rows = [
+                    y / scale
+                    for y in range(int(9 * scale), int((box.bottom() + 2) * scale))
+                    if any(
+                        image.pixelColor(x, y).lightness() < 128
+                        for x in range(int(10 * scale), int(box.right() * scale))
+                    )
+                ]
+                above, below = rows[0] - box.top(), box.bottom() - rows[-1]
+                self.assertGreater(above, 0.2)
+                self.assertGreater(below, 0.2)
+                self.assertLess(above, 1.0)
+                self.assertLess(below, 0.8)
+
     def test_long_sources_on_a_fitted_page(self):
         """Long sources stay wrapped: clear of the author, page not widened."""
         author = "Auteur : S. Théry, UMR ART-Dev"
