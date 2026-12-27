@@ -1,25 +1,30 @@
 [general]
 name=Carto France Outre-mer (DROM & COM)
-description=Build print layouts of metropolitan France with its overseas territories (DROM & COM) as inset maps.
+
+description=Créé des cartes de la France hexagonale et des territoires d'Outre-mer en encarts. Print layouts of metropolitan France with its overseas territories as inset maps.
 hasProcessingProvider=True
-about=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources. Crée en quelques clics une mise en page de la France métropolitaine et de ses territoires d'outre-mer en encarts.
+about=CCrée en quelques clics une mise en page pour impression présentant la France métropolitaine ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Elles utilisent leur propre projection locale, emprise, échelle, légende et source.. Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources.
+
+description[FR]=Créé des cartes de la France hexagonale et des territoires d'Outre-mer en encarts.
+about[FR]=Crée en quelques clics une mise en page pour impression présentant la France métropolitaine ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Elles utilisent leur propre projection locale, emprise, échelle, légende et source.
+
+description[EN]=Print layouts of metropolitan France with its overseas territories  as inset maps.
+about=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps, each one in its own local projection, with consistent extents, scales, legend and sources.
+
 icon=resources/images/icon.png
 tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartography
 
 # credits and contact
-author=Sylvain Théry
+author=Sylvain Théry - UMR5281 - ART-Dev
 email=sylvain.thery@cnrs.fr
 homepage=https://sylsta.github.io/qgis-france-outremer/
 repository=https://github.com/sylsta/qgis-france-outremer
 tracker=https://github.com/sylsta/qgis-france-outremer/issues/
 
 # QGIS context
-deprecated=False
-experimental=True
-plugin_dependencies=
 qgisMinimumVersion=3.40
 qgisMaximumVersion=4.99
 
 # versioning
-version=0.1.0
+version=1.0.0
 changelog=
