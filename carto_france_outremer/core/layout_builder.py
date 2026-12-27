@@ -108,6 +108,10 @@ CORSICA_MOVED_GAP_M = 2000.0
 # the main map stops this far west of the real Corsica when Corsica is elsewhere
 CORSICA_CLEARANCE_M = 10000.0
 
+# names of the maps (points), and room left under those above a frame (mm)
+NAME_FONT_SIZE = 7
+NAME_GAP_MM = 0.4
+
 # space between the sources and the author, at the bottom of the page (mm)
 AUTHOR_GAP_MM = 5.0
 
@@ -217,6 +221,8 @@ class _MapSpec:
     crs: QgsCoordinateReferenceSystem
     extent: QgsRectangle
     common_scale: bool
+    # size of the name of an inset on the page (mm)
+    name_size: tuple[float, float] = (0.0, 0.0)
     # Corsica moved closer: x (metres) where it ends, the east edge of France
     corsica_east: float | None = None
     # Corsica elsewhere: x (metres) the main map must not go past, or it would show the
@@ -280,12 +286,12 @@ def _free_rects(composition: Composition, gap: float = 3.0) -> list[Rect]:
 
     Largest first.
     """
-    insets = list(composition.insets.values())
+    insets = list(composition.cells.values())
     if not insets:
         return []
     content_bottom = composition.footer.y
     content_right = composition.footer.right
-    column = composition.main.x > min(r.x for r in insets)  # insets on the left
+    column = composition.arrangement == Arrangement.LEFT_COLUMN
     groups: dict[int, list[Rect]] = {}
     for rect in insets:
         centre = rect.x + rect.width / 2 if column else rect.y + rect.height / 2
@@ -460,6 +466,9 @@ class LayoutBuilder:
         layout.pageCollection().page(0).setPageSize(QgsLayoutSize(width, height, MM))
         # the legend is measured first: in the sea, it takes room like an inset
         legend = self._new_legend(layout, options) if options.show_legend else None
+        # so are the names: those too big for a small inset go above its frame
+        for spec in inset_specs:
+            spec.name_size = self._name_size(layout, spec.title)
 
         sea = Arrangement(options.arrangement) == Arrangement.SEA
         if sea:
@@ -533,6 +542,7 @@ class LayoutBuilder:
                 frame=True,
                 scalebar=not spec.common_scale,
                 background=background.color,
+                name=composition.names.get(spec.id),
             )
 
         html = options.html_labels
@@ -805,7 +815,11 @@ class LayoutBuilder:
     @staticmethod
     def _request(spec: _MapSpec) -> MapRequest:
         return MapRequest(
-            spec.id, spec.extent.width(), spec.extent.height(), spec.common_scale
+            spec.id,
+            spec.extent.width(),
+            spec.extent.height(),
+            spec.common_scale,
+            *spec.name_size,
         )
 
     def _add_map(
@@ -818,8 +832,12 @@ class LayoutBuilder:
         frame: bool,
         scalebar: bool,
         background: str | None = None,
+        name: Rect | None = None,
     ) -> QgsLayoutItemMap:
-        """Add a map frame with its title and, if asked, its scale bar, grouped."""
+        """Add a map frame with its title and, if asked, its scale bar, grouped.
+
+        :param name: place of the title above the frame; None: inside, at the top left
+        """
         layout_map = QgsLayoutItemMap(layout)
         layout_map.setId(spec.title)
         layout.addLayoutItem(layout_map)
@@ -848,8 +866,8 @@ class LayoutBuilder:
         title = self._add_label(
             layout,
             spec.title,
-            Rect(rect.x + 0.5, rect.y + 0.5, min(rect.width - 1, 60), 4.5),
-            _text_format(7),
+            name or Rect(rect.x + 0.5, rect.y + 0.5, min(rect.width - 1, 60), 4.5),
+            _text_format(NAME_FONT_SIZE),
             background=True,
         )
         title.setId(translate("LayoutBuilder", "Title {}").format(spec.title))
@@ -888,7 +906,8 @@ class LayoutBuilder:
         width = min(area.width, extent.width() / scale_m_per_mm)
         height = min(area.height, extent.height() / scale_m_per_mm)
 
-        insets = composition.insets
+        # with the names above the frames
+        insets = composition.cells
         if not insets:
             centred = Rect(
                 area.x + (area.width - width) / 2,
@@ -900,8 +919,7 @@ class LayoutBuilder:
 
         content_left, content_right = composition.title.x, composition.title.right
         content_top, content_bottom = composition.title.bottom, composition.footer.y
-        column = min(r.x for r in insets.values()) < area.x
-        if column:
+        if composition.arrangement == Arrangement.LEFT_COLUMN:
             # next to the column, vertically centred; then the group, horizontally
             left = min(r.x for r in insets.values())
             main = Rect(
@@ -929,16 +947,16 @@ class LayoutBuilder:
             return Rect(rect.x + dx, rect.y + dy, rect.width, rect.height)
 
         main = shift(main)
-        moved_insets = {key: shift(rect) for key, rect in insets.items()}
         # title and sources aligned on the left and right edges of the group
-        frames = [main, *moved_insets.values()]
+        frames = [main, *(shift(rect) for rect in insets.values())]
         left = min(r.x for r in frames)
         right = max(r.right for r in frames)
         title, footer = composition.title, composition.footer
         moved = replace(
             composition,
             main=main,
-            insets=moved_insets,
+            insets={key: shift(rect) for key, rect in composition.insets.items()},
+            names={key: shift(rect) for key, rect in composition.names.items()},
             title=Rect(left, title.y, right - left, title.height),
             footer=Rect(left, footer.y, right - left, footer.height),
         )
@@ -1107,6 +1125,15 @@ class LayoutBuilder:
         return scalebar
 
     # -- Texts and legend --------------------------------------------------------
+
+    def _name_size(self, layout: QgsPrintLayout, name: str) -> tuple[float, float]:
+        """Room for the name of a map above its frame (mm)."""
+        text_format = _text_format(NAME_FONT_SIZE)
+        label = self._add_label(layout, name, Rect(0, 0, 60, 5), text_format, True)
+        label.adjustSizeToText()
+        size = label.sizeWithUnits()
+        layout.removeLayoutItem(label)
+        return size.width(), size.height() + NAME_GAP_MM
 
     @staticmethod
     def _add_label(

@@ -12,6 +12,8 @@ import unittest
 
 # project
 from carto_france_outremer.core.composition import (
+    GOOD_FREE_SIZE_MM,
+    MAX_NAME_SHARE,
     PAGE_FORMATS,
     Arrangement,
     InsetsDoNotFitError,
@@ -42,10 +44,29 @@ SIZES: dict[str, tuple[float, float]] = {
     "polynesie_francaise": (2489000, 2493000),
 }
 DROM = ["guadeloupe", "martinique", "guyane", "reunion", "mayotte"]
+COM = ["saint_pierre_et_miquelon", "saint_martin_saint_barthelemy"]
+COM += ["nouvelle_caledonie"]
+# width of the names on the page (mm), and their height
+NAME_WIDTHS: dict[str, float] = {
+    "guadeloupe": 16.0,
+    "martinique": 15.0,
+    "guyane": 11.0,
+    "reunion": 15.0,
+    "mayotte": 12.0,
+    "nouvelle_caledonie": 25.0,
+    "saint_pierre_et_miquelon": 30.0,
+    "saint_martin_saint_barthelemy": 37.0,
+}
+NAME_HEIGHT = 4.6
 
 
 def requests(ids: list[str], common: bool = True) -> list[MapRequest]:
     return [MapRequest(i, *SIZES[i], common_scale=common) for i in ids]
+
+
+def named(ids: list[str], common: bool = True) -> list[MapRequest]:
+    """Insets whose names take room on the page."""
+    return [MapRequest(i, *SIZES[i], common, NAME_WIDTHS[i], NAME_HEIGHT) for i in ids]
 
 
 class TestHelpers(unittest.TestCase):
@@ -234,6 +255,122 @@ class TestCompose(unittest.TestCase):
         )
         self.assertEqual(composition.insets, {})
         self.assertEqual(composition.main.width, 297 - 2 * 8)
+
+
+class TestNames(unittest.TestCase):
+    """The names of the small insets go above their frame, with their own room."""
+
+    def check_names(self, composition, insets: list[MapRequest]) -> None:
+        """No name hides much of its map, nor covers another inset."""
+        page = Rect(0, 0, composition.page_width, composition.page_height)
+        for request in insets:
+            frame = composition.insets[request.id]
+            name = composition.names.get(request.id)
+            if name is None:  # inside the frame
+                self.assertLessEqual(request.name_width, frame.width * 1.02)
+                share = request.name_width * NAME_HEIGHT / frame.width / frame.height
+                # the scale is rounded once the names are placed
+                self.assertLess(share, MAX_NAME_SHARE * 1.1, request.id)
+            else:  # just above it, centred
+                self.assertAlmostEqual(name.bottom, frame.y)
+                self.assertAlmostEqual(
+                    name.x + name.width / 2, frame.x + frame.width / 2
+                )
+        cells = list(composition.cells.values())
+        for index, cell in enumerate(cells):
+            self.assertTrue(page.contains(cell))
+            for other in cells[index + 1 :]:
+                self.assertFalse(cell.intersects(other), (cell, other))
+            if composition.main_extent is None:
+                self.assertFalse(cell.intersects(composition.main))
+
+    def test_small_islands(self):
+        """At a common scale, only the name of Guyane stays inside its frame."""
+        insets = named(DROM)
+        composition = compose(
+            *page_size("A4"), MapRequest("metropole", *SIZES["metropole"]), insets
+        )
+        self.check_names(composition, insets)
+        self.assertEqual(set(composition.names), set(DROM) - {"guyane"})
+        # there was room for them: the maps are as large as without names
+        without = compose(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"]),
+            requests(DROM),
+        )
+        self.assertEqual(composition.common_scale, without.common_scale)
+        self.assertEqual(without.names, {})
+
+    def test_every_page(self):
+        """Every format, arrangement and scale mode, with DROM only or COM too."""
+        for page_format in PAGE_FORMATS:
+            for orientation in Orientation:
+                for arrangement in (Arrangement.LEFT_COLUMN, Arrangement.BOTTOM_BAND):
+                    for drom, com in ((True, None), (True, True), (True, False)) + (
+                        (False, False),
+                    ):
+                        with self.subTest(
+                            f"{page_format} {orientation} {arrangement} {drom} {com}"
+                        ):
+                            insets = named(DROM, drom)
+                            if com is not None:
+                                insets += named(COM, com)
+                            composition = compose(
+                                *page_size(page_format, orientation),
+                                MapRequest("metropole", *SIZES["metropole"], drom),
+                                insets,
+                                arrangement,
+                            )
+                            self.check_names(composition, insets)
+
+    def test_in_the_sea(self):
+        """In the sea, the names above the frames keep clear of the other insets."""
+        insets = named(DROM)
+        composition = compose_sea(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"]),
+            MAIN_EXTENT,
+            insets,
+            list(load_territories()["metropole"].sea_areas),
+        )
+        self.check_names(composition, insets)
+        self.assertEqual(set(composition.names), set(DROM) - {"guyane"})
+
+    def test_column_grows_for_a_larger_scale(self):
+        """On a portrait page, the column is as thick as Guyane needs, instead of
+        shrinking every map to fit a thin one."""
+        composition = compose(
+            *page_size("A4", Orientation.PORTRAIT),
+            MapRequest("metropole", *SIZES["metropole"]),
+            requests(DROM),
+        )
+        across = composition.main.right - composition.insets["guyane"].x
+        self.assertGreater(across, 0.97 * (210 - 2 * 8))
+
+    def test_free_insets_stay_readable(self):
+        """The common scale does not grow at the expense of the free insets."""
+        insets = named(DROM) + named(COM, common=False)
+        composition = compose(
+            *page_size("A4"),
+            MapRequest("metropole", *SIZES["metropole"]),
+            insets,
+            Arrangement.BOTTOM_BAND,
+        )
+        self.check_names(composition, insets)
+        for inset_id in COM:
+            height = composition.insets[inset_id].height
+            self.assertGreaterEqual(height, GOOD_FREE_SIZE_MM)
+
+    def test_no_room_for_the_names(self):
+        """Names that fit nowhere stay inside the frames: the page is still made."""
+        insets = [
+            MapRequest(i, *SIZES[i], True, name_width=500, name_height=5) for i in DROM
+        ]
+        composition = compose(
+            *page_size("A4"), MapRequest("metropole", *SIZES["metropole"]), insets
+        )
+        self.assertEqual(composition.names, {})
+        self.assertEqual(len(composition.insets), len(DROM))
 
 
 # extent of metropolitan France without Corsica, 5 % margin (Lambert-93, metres)

@@ -10,7 +10,7 @@ measured from the top-left corner of the page, as in a QGIS print layout.
 # standard
 import itertools
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 
 # ############################################################################
@@ -31,8 +31,17 @@ MIN_READABLE_SIZE_MM: float = 8.0
 # free (independently scaled) insets are never shrunk below this factor
 MIN_FREE_SHRINK: float = 0.3
 
+# nor under this size across the column, mm; they are kept above the second one if
+# possible, even if the common scale has to be smaller
+MIN_FREE_SIZE_MM: float = 5.0
+GOOD_FREE_SIZE_MM: float = 15.0
+
 # the insets are arranged on 1 to MAX_SUB_COLUMNS sub-columns (or sub-rows in a band)
 MAX_SUB_COLUMNS: int = 4
+
+# the name of an inset goes above its frame when it would hide more than this share of
+# the map, or be wider than it
+MAX_NAME_SHARE: float = 0.15
 
 # insets in the sea: the main map is zoomed out step by step (factor of its scale)
 # until the insets fit, with free insets at least SEA_PREFERRED_SIZE wide (share of
@@ -120,6 +129,14 @@ class Rect:
             return None
         return Rect(x, y, right - x, bottom - y)
 
+    def united(self, other: "Rect | None") -> "Rect":
+        """Smallest rectangle holding this one and another one, if any."""
+        if other is None:
+            return self
+        x, y = min(self.x, other.x), min(self.y, other.y)
+        right, bottom = max(self.right, other.right), max(self.bottom, other.bottom)
+        return Rect(x, y, right - x, bottom - y)
+
     def intersects(self, other: "Rect", tolerance: float = 1e-6) -> bool:
         """Tell if two rectangles overlap (touching sides do not count)."""
         return (
@@ -138,11 +155,40 @@ class MapRequest:
     width_m: float
     height_m: float
     common_scale: bool = True  # False: framed on its own (independent scale)
+    # size of its name on the page, mm; 0: no name to place
+    name_width: float = 0.0
+    name_height: float = 0.0
 
     def __post_init__(self) -> None:
         """Check the sizes."""
         if self.width_m <= 0 or self.height_m <= 0:
             raise ValueError(f"map '{self.id}': extent sizes must be positive")
+
+    def name_above(self, width: float, height: float) -> bool:
+        """Tell if the name goes above a frame of this size (mm), not inside it."""
+        if self.name_width <= 0 or self.name_height <= 0:
+            return False
+        return (
+            self.name_width > width
+            or self.name_width * self.name_height > MAX_NAME_SHARE * width * height
+        )
+
+    def cell(self, width: float, height: float, above: bool) -> tuple[float, float]:
+        """Room taken on the page by a frame (mm), and by its name if it is above."""
+        if not above:
+            return width, height
+        return max(width, self.name_width), height + self.name_height
+
+    def place(
+        self, x: float, y: float, width: float, height: float, above: bool
+    ) -> "tuple[Rect, Rect | None]":
+        """Frame and name (None: inside the frame) in a cell, from its top left."""
+        if not above:
+            return Rect(x, y, width, height), None
+        middle = x + max(width, self.name_width) / 2
+        frame = Rect(middle - width / 2, y + self.name_height, width, height)
+        name = Rect(middle - self.name_width / 2, y, self.name_width, self.name_height)
+        return frame, name
 
 
 @dataclass(frozen=True)
@@ -197,6 +243,17 @@ class Composition:
     # chosen to fill its frame, and frame of the legend if it found room in the sea
     main_extent: tuple[float, float, float, float] | None = None
     legend: Rect | None = None
+    # names placed above the frame of their inset, by map id; the others are inside
+    names: dict[str, Rect] = field(default_factory=dict)
+    arrangement: Arrangement = Arrangement.LEFT_COLUMN
+
+    @property
+    def cells(self) -> dict[str, Rect]:
+        """Room taken by each inset: its frame, with its name if it is above."""
+        return {
+            map_id: rect.united(self.names.get(map_id))
+            for map_id, rect in self.insets.items()
+        }
 
 
 # ############################################################################
@@ -248,17 +305,25 @@ def _clamp(value: float, low: float, high: float) -> float:
 
 @dataclass
 class _Packing:
-    """Insets split into sub-columns, with their common scale and free shrink."""
+    """Insets split into sub-columns, with their common scale and free frames."""
 
     groups: list[list[int]]  # indexes of the insets, per sub-column
     widths: list[float]  # width of each sub-column (mm)
     scale: float  # common scale, metres per millimetre
-    free_factor: float  # shrink applied to the insets framed on their own
+    free: dict[int, tuple[float, float]]  # frames of the free insets (across, along)
+    above: frozenset[int] = frozenset()  # insets whose name is above the frame
 
     @property
     def free_size(self) -> float:
-        """Width of the narrowest sub-column holding free insets, after shrinking."""
-        return self.free_factor * min(self.widths, default=0.0)
+        """Smallest size of the free insets across the column."""
+        return min((across for across, _ in self.free.values()), default=0.0)
+
+    @property
+    def score(self) -> tuple[bool, float, float]:
+        """To compare packings, the lowest is the best: readable free insets, then the
+        largest common scale, then the largest free insets."""
+        cramped = bool(self.free) and self.free_size < GOOD_FREE_SIZE_MM
+        return cramped, round(self.scale, 6), -self.free_size
 
 
 def _splits(count: int, parts: int):
@@ -268,10 +333,71 @@ def _splits(count: int, parts: int):
         yield [list(range(a, b)) for a, b in zip(bounds, bounds[1:])]
 
 
+class _Cells:
+    """Room taken by the insets across and along the column (or band), in mm."""
+
+    def __init__(self, insets: list[MapRequest], is_column: bool) -> None:
+        self.insets = insets
+        self.is_column = is_column
+        # (across, along) extent of each inset, metres
+        self.sizes = [self.turn(r.width_m, r.height_m) for r in insets]
+
+    def turn(self, first: float, second: float) -> tuple[float, float]:
+        """(width, height) to (across, along), and the other way round."""
+        return (first, second) if self.is_column else (second, first)
+
+    def above(self, index: int, across: float, along: float) -> bool:
+        """Tell if the name of an inset goes above its frame."""
+        return self.insets[index].name_above(*self.turn(across, along))
+
+    def cell(self, index: int, across: float, along: float) -> tuple[float, float]:
+        """(across, along) room of a frame, with its name if it goes above."""
+        above = self.above(index, across, along)
+        return self.turn(
+            *self.insets[index].cell(*self.turn(across, along), above=above)
+        )
+
+    def common(self, index: int, scale: float) -> tuple[float, float]:
+        """Frame of an inset at the common scale (metres per millimetre)."""
+        across_m, along_m = self.sizes[index]
+        return across_m / scale, along_m / scale
+
+    def free(self, index: int, width: float, factor: float) -> tuple[float, float]:
+        """Frame of an inset framed on its own, in a sub-column of a given width.
+
+        :param factor: shrink of the frame, 1 for a frame as wide as the sub-column
+        """
+        across_m, along_m = self.sizes[index]
+        ratio = along_m / across_m
+        across = width * factor
+        if not self.is_column and self.above(index, across, across * ratio):
+            # in a band, the name above takes some of the height of the row
+            across = min(across, width - self.insets[index].name_height)
+        return across, across * ratio
+
+
+def _free_factor(cells: _Cells, free: list[int], width: float, room: float) -> float:
+    """Shrink needed by the free insets of a sub-column to fit in a length (mm)."""
+    factor = 1.0
+    # several passes: a smaller frame may send its name above it
+    for _ in range(12):
+        frames = [cells.free(i, width, factor) for i in free]
+        length = sum(along for _, along in frames)
+        names = sum(
+            cells.cell(i, *frame)[1] - frame[1] for i, frame in zip(free, frames)
+        )
+        if length + names <= room + 1e-9:
+            break
+        smaller = max(MIN_FREE_SHRINK, factor * (room - names) / length)
+        if smaller >= factor:
+            break
+        factor = smaller
+    return factor
+
+
 def _pack(
     groups: list[list[int]],
-    insets: list[MapRequest],
-    sizes: list[tuple[float, float]],
+    cells: _Cells,
     thickness: float,
     scale: float,
     length: float,
@@ -281,35 +407,35 @@ def _pack(
 
     Each sub-column is as wide as its widest inset at the common scale; the width
     left goes to the sub-columns holding insets framed on their own. If the insets
-    are too long, the free insets are shrunk first, then the common scale.
+    are too long, the free insets are shrunk first, then the common scale. The names
+    that go above their frame take room too.
 
-    :param sizes: (across, along) extent of each inset, metres
     :param thickness: room for the insets across the column, mm
     :param scale: smallest common scale allowed, metres per millimetre
     :return: None if the split cannot fit
     """
+    insets = cells.insets
     gaps_across = gap * (len(groups) - 1)
-    has_free = [any(not insets[i].common_scale for i in g) for g in groups]
-    widths: list[float] = []
-    free_factor = 1.0
+    commons = [[i for i in g if insets[i].common_scale] for g in groups]
+    frees = [[i for i in g if not insets[i].common_scale] for g in groups]
+    free_count = sum(bool(free) for free in frees)
     for _ in range(60):
+        common_cells = {
+            i: cells.cell(i, *cells.common(i, scale))
+            for group in commons
+            for i in group
+        }
         common_widths = [
-            max(
-                (sizes[i][0] / scale for i in group if insets[i].common_scale),
-                default=0.0,
-            )
-            for group in groups
+            max((common_cells[i][0] for i in group), default=0.0) for group in commons
         ]
-        fixed = sum(w for w, free in zip(common_widths, has_free) if not free)
-        free_count = sum(has_free)
+        fixed = sum(w for w, free in zip(common_widths, frees) if not free)
         remaining = thickness - gaps_across - fixed
+        widths = common_widths
         if free_count:
             share = remaining / free_count
             widths = [
-                max(share, w) if free else w for w, free in zip(common_widths, has_free)
+                max(share, w) if free else w for w, free in zip(common_widths, frees)
             ]
-        else:
-            widths = common_widths
         # common insets too wide: reduce the common scale (their widths shrink in
         # proportion), keeping at least 10 mm per sub-column of free insets
         available = thickness - gaps_across - 10.0 * free_count
@@ -322,32 +448,37 @@ def _pack(
             continue
 
         # length of each sub-column
-        free_factor = 1.0
-        for group, width in zip(groups, widths):
-            gaps_total = gap * (len(group) - 1)
-            common_mm = sum(
-                sizes[i][1] / scale for i in group if insets[i].common_scale
-            )
-            free_mm = sum(
-                width * sizes[i][1] / sizes[i][0]
-                for i in group
-                if not insets[i].common_scale
-            )
-            if free_mm > 0 and common_mm + free_mm + gaps_total > length:
-                free_factor = min(
-                    free_factor,
-                    max(MIN_FREE_SHRINK, (length - gaps_total - common_mm) / free_mm),
-                )
+        rooms = [
+            length - gap * (len(group) - 1) - sum(common_cells[i][1] for i in common)
+            for group, common in zip(groups, commons)
+        ]
+        free_factor = min(
+            (
+                _free_factor(cells, free, width, room)
+                for free, width, room in zip(frees, widths, rooms)
+                if free
+            ),
+            default=1.0,
+        )
         new_scale = scale
-        for group, width in zip(groups, widths):
-            gaps_total = gap * (len(group) - 1)
-            common_m = sum(sizes[i][1] for i in group if insets[i].common_scale)
-            free_mm = free_factor * sum(
-                width * sizes[i][1] / sizes[i][0]
-                for i in group
-                if not insets[i].common_scale
-            )
-            room = length - gaps_total - free_mm
+        above = set()
+        free_frames = {}
+        for group, common, free, width in zip(groups, commons, frees, widths):
+            room = length - gap * (len(group) - 1)
+            for i in free:
+                frame = free_frames[i] = cells.free(i, width, free_factor)
+                across, along = cells.cell(i, *frame)
+                if across > width + 1e-6 or frame[0] < MIN_FREE_SIZE_MM:
+                    return None  # no room for its name across the sub-column
+                room -= along
+                if cells.above(i, *frame):
+                    above.add(i)
+            common_m = sum(cells.sizes[i][1] for i in common)
+            for i in common:
+                frame = cells.common(i, scale)
+                room -= common_cells[i][1] - frame[1]
+                if cells.above(i, *frame):
+                    above.add(i)
             if common_m > 0:
                 if room <= 0:
                     return None
@@ -355,14 +486,29 @@ def _pack(
             elif room < -1e-6:
                 return None
         if new_scale <= scale * (1 + 1e-9):
-            free_widths = [w for w, free in zip(widths, has_free) if free]
-            return (
-                _Packing(groups, widths, scale, free_factor)
-                if (free_widths or not free_count)
-                else None
-            )
+            return _Packing(groups, widths, scale, free_frames, frozenset(above))
         scale = new_scale
     return None
+
+
+def _best_packing(
+    cells: _Cells, thickness: float, scale: float, length: float, gap: float
+) -> _Packing | None:
+    """Best split of the insets on 1 to MAX_SUB_COLUMNS sub-columns, None if none fits.
+
+    The maps at a common scale are as large as possible, then the free ones.
+    """
+    count = len(cells.insets)
+    packings = (
+        _pack(groups, cells, thickness, scale, length, gap)
+        for parts in range(1, min(MAX_SUB_COLUMNS, count) + 1)
+        for groups in _splits(count, parts)
+    )
+    return min(
+        (packed for packed in packings if packed is not None),
+        key=lambda packed: packed.score,
+        default=None,
+    )
 
 
 def compose(
@@ -386,6 +532,9 @@ def compose(
        fit at that scale, the insets framed on their own are shrunk first (down to
        30 %), then the common scale is reduced for every map.
     4. The room the insets do not use goes back to the main map.
+
+    The names that would hide too much of a small inset go above its frame, and are
+    given room there.
 
     :param page_width: page width, mm
     :param page_height: page height, mm
@@ -419,11 +568,6 @@ def compose(
     length = content.height if is_column else content.width
     across_space = content.width if is_column else content.height
 
-    def across_along(request: MapRequest) -> tuple[float, float]:
-        if is_column:
-            return request.width_m, request.height_m
-        return request.height_m, request.width_m
-
     def main_area(thickness: float) -> Rect:
         if not insets or thickness <= 0:
             return content
@@ -444,7 +588,8 @@ def compose(
     scale_any_common = main.common_scale or any(r.common_scale for r in insets)
 
     # 1. room left by the main map at its largest
-    main_across_m, main_along_m = across_along(main)
+    cells = _Cells(insets, is_column)
+    main_across_m, main_along_m = cells.turn(main.width_m, main.height_m)
     natural_across = length * main_across_m / main_along_m
     slack = across_space - natural_across - gap
     thickness_min = min(_clamp(0.15 * across_space, 25.0, 45.0), 0.5 * across_space)
@@ -454,31 +599,26 @@ def compose(
     # 2-3. best split of the insets on sub-columns
     packing: _Packing | None = None
     if insets:
-        sizes = [across_along(r) for r in insets]
-        candidates: list[tuple[tuple, _Packing]] = []
-        for parts in range(1, min(MAX_SUB_COLUMNS, len(insets)) + 1):
-            for groups in _splits(len(insets), parts):
-                packed = _pack(
-                    groups, insets, sizes, thickness, base_scale, length, gap
-                )
-                if packed is None:
-                    continue
-                free_widths = [
-                    w
-                    for w, g in zip(packed.widths, groups)
-                    if any(not insets[i].common_scale for i in g)
-                ]
-                free_size = packed.free_factor * min(free_widths, default=0.0)
-                # common maps as large as possible, then free maps as large as
-                # possible
-                score = (
-                    round(packed.scale, 6) if scale_any_common else 0.0,
-                    -free_size,
-                )
-                candidates.append((score, packed))
-        if not candidates:
+        # a thicker column, up to half of the page, if the insets do not fit in it or
+        # if it gives a larger common scale (the names of small insets take room too)
+        limit = 0.5 * across_space
+        while True:
+            base_scale = main_scale(main_area(thickness))
+            packed = _best_packing(cells, thickness, base_scale, length, gap)
+            if packed is not None and (packing is None or packed.score < packing.score):
+                packing = packed
+            settled = packed is not None and (
+                not scale_any_common or packed.scale <= base_scale * (1 + 1e-6)
+            )
+            if settled or thickness >= limit:
+                break
+            thickness = min(limit, thickness * 1.2)
+        if packing is None:
+            # no room for the names: they stay inside the frames
+            cells = _Cells([replace(r, name_width=0.0) for r in insets], is_column)
+            packing = _best_packing(cells, thickness, base_scale, length, gap)
+        if packing is None:
             raise ValueError("not enough room for the insets on this page")
-        packing = min(candidates, key=lambda item: item[0])[1]
 
     # scale shared by the maps at a common scale
     scale = packing.scale if packing else base_scale
@@ -488,50 +628,46 @@ def compose(
         scale = common_scale / 1000.0
 
     # sizes of the insets (across, along), in mm
-    group_width: dict[int, float] = {}
-    if packing:
-        for group, width in zip(packing.groups, packing.widths):
-            for i in group:
-                group_width[i] = width
     inset_sizes: list[tuple[float, float]] = []
     warnings: list[tuple[str, str]] = []
     for index, request in enumerate(insets):
-        across_m, along_m = across_along(request)
         if request.common_scale:
-            across_mm, along_mm = across_m / scale, along_m / scale
-            if min(across_mm, along_mm) < MIN_READABLE_SIZE_MM:
+            inset_sizes.append(cells.common(index, scale))
+            if min(inset_sizes[-1]) < MIN_READABLE_SIZE_MM:
                 warnings.append(("too_small", request.id))
         else:
-            across_mm = group_width[index] * packing.free_factor
-            along_mm = across_mm * along_m / across_m
-        inset_sizes.append((across_mm, along_mm))
+            inset_sizes.append(packing.free[index])
 
     # 4. sub-columns as wide as their widest inset; the rest goes back to the main map
     placed: dict[str, Rect] = {}
+    names: dict[str, Rect] = {}
     if packing:
-        widths = [max(inset_sizes[i][0] for i in group) for group in packing.groups]
+        # the scale was rounded since: the names stay where the packing put them
+        cell_sizes = [
+            cells.turn(*r.cell(*cells.turn(*size), above=i in packing.above))
+            for i, (r, size) in enumerate(zip(insets, inset_sizes))
+        ]
+        widths = [max(cell_sizes[i][0] for i in group) for group in packing.groups]
         used = sum(widths) + gap * (len(widths) - 1)
         offset_across = 0.0
         for group, width in zip(packing.groups, widths):
             offset_along = 0.0
             for i in group:
-                across_mm, along_mm = inset_sizes[i]
+                across_mm, along_mm = cell_sizes[i]
                 lateral = offset_across + (width - across_mm) / 2
                 if is_column:
-                    rect = Rect(
-                        content.x + lateral,
-                        content.y + offset_along,
-                        across_mm,
-                        along_mm,
-                    )
+                    corner = (content.x + lateral, content.y + offset_along)
                 else:
-                    rect = Rect(
+                    corner = (
                         content.x + offset_along,
                         content.bottom - used + lateral,
-                        along_mm,
-                        across_mm,
                     )
-                placed[insets[i].id] = rect
+                frame, name = insets[i].place(
+                    *corner, *cells.turn(*inset_sizes[i]), above=i in packing.above
+                )
+                placed[insets[i].id] = frame
+                if name is not None:
+                    names[insets[i].id] = name
                 offset_along += along_mm + gap
             offset_across += width + gap
         thickness = used
@@ -549,6 +685,8 @@ def compose(
         insets=placed,
         common_scale=common_scale,
         warnings=warnings,
+        names=names,
+        arrangement=arrangement,
     )
 
 
@@ -622,6 +760,7 @@ def _find_spot(
 @dataclass
 class _SeaResult:
     insets: dict[str, Rect]
+    names: dict[str, Rect]
     legend: Rect | None
     extent: tuple[float, float, float, float]
 
@@ -675,7 +814,7 @@ def _pack_sea(
         )
         fixed.append(obstacle.inflated(gap))
 
-    def sizes(free_size: float) -> list[tuple[str, float, float]]:
+    def sizes(free_size: float) -> list[tuple[MapRequest, float, float]]:
         result = []
         for request in insets:
             if request.common_scale:
@@ -683,23 +822,29 @@ def _pack_sea(
             else:
                 ratio = free_size / max(request.width_m, request.height_m)
                 width, height = request.width_m * ratio, request.height_m * ratio
-            result.append((request.id, width, height))
+            result.append((request, width, height))
         return result
 
     def pack(free_size: float):
         placed: dict[str, Rect] = {}
+        names: dict[str, Rect] = {}
         taken = list(fixed)
-        for map_id, width, height in sizes(free_size):
-            spot = _find_spot(width, height, area_rects, taken)
+        for request, width, height in sizes(free_size):
+            above = request.name_above(width, height)
+            cell = request.cell(width, height, above)
+            spot = _find_spot(*cell, area_rects, taken)
             if spot is None:
                 return None
-            placed[map_id] = spot
+            frame_rect, name = request.place(spot.x, spot.y, width, height, above)
+            placed[request.id] = frame_rect
+            if name is not None:
+                names[request.id] = name
             taken.append(spot.inflated(gap))
         if legend_size is None:
-            return placed, None
+            return placed, names, None
         # the legend takes what the insets leave, starting from the last areas
         legend = _find_spot(*legend_size, list(reversed(area_rects)), taken)
-        return None if legend is None else (placed, legend)
+        return None if legend is None else (placed, names, legend)
 
     max_size = max(min_size, SEA_MAX_SIZE * min(frame.width, frame.height))
     packed = pack(max_size)
@@ -716,8 +861,7 @@ def _pack_sea(
                     low, packed = middle, attempt
     if packed is None:
         return None
-    placed, legend = packed
-    return _SeaResult(placed, legend, extent)
+    return _SeaResult(*packed, extent)
 
 
 def compose_sea(
@@ -860,10 +1004,11 @@ def compose_sea(
                 in_sea = insets[:count]
                 break
 
-    placed = dict(result.insets)
+    placed, names = dict(result.insets), dict(result.names)
     warnings: list[tuple[str, str]] = []
     if column is not None:
         placed.update(column.insets)
+        names.update(column.names)
         warnings.extend(
             ("sea_overflow", request.id) for request in insets[len(in_sea) :]
         )
@@ -884,4 +1029,6 @@ def compose_sea(
         warnings=warnings,
         main_extent=result.extent,
         legend=result.legend,
+        names=names,
+        arrangement=Arrangement.SEA,
     )

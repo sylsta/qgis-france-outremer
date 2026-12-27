@@ -514,11 +514,53 @@ class TestLayoutBuilder(unittest.TestCase):
                         box = legend.sceneBoundingRect()
                         page = result.layout.pageCollection().page(0)
                         self.assertTrue(page.sceneBoundingRect().contains(box))
-                        for rect in result.composition.insets.values():
+                        for rect in result.composition.cells.values():
                             common = box.intersected(
                                 QRectF(rect.x, rect.y, rect.width, rect.height)
                             )
                             self.assertLess(min(common.width(), common.height()), 1)
+
+    def test_names_of_small_insets(self):
+        """The name of a small inset is above its frame: it hides no island."""
+        territories = [*DROM_IDS, "saint_pierre_et_miquelon", "nouvelle_caledonie"]
+        for arrangement in Arrangement:
+            for scale_mode in ScaleMode:
+                with self.subTest(arrangement=arrangement, scale_mode=scale_mode):
+                    layout = self.builder.build(
+                        LayoutOptions(
+                            territories=territories,
+                            arrangement=arrangement,
+                            scale_mode=scale_mode,
+                            sea_overflow=True,
+                        ),
+                        add_to_project=False,
+                    ).layout
+                    maps = {
+                        name: item.sceneBoundingRect()
+                        for name, item in self.maps(layout).items()
+                    }
+                    main = maps.pop("France métropolitaine")
+                    names = {
+                        label.text(): label.sceneBoundingRect()
+                        for label in items_of(layout, QgsLayoutItemLabel)
+                        if label.text() in maps
+                    }
+                    self.assertEqual(names.keys(), maps.keys())
+                    for name, box in names.items():
+                        for other, frame in maps.items():
+                            common = box.intersected(frame)
+                            hidden = common.width() * common.height()
+                            share = hidden / (frame.width() * frame.height())
+                            self.assertLess(share, 0.18 if other == name else 0.001)
+                        if arrangement != Arrangement.SEA:
+                            self.assertFalse(box.intersects(main), name)
+                    if scale_mode == ScaleMode.COMMON:
+                        mayotte = maps["Mayotte"]
+                        self.assertLessEqual(names["Mayotte"].bottom(), mayotte.top())
+                        # a small gap: the background of the name spares the border
+                        gap = mayotte.top() - names["Mayotte"].bottom()
+                        self.assertGreater(gap, 0.1)
+                        self.assertLess(gap, 1)
 
     def test_long_sources_on_a_fitted_page(self):
         """Long sources stay wrapped: clear of the author, page not widened."""
