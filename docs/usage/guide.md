@@ -43,7 +43,7 @@ Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans t
 | Choix | Résultat |
 |---|---|
 | À sa place | La Corse est dans la carte principale, à sa position réelle. |
-| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait noir. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
+| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait noir. La carte est découpée le long de la côte, pour que la mer d'un fond de carte ne montre pas de raccord. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
 | Dans un encart séparé | La Corse rejoint les autres encarts, avec son propre cadre. |
 
 ### Les DROM et les COM
@@ -104,34 +104,26 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
   ![Encarts en bandeau en bas d'une page A4 en portrait](../static/screenshots/fr/layout-band-page.png)
 
-Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus large que le cadre, ou s'il cache plus de 15 % de la carte, il passe au-dessus : c'est le cas des petites îles à l'échelle commune.
+Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus large que le cadre, il passe sur deux lignes. S'il est encore trop large, ou s'il cache plus de 15 % de la carte, il va au-dessus : c'est le cas des petites îles à l'échelle commune.
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
-- **Sur la carte principale, en mer :** la carte principale occupe toute la page et les encarts se posent dessus, là où il n'y a pas la France.
+- **Sur la carte principale, en mer :** les encarts se posent sur la carte de la métropole, là où il n'y a pas la France : la mer et les pays voisins.
 
   ![Encarts en mer, sur la carte principale](../static/screenshots/fr/layout-sea-page.png)
 
-Pour les encarts en mer, l'emprise de la métropole s'agrandit jusqu'à la forme de la page, surtout vers l'ouest. Quand la Corse est rapprochée ou dans un encart, la carte s'arrête avant la vraie Corse, pour que l'île n'apparaisse pas deux fois. Les encarts se placent dans des zones définies à l'avance, en mer ou sur les pays voisins, à au moins 8 km des côtes et des frontières françaises (plus de 14 km partout, sauf en Manche) :
+Pour les encarts en mer, le plugin essaie de nombreux rangements et garde celui qui donne les encarts les plus grands, puis le mieux aligné. Une même sélection donne toujours la même page.
 
-1. l'Atlantique ;
-2. le golfe de Gascogne ;
-3. la Manche ;
-4. la mer du Nord ;
-5. l'Espagne ;
-6. la Méditerranée ;
-7. l'est de la Corse ;
-8. le Benelux ;
-9. l'Allemagne ;
-10. l'est du Rhin et des Alpes.
-
-Chaque encart, dans l'ordre choisi, prend la première zone où il tient. Dans une zone, les encarts se rangent en colonnes (ou en rangées) à partir d'un coin, par exemple de haut en bas en partant du bord gauche pour l'Atlantique.
-
-- **Taille des encarts :** les encarts à échelle commune ont l'échelle de la carte principale. Les autres sont aussi grands que possible.
-- **Si la place manque :** la carte principale est dézoomée par étapes, jusqu'à 1,7 fois.
+- **Première ligne :** les encarts du haut sont tous alignés sur le haut du cadre.
+- **Ordre des encarts :** il est libre dans cette disposition. L'ordre choisi dans l'onglet Territoires sert seulement à départager deux rangements équivalents.
+- **Taille des encarts :** les encarts à l'échelle commune ont l'échelle de la carte principale. Les autres ont tous le même grand côté, au plus un tiers environ de la hauteur des cartes en paysage.
+- **Taille de la métropole :** elle est aussi grande que la page le permet. Avec beaucoup de territoires, elle rétrécit de 10 % au plus, et seulement si les encarts y gagnent davantage. Si la place manque vraiment, elle est réduite par étapes, jusqu'à 1,7 fois.
+- **Mer inutile :** elle est coupée. Avec peu de territoires, le cadre est plus étroit que la page et centré. Coche **Ajuster la page au contenu** pour réduire aussi la page.
 - **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
 
-Le titre et la barre d'échelle de la carte principale sont en haut à gauche. La légende se place en mer, sans couvrir d'encart : la carte principale est dézoomée un peu s'il le faut. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
+Le titre et la barre d'échelle de la carte principale sont en haut à droite. La légende se place dans un coin libre, sans couvrir d'encart. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
+
+Quand la Corse est rapprochée ou dans un encart, la carte s'arrête avant la vraie Corse, pour que l'île n'apparaisse pas deux fois.
 
 ### Format et orientation
 
@@ -244,4 +236,5 @@ Les avertissements (encart trop petit, territoire non couvert par le fond) s'aff
 ## Limites connues
 
 - **Légende modifiée après coup :** la légende est placée d'après sa taille à la création. Si tu ajoutes des couches ou des classes ensuite, elle s'agrandit vers le haut et peut couvrir une carte. Il suffit alors de la déplacer.
+- **Corse rapprochée :** le découpage est calculé pour l'échelle de départ. Si tu changes l'échelle ou la taille de la carte de la Corse après coup, déplace ou supprime l'élément « Côte de la Corse », qui sert de découpe.
 - **Tuiles raster :** reprojetées dans les SCR locaux, elles peuvent se déformer légèrement, surtout leurs étiquettes.

@@ -126,6 +126,7 @@ carto_france_outremer/
 ├── core/                 # logique métier
 │   ├── territories.py    # lecture et validation de territoires.json (sans QGIS)
 │   ├── composition.py    # taille et position des cadres, échelle commune (sans QGIS)
+│   ├── sea.py            # encarts en mer, sur la carte principale (sans QGIS)
 │   ├── layout_builder.py # création des objets QGIS (cartes, titres, échelles, groupes)
 │   ├── basemaps.py       # fonds de carte : catalogue, couverture, couches, attributions
 │   ├── presets.py        # préréglages : profil QGIS et fichiers JSON
@@ -157,7 +158,7 @@ Le choix de `core/` a été confirmé face à deux alternatives :
 1. **Zones de la page :** une marge, un bandeau de titre en haut, une ligne de sources en bas, et le reste pour les cartes.
 2. **Place laissée par la métropole :** la carte principale est d'abord calculée à sa taille maximale sur la page. La place qu'elle laisse sur le côté (ou en bas pour un bandeau) revient aux encarts, avec un minimum de 25 à 45 mm. En A4 paysage, cela fait environ 85 mm.
 3. **Colonnes d'encarts :** les encarts sont répartis, dans l'ordre d'affichage, sur 1 à 4 sous-colonnes (sous-rangées dans un bandeau). Toutes les répartitions sont évaluées, et on garde celle qui donne les cartes les plus grandes : d'abord la plus grande échelle commune, puis les encarts indépendants les plus grands.
-4. **Noms des petits encarts :** le nom d'un encart passe au-dessus de son cadre s'il est plus large que lui ou s'il cache plus de 15 % de la carte (`MAX_NAME_SHARE`). La place du nom, mesurée par QGIS, est réservée avec celle du cadre : la « cellule » (`Composition.cells`) est ce qui compte pour les écarts, l'alignement et la légende, dans les trois dispositions.
+4. **Noms des petits encarts :** le nom d'un encart passe sur deux lignes s'il est plus large que son cadre. S'il ne tient toujours pas, ou s'il cache plus de 15 % de la carte (`MAX_NAME_SHARE`), il va au-dessus. La place du nom, mesurée par QGIS, est réservée avec celle du cadre : la « cellule » (`Composition.cells`) est ce qui compte pour les écarts, l'alignement et la légende, dans les trois dispositions.
 5. **Épaisseur de la colonne :** elle part de la place que laisse la métropole et s'agrandit, jusqu'à la moitié de la page, si les encarts n'y tiennent pas ou si cela permet une échelle commune plus grande. Les encarts cadrés indépendamment gardent si possible au moins 15 mm (`GOOD_FREE_SIZE_MM`).
 6. **Largeur des sous-colonnes :** une sous-colonne d'encarts à l'échelle commune est juste assez large pour son encart le plus large. Le reste est partagé entre les sous-colonnes d'encarts cadrés indépendamment, qui en prennent toute la largeur.
 7. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
@@ -170,24 +171,36 @@ Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme
 
 **Ordre des encarts.** L'ordre de `LayoutOptions.territories` est l'ordre de lecture. La Corse y figure quand elle est en encart ; sinon, elle vient en tête. Dans la fenêtre, un territoire coché se place juste après celui qui le précède dans l'ordre par défaut (l'ordre du fichier), ou en tête si aucun ne le précède (`insert_at_default_place`).
 
-#### Encarts en mer (`compose_sea`)
+#### Encarts en mer (`core/sea.py`)
 
-La carte principale remplit la zone des cartes. Son emprise s'agrandit jusqu'à la forme de la page : 2/3 de l'agrandissement horizontal vont à l'ouest, et tout va à l'ouest quand la Corse est rapprochée (la carte est alors ancrée sur son bord est). Quand la Corse est rapprochée ou en encart, la carte ne dépasse pas une limite à l'est, 10 km avant la vraie Corse (`east_limit`). L'agrandissement vertical est partagé moitié-moitié.
+Les encarts se posent partout où la carte principale ne montre pas la France. Le contour de la métropole et celui de la Corse sont dans `territoires.json` (`outline`). Le calcul reste en Python pur, testable sans QGIS.
 
-Les zones que les encarts peuvent couvrir sont définies dans `territoires.json` (`sea_areas` de la métropole). Ce sont des rectangles en Lambert-93, ouverts sur un ou plusieurs côtés, tracés à 8 km au moins des côtes et frontières françaises (plus de 14 km partout, sauf en Manche). Ils ont été calculés à partir de points de référence (Ouessant, île d'Yeu, Hendaye, Lamanère, Cerbère, Porquerolles, Givet, Lauterbourg, Menton, cap Corse, Bonifacio, etc.). Des rectangles plutôt que des polygones : le calcul reste en Python pur, rapide et testable sans QGIS.
+**Grille.** Le cadre est découpé en cases de 1 mm : un entier par rangée, un bit par case (`Grid`). La France, élargie de 3 mm, le coin haut droit (titre et barre d'échelle) et les bords y sont marqués occupés. Trouver une place libre pour un rectangle revient à des opérations sur ces entiers.
 
-Le placement suit ces règles :
+**Rangements essayés.** Un rangement est un ordre des encarts et une règle, qui dit s'il vaut mieux aller à droite ou descendre. Cinq ordres triés et douze ordres mélangés, toujours les mêmes, sont combinés à cinq règles : au plus 85 essais. L'ordre choisi par l'utilisateur n'est pas strict.
 
-1. Chaque encart, dans l'ordre, prend la première zone où il tient. Dans la zone, il prend la place la plus proche du coin de départ, colonne après colonne ou rangée après rangée (heuristique « bottom-left fill » : positions candidates aux bords des zones et des éléments déjà posés).
-2. Le coin haut gauche est réservé au titre et à la barre d'échelle de la carte principale. La Corse rapprochée est un obstacle.
-3. Les encarts à échelle commune ont l'échelle de la carte principale. Les encarts indépendants ont tous le même grand côté, le plus grand qui permet de tout placer (recherche par dichotomie, entre 15 mm et 32 % du petit côté du cadre).
-4. Si cela ne tient pas, la carte principale est dézoomée par étapes (× 1 à × 1,7).
-5. Si cela ne tient toujours pas : sans débordement autorisé, `InsetsDoNotFitError` (puis `SeaOverflowError` côté constructeur, et la fenêtre propose de déborder) ; avec débordement, les derniers encarts vont dans une colonne à gauche (composition classique), et les autres en mer.
-6. La légende est mesurée avant la composition par le moteur de rendu de QGIS (`QgsLegendRenderer.minimumSize`), car l'élément de mise en page n'a pas de taille avant d'être dessiné. Elle est placée avec les encarts, en partant des dernières zones (est et sud), quitte à les réduire ou à dézoomer la carte jusqu'à × 1,35. Si elle ne tient pas, elle va dans le coin bas gauche de la carte principale, avec un avertissement.
+Le calcul suit ces étapes :
+
+1. **Emprise :** la métropole est aussi grande que la page le permet et son emprise s'agrandit jusqu'à la forme de la page. 2/3 de l'agrandissement horizontal vont à l'ouest, ou tout quand la Corse est rapprochée. La carte ne dépasse pas une limite à l'est, 10 km avant la vraie Corse, quand l'île est ailleurs (`east_limit`). En hauteur, trois partages sont essayés : moitié-moitié, tout au nord, tout au sud.
+2. **Taille des encarts :** les encarts à l'échelle commune ont l'échelle de la carte principale. Les autres ont le même grand côté, le plus grand qui tient, entre 14 % et 32 % du petit côté des cartes (`SEA_PREFERRED_SIZE`, `SEA_MAX_SIZE`). Des tailles différentes ne feraient presque rien gagner.
+3. **Échelle de la métropole :** elle peut être réduite de 5 ou 10 % (`SEA_ZOOMS`), si la surface des encarts augmente au moins d'autant. Au-delà, seulement si les encarts ne tiennent pas (`SEA_FALLBACK_ZOOMS`, jusqu'à × 1,7).
+4. **Mer coupée :** le cadre est réduit au minimum où les encarts tiennent encore, plus 5 mm pour pouvoir les aligner, puis centré sur la page.
+5. **Mise au propre :** parmi les rangements qui tiennent, les encarts glissent vers le haut puis vers la gauche, montent sur la première ligne s'ils le peuvent et s'alignent sur leurs voisins à moins de 9 mm. Le rangement gardé est celui qui a le moins de bords différents, le plus d'encarts sur la première ligne et l'ordre le plus proche de celui de l'utilisateur (`_disorder`).
+6. **Débordement :** si cela ne tient toujours pas, `InsetsDoNotFitError` (puis `SeaOverflowError` côté constructeur, et la fenêtre propose de déborder). Avec débordement, les derniers encarts vont dans une colonne à gauche (composition classique), et les autres en mer.
+
+La légende est mesurée avant la composition par le moteur de rendu de QGIS (`QgsLegendRenderer.minimumSize`), car l'élément de mise en page n'a pas de taille avant d'être dessiné. Elle est placée après les encarts, au plus près d'un coin, et compte dans la recherche : un rangement où elle ne tient pas est refusé, sauf si aucun ne convient jusqu'à × 1,35. Elle va alors dans le coin bas gauche de la carte principale, avec un avertissement.
+
+Le calcul prend moins d'une seconde et demie en A4 paysage avec tous les territoires, et quelques secondes au pire (A3 en portrait).
+
+#### Corse rapprochée
+
+La carte de la Corse est découpée par un polygone invisible, son contour élargi de 1 mm sur la page (`CORSICA_COAST_MM`) pour ne pas couper les symboles des villes côtières. Sans cela, la mer d'un fond de carte ne se raccorderait pas à celle de la carte principale, et le bord du cadre se verrait.
 
 ### 3.2 `territoires.json`
 
 C'est le seul endroit à maintenir. Chaque territoire y a une fiche : son nom, son groupe (DROM ou COM), son code EPSG local, ses limites en longitude et latitude, et ses sous-parties (archipels, Saint-Martin et Saint-Barthélemy).
+
+La métropole (sans la Corse) et la Corse ont aussi un contour simplifié (`outline`), en Lambert-93. Il vient de Natural Earth (1:10 000 000, domaine public) : les îles proches sont réunies à la côte (fermeture de 4 km), puis le tracé est simplifié à 3 km pour la métropole et à 1 km pour la Corse.
 
 SCR prévus :
 
