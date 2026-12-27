@@ -13,6 +13,7 @@ from pathlib import Path
 
 # PyQGIS
 from qgis.core import QgsLayoutItemMap, QgsProject, QgsSettings, QgsVectorLayer
+from qgis.PyQt.QtGui import QFont
 from qgis.PyQt.QtWidgets import QApplication
 from qgis.testing import start_app, unittest
 
@@ -112,6 +113,26 @@ class TestDlgMain(unittest.TestCase):
         dialog = DlgMain()
         self.assertEqual(dialog.cbb_corsica.currentData(), CORSICA_INSET)
         self.assertEqual(dialog.le_title.text(), "T")
+
+    def test_inset_order_wide_enough(self):
+        """Every name can be read in the list, whatever the size of the font."""
+        font = QApplication.font()
+        self.addCleanup(QApplication.setFont, font)
+        for size in (9, 14, 20):
+            with self.subTest(size=size):
+                larger = QFont(font)
+                larger.setPointSize(size)
+                QApplication.setFont(larger)
+                dialog = DlgMain()
+                dialog.set_inset_order(dialog.default_order)
+                dialog.show()
+                QApplication.processEvents()
+                listed = dialog.lst_inset_order
+                self.assertGreaterEqual(
+                    listed.viewport().width(), listed.sizeHintForColumn(0)
+                )
+                self.assertFalse(listed.horizontalScrollBar().isVisible())
+                dialog.close()
 
     def test_inset_order(self):
         """Ticked territories go to their default place; the order can be changed."""

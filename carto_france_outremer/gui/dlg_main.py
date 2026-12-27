@@ -196,6 +196,15 @@ class DlgMain(QDialog):
         self.btn_inset_up.clicked.connect(partial(self.move_inset, -1))
         self.btn_inset_down.clicked.connect(partial(self.move_inset, 1))
         self.btn_inset_default_order.clicked.connect(self.reset_inset_order)
+        # as wide as the longest name, whatever the font
+        self.lst_inset_order.ensurePolished()
+        self.set_inset_order(self.default_order)
+        self.lst_inset_order.setMinimumWidth(
+            self.lst_inset_order.sizeHintForColumn(0)
+            + 2 * self.lst_inset_order.frameWidth()
+            + 4
+        )
+        self.lst_inset_order.clear()
 
         polynesia = self.territories.get(POLYNESIA_ID)
         self.cbb_polynesia_view.addItem(translate("DlgMain", "Whole territory"), None)
