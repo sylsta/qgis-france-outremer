@@ -22,3 +22,27 @@ sphinx-autobuild -b html docs/ docs/_build
 ```
 
 Open <http://localhost:8000> in a web browser to see the HTML render updated when a file is saved.
+
+## Take the screenshots
+
+`scripts/screenshots.py` starts QGIS on a throw-away profile, with this working tree and an invented survey, and takes the pictures in every language of the plugin. Your own profiles are neither read nor shown.
+
+```bash
+# the translations are not versioned: compile them first
+lrelease carto_france_outremer/resources/i18n/*.ts
+# take every picture in screenshots/<language>/
+python3 scripts/screenshots.py
+# look at them, then copy those shown by the pages to docs/static/screenshots/
+python3 scripts/screenshots.py --docs
+```
+
+Useful options:
+
+- `--lang fr --only tab layout`: one language, and the pictures whose name contains one of these words;
+- `--hidden --font-size 11`: in a virtual screen (Linux, needs `xvfb-run`), so that the computer can be used meanwhile;
+- `--qgis /path/to/qgis`: another QGIS;
+- `--natural-earth ne_10m_admin_0_countries.zip`: no network needed.
+
+`--docs` copies the pictures that `README.md` and the pages of `docs/` link to (`static/screenshots/<language>/<name>.png`), and only if all of them were taken at the default size. Install `pngquant` to make them about three times lighter.
+
+To add a picture, write a method with `@shot("name")` in `scripts/screenshots_qgis.py`, which runs inside QGIS.
