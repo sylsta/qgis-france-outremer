@@ -569,28 +569,94 @@ class TestLayoutBuilder(unittest.TestCase):
                         self.assertLess(gap, 1)
 
     def test_white_around_names(self):
-        """About as much white under the letters of a name as above them."""
+        """Same white left and right of a name, about as much under it as above."""
         scale = 20  # pixels per millimetre
-        for text in ("Guadeloupe", "Saint-Pierre-\net-Miquelon"):
+        for text in (
+            "Guadeloupe",
+            "France métropolitaine",
+            "Saint-Pierre-\net-Miquelon",
+        ):
             with self.subTest(text=text):
                 blank = QgsPrintLayout(self.project)
                 blank.initializeDefaults()
                 label = self.builder._add_name(blank, text, 10, 10)
                 box = label.sceneBoundingRect()
                 image = QgsLayoutExporter(blank).renderPageToImage(0, dpi=scale * 25.4)
-                rows = [
-                    y / scale
+                dark = [
+                    (x / scale, y / scale)
                     for y in range(int(9 * scale), int((box.bottom() + 2) * scale))
-                    if any(
-                        image.pixelColor(x, y).lightness() < 128
-                        for x in range(int(10 * scale), int(box.right() * scale))
-                    )
+                    for x in range(int(9 * scale), int((box.right() + 2) * scale))
+                    if image.pixelColor(x, y).lightness() < 128
                 ]
-                above, below = rows[0] - box.top(), box.bottom() - rows[-1]
+                columns, rows = zip(*dark)
+                above, below = min(rows) - box.top(), box.bottom() - max(rows)
+                left, right = min(columns) - box.left(), box.right() - max(columns)
                 self.assertGreater(above, 0.2)
                 self.assertGreater(below, 0.2)
                 self.assertLess(above, 1.0)
                 self.assertLess(below, 0.8)
+                self.assertAlmostEqual(left, right, delta=0.25)
+                self.assertAlmostEqual(left, 1.1, delta=0.25)
+
+    def test_space_under_the_title(self):
+        """The same space between the title and the maps as between two maps."""
+        scale = 10  # pixels per millimetre
+        long_title = "Projets Alimentaires Territoriaux, " * 4
+        for arrangement in Arrangement:
+            for title in ("Projets (PAT)", "Titre", long_title):
+                for fit in (False, True):
+                    with self.subTest(arrangement=arrangement, title=title, fit=fit):
+                        layout = self.builder.build(
+                            LayoutOptions(
+                                title=title,
+                                arrangement=arrangement,
+                                scale_mode=ScaleMode.COMMON,
+                                fit_page_to_content=fit,
+                                show_legend=False,
+                            ),
+                            add_to_project=False,
+                        ).layout
+                        labels = {
+                            item.id(): item.sceneBoundingRect()
+                            for item in items_of(layout, QgsLayoutItemLabel)
+                        }
+                        frames = [
+                            item.sceneBoundingRect()
+                            for item in self.maps(layout).values()
+                        ]
+                        # a name above its frame counts as a part of the map
+                        boxes = [
+                            box
+                            for name, box in labels.items()
+                            if name.startswith("Title ")
+                        ]
+                        top = min(box.top() for box in frames + boxes)
+                        image = QgsLayoutExporter(layout).renderPageToImage(
+                            0, dpi=scale * 25.4
+                        )
+                        left = int(labels["Title"].left() * scale)
+                        rows = [
+                            y / scale
+                            for y in range(int((top - 0.5) * scale))
+                            if any(
+                                image.pixelColor(x, y).lightness() < 128
+                                for x in range(left, image.width(), 2)
+                            )
+                        ]
+                        self.assertAlmostEqual(top - max(rows), 3.0, delta=0.35)
+                        if fit:
+                            # and nothing between the maps and the sources
+                            bottom = max(frame.bottom() for frame in frames)
+                            self.assertAlmostEqual(
+                                labels["Sources"].top(), bottom, delta=0.2
+                            )
+
+    def test_no_title(self):
+        """Without a title, the maps start at the top margin."""
+        composition = self.builder.build(
+            LayoutOptions(title=""), add_to_project=False
+        ).composition
+        self.assertAlmostEqual(composition.main.y, 8.0, places=3)
 
     def test_long_sources_on_a_fitted_page(self):
         """Long sources stay wrapped: clear of the author, page not widened."""

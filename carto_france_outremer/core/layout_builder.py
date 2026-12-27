@@ -9,6 +9,7 @@ layout variable through a data-defined scale.
 """
 
 # standard
+import math
 from dataclasses import dataclass, field, replace
 from html import escape
 from pathlib import Path
@@ -117,9 +118,18 @@ NAME_FONT_SIZE = 7
 NAME_GAP_MM = 0.4
 # room between a name and the sides of the frame it is in (mm)
 NAME_MARGIN_MM = 0.5
-# white above the capitals of a name, and under its letters that go down (mm)
+# white above the capitals of a name, under its letters that go down, and on each side
 NAME_WHITE_ABOVE_MM = 0.6
 NAME_WHITE_BELOW_MM = 0.4
+NAME_WHITE_SIDE_MM = 1.2
+# more than the longest name, to measure it on one line (mm)
+NAME_MAX_WIDTH_MM = 120.0
+
+# margins of the page, and space between two maps, or between the title and the maps (mm)
+PAGE_MARGIN_MM = 8.0
+MAP_GAP_MM = 3.0
+# a very long title does not take more than this share of the page
+TITLE_MAX_SHARE = 0.25
 
 # space between the sources and the author, at the bottom of the page (mm)
 AUTHOR_GAP_MM = 5.0
@@ -419,14 +429,29 @@ def _fit_label(label: QgsLayoutItemLabel, max_width: float, max_height: float) -
     label.attemptResize(QgsLayoutSize(width, min(height, max_height), MM))
 
 
-def _letter_rows(text_format: QgsTextFormat, lines: int) -> tuple[float, float] | None:
-    """Where the letters are in a text of one or two lines, from its top (mm).
+def _letters_box(
+    text: str,
+    text_format: QgsTextFormat,
+    width: float,
+    height: float,
+    alignment: Qgis.TextHorizontalAlignment = Qgis.TextHorizontalAlignment.Left,
+    pixels: int = 20,
+) -> Rect | None:
+    """Where QGIS draws the letters of a label without margins (mm).
 
-    :return: top of the capitals and bottom of the letters that go down, as QGIS draws
-        them; None if nothing is drawn
+    The size QGIS gives to a text is the one of its lines, not of its letters: the
+    white around them depends on the font.
+
+    :param width: width of the label, mm: longer lines are wrapped
+    :param height: height that is looked at, mm
+    :param pixels: precision, in pixels per millimetre
+    :return: None if nothing is drawn
     """
-    pixels = 20  # per millimetre
-    image = QImage(8 * pixels, 10 * pixels, QImage.Format.Format_ARGB32)
+    image = QImage(
+        math.ceil(width * pixels),
+        math.ceil(height * pixels),
+        QImage.Format.Format_ARGB32,
+    )
     image.setDotsPerMeterX(1000 * pixels)
     image.setDotsPerMeterY(1000 * pixels)
     image.fill(Qt.GlobalColor.transparent)
@@ -434,18 +459,34 @@ def _letter_rows(text_format: QgsTextFormat, lines: int) -> tuple[float, float] 
     QgsTextRenderer.drawText(
         QRectF(image.rect()),
         0,
-        Qgis.TextHorizontalAlignment.Left,
-        ["H"] * (lines - 1) + ["Hgpq"],
+        alignment,
+        text.split("\n"),
         QgsRenderContext.fromQPainter(painter),
         text_format,
+        True,
+        Qgis.TextVerticalAlignment.Top,
+        Qgis.TextRendererFlag.WrapLines,
     )
     painter.end()
-    drawn = [
-        y
-        for y in range(image.height())
-        if any(image.pixelColor(x, y).alpha() > 127 for x in range(image.width()))
-    ]
-    return (drawn[0] / pixels, (drawn[-1] + 1) / pixels) if drawn else None
+    # one byte per pixel; its highest bit is set where the text is more than half opaque
+    image = image.convertToFormat(QImage.Format.Format_Alpha8)
+    line = image.bytesPerLine()
+    alpha = image.constBits().asstring(line * image.height())
+    opaque = int.from_bytes(b"\x80" * image.width(), "little")
+    rows, merged = [], 0
+    for y in range(image.height()):
+        start = y * line
+        row = int.from_bytes(alpha[start : start + image.width()], "little") & opaque
+        if row:
+            rows.append(y)
+            merged |= row
+    if not rows:
+        return None
+    drawn = merged.to_bytes(image.width(), "little")
+    columns = (drawn.index(b"\x80"), drawn.rindex(b"\x80"))
+    left, top = columns[0] / pixels, rows[0] / pixels
+    right, bottom = (columns[1] + 1) / pixels, (rows[-1] + 1) / pixels
+    return Rect(left, top, right - left, bottom - top)
 
 
 def _two_lines(name: str) -> str | None:
@@ -490,8 +531,8 @@ class LayoutBuilder:
         self.territories = territories or load_territories()
         self.basemap_cache_dir = basemap_cache_dir
         self._last_scalebar: QgsLayoutItemScaleBar | None = None
-        # where the letters of the names are, by number of lines (see _letter_rows)
-        self._name_letters: dict[int, tuple[float, float] | None] = {}
+        # size of the label of each name (see _name_box)
+        self._name_boxes: dict[str, tuple[float, float, float] | None] = {}
         self.language = MapLanguage(SOURCE_LANGUAGE)
 
     # -- Public ------------------------------------------------------------------
@@ -524,8 +565,9 @@ class LayoutBuilder:
         legend = self._new_legend(layout, options) if options.show_legend else None
         if legend and not (legend.title().strip() or legend.model().rowCount()):
             legend = None  # no title, no layer: it would be a small white box
+        legend_size = self._legend_size(legend) if legend else None
         # so are the names: those too big for a small inset go above its frame
-        self._name_letters = {}
+        self._name_boxes = {}
         for spec in inset_specs:
             wrapped = _two_lines(spec.title)
             spec.name_size = (
@@ -534,23 +576,15 @@ class LayoutBuilder:
             )
 
         sea = Arrangement(options.arrangement) == Arrangement.SEA
+        composition = self._compose(
+            layout, options, main_spec, inset_specs, width, height, legend
+        )
+        main_rect = composition.main
         if sea:
-            composition = self._compose_sea(
-                layout, options, main_spec, inset_specs, width, height, legend
-            )
             # the main map fills its frame: its extent grows over the sea
             main_spec.extent = QgsRectangle(*composition.main_extent)
-            main_rect = composition.main
-        else:
-            composition = compose(
-                width,
-                height,
-                self._request(main_spec),
-                [self._request(spec) for spec in inset_specs],
-                Arrangement(options.arrangement),
-            )
-            # main frame fitted to the metropole at its scale, centred in its area
-            main_rect, composition = self._fit_main_frame(main_spec, composition)
+        if options.fit_page_to_content:
+            composition = self._raise_footer(composition, None if sea else legend_size)
         if composition.common_scale:
             QgsExpressionContextUtils.setLayoutVariable(
                 layout, LAYOUT_SCALE_VARIABLE, composition.common_scale
@@ -671,9 +705,7 @@ class LayoutBuilder:
                 legend.setReferencePoint(QgsLayoutItem.ReferencePoint.LowerLeft)
                 legend.attemptMove(QgsLayoutPoint(*anchor, MM))
             else:
-                self._place_legend(
-                    legend, self._legend_size(legend), main_rect, composition
-                )
+                self._place_legend(legend, legend_size, main_rect, composition)
 
         if options.fit_page_to_content:
             # texts as wide as their content, so that they do not hold the page
@@ -683,7 +715,7 @@ class LayoutBuilder:
             _fit_label(sources_label, footer.width, height)
             if author_label is not None:
                 author_label.adjustSizeToText()
-            _fit_page(layout, margin=8.0)
+            _fit_page(layout, margin=PAGE_MARGIN_MM)
 
         if add_to_project:
             self.project.layoutManager().addLayout(layout)
@@ -834,6 +866,7 @@ class LayoutBuilder:
         width: float,
         height: float,
         legend: QgsLayoutItemLegend | None,
+        title_height: float,
     ) -> Composition:
         """Composition with the insets over the main map, in the sea.
 
@@ -850,11 +883,11 @@ class LayoutBuilder:
             outline += [tuple((x + shift, y) for x, y in ring) for ring in corsica]
         elif options.corsica == CORSICA_IN_PLACE:
             outline += corsica
-        # title of the main map and its scale bar, in the top-right corner
-        title_width, title_height = self._name_size(layout, main_spec.title)
+        # name of the main map and its scale bar, in the top-right corner
+        name_width, name_height = self._name_size(layout, main_spec.title)
         corner = (
-            max(title_width, SEA_SCALEBAR_WIDTH),
-            title_height + 1.0 + SEA_SCALEBAR_HEIGHT,
+            max(name_width, SEA_SCALEBAR_WIDTH),
+            name_height + 1.0 + SEA_SCALEBAR_HEIGHT,
         )
         extent = main_spec.extent
         try:
@@ -875,6 +908,9 @@ class LayoutBuilder:
                 west_share,
                 options.sea_overflow,
                 main_spec.east_limit,
+                PAGE_MARGIN_MM,
+                title_height,
+                gap=MAP_GAP_MM,
             )
         except InsetsDoNotFitError as err:
             raise SeaOverflowError(err.count) from err
@@ -957,15 +993,104 @@ class LayoutBuilder:
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
 
+    def _compose(
+        self,
+        layout: QgsPrintLayout,
+        options: LayoutOptions,
+        main_spec: _MapSpec,
+        inset_specs: list[_MapSpec],
+        width: float,
+        height: float,
+        legend: QgsLayoutItemLegend | None,
+    ) -> Composition:
+        """Composition of the page, with the maps right under the title."""
+        title_width = width - 2 * PAGE_MARGIN_MM
+        title_height = self._title_height(layout, options, title_width, height)
+        while True:
+            if Arrangement(options.arrangement) == Arrangement.SEA:
+                composition = self._compose_sea(
+                    layout,
+                    options,
+                    main_spec,
+                    inset_specs,
+                    width,
+                    height,
+                    legend,
+                    title_height,
+                )
+            else:
+                composition = compose(
+                    width,
+                    height,
+                    self._request(main_spec),
+                    [self._request(spec) for spec in inset_specs],
+                    Arrangement(options.arrangement),
+                    PAGE_MARGIN_MM,
+                    title_height,
+                    gap=MAP_GAP_MM,
+                )
+                # main frame fitted to the metropole at its scale
+                composition = self._fit_main_frame(main_spec, composition)
+            # the title is as wide as the maps: it may take more lines above them
+            title_width = composition.title.width
+            needed = self._title_height(layout, options, title_width, height)
+            if needed <= title_height + 1e-3:
+                return composition
+            title_height = needed
+
+    def _title_height(
+        self,
+        layout: QgsPrintLayout,
+        options: LayoutOptions,
+        width: float,
+        page_height: float,
+    ) -> float:
+        """Room for the title: down to the bottom of its letters, then the same space
+        as between two maps (mm). No title: no room.
+        """
+        highest = page_height * TITLE_MAX_SHARE
+        text_format = _text_format(16, bold=True, html=options.html_labels)
+        label = self._add_label(
+            layout, options.title, Rect(0, 0, width, highest), text_format
+        )
+        text = label.currentText()  # with the expressions evaluated
+        layout.removeLayoutItem(label)
+        if not text.strip():
+            return 0.0
+        letters = _letters_box(text, text_format, width, highest, pixels=10)
+        return min(letters.bottom + MAP_GAP_MM, highest) if letters else 0.0
+
+    @staticmethod
+    def _raise_footer(
+        composition: Composition, legend_size: tuple[float, float] | None
+    ) -> Composition:
+        """Composition with the footer right under the maps, and under the legend if it
+        goes in the room left by the insets: the page can then be cut there.
+        """
+        frames = [composition.main, *composition.cells.values()]
+        lowest = max(rect.bottom for rect in frames)
+        if legend_size is not None:
+            bottoms = [
+                free.y + legend_size[1]
+                for free in _free_rects(composition)
+                if free.width >= legend_size[0] and free.height >= legend_size[1]
+            ]
+            lowest = max(lowest, min(bottoms, default=lowest))
+        footer = composition.footer
+        raised = min(footer.y, lowest)
+        return replace(
+            composition, footer=Rect(footer.x, raised, footer.width, footer.height)
+        )
+
     @staticmethod
     def _fit_main_frame(
-        main_spec: _MapSpec, composition: Composition, gap: float = 3.0
-    ) -> tuple[Rect, Composition]:
-        """Frame of the main map, and the composition with every frame in place.
+        main_spec: _MapSpec, composition: Composition, gap: float = MAP_GAP_MM
+    ) -> Composition:
+        """The composition with every frame in place.
 
-        The frame hugs the extent at its scale. It sits next to the insets, with the
-        same gap as between two insets, and the whole group (insets and main map) is
-        centred on the page.
+        The main frame hugs the extent at its scale. It sits next to the insets, with
+        the same gap as between two insets. The whole group (insets and main map) is
+        right under the title, and centred horizontally on the page.
         """
         area = composition.main
         extent = main_spec.extent
@@ -981,50 +1106,34 @@ class LayoutBuilder:
         # with the names above the frames
         insets = composition.cells
         if not insets:
-            centred = Rect(
-                area.x + (area.width - width) / 2,
-                area.y + (area.height - height) / 2,
-                width,
-                height,
-            )
-            return centred, replace(composition, main=centred)
+            centred = Rect(area.x + (area.width - width) / 2, area.y, width, height)
+            return replace(composition, main=centred)
 
         content_left, content_right = composition.title.x, composition.title.right
-        content_top, content_bottom = composition.title.bottom, composition.footer.y
         if composition.arrangement == Arrangement.LEFT_COLUMN:
-            # next to the column, vertically centred; then the group, horizontally
+            # next to the column, then the group is centred
             left = min(r.x for r in insets.values())
             main = Rect(
-                left + max(r.right for r in insets.values()) - left + gap,
-                area.y + (area.height - height) / 2,
-                width,
-                height,
+                max(r.right for r in insets.values()) + gap, area.y, width, height
             )
             dx = ((content_right - main.right) - (left - content_left)) / 2
             dy = 0.0
         else:
-            # above the band, horizontally centred; then the group, vertically
-            top_band = min(r.y for r in insets.values())
-            bottom = max(r.bottom for r in insets.values())
-            main = Rect(
-                area.x + (area.width - width) / 2,
-                top_band - gap - height,
-                width,
-                height,
-            )
+            # above the band, centred; then the band goes up with it
+            main = Rect(area.x + (area.width - width) / 2, area.y, width, height)
             dx = 0.0
-            dy = ((content_bottom - bottom) - (main.y - content_top)) / 2
+            dy = main.bottom + gap - min(r.y for r in insets.values())
 
         def shift(rect: Rect) -> Rect:
             return Rect(rect.x + dx, rect.y + dy, rect.width, rect.height)
 
-        main = shift(main)
+        main = Rect(main.x + dx, main.y, main.width, main.height)
         # title and sources aligned on the left and right edges of the group
         frames = [main, *(shift(rect) for rect in insets.values())]
         left = min(r.x for r in frames)
         right = max(r.right for r in frames)
         title, footer = composition.title, composition.footer
-        moved = replace(
+        return replace(
             composition,
             main=main,
             insets={key: shift(rect) for key, rect in composition.insets.items()},
@@ -1032,7 +1141,6 @@ class LayoutBuilder:
             title=Rect(left, title.y, right - left, title.height),
             footer=Rect(left, footer.y, right - left, footer.height),
         )
-        return main, moved
 
     def _corsica_left(self, main_map: QgsLayoutItemMap, rect: Rect) -> float | None:
         """Page x (mm) of the west coast of Corsica in the main map, if visible."""
@@ -1265,27 +1373,48 @@ class LayoutBuilder:
     def _add_name(
         self, layout: QgsPrintLayout, name: str, x: float, y: float
     ) -> QgsLayoutItemLabel:
-        """Name of a map on a white background, as high as its letters.
-
-        QGIS sizes a label to the lines of its font: with most fonts, it leaves more
-        white under the letters than above.
-        """
+        """Name of a map, with the same white around its letters whatever the font."""
         text_format = _text_format(NAME_FONT_SIZE)
         label = self._add_label(layout, name, Rect(x, y, 60, 5), text_format, True)
-        lines = name.count("\n") + 1
-        if lines not in self._name_letters:
-            self._name_letters[lines] = _letter_rows(text_format, lines)
-        letters = self._name_letters[lines]
-        if letters is None:
+        if name not in self._name_boxes:
+            self._name_boxes[name] = self._name_box(name, text_format)
+        box = self._name_boxes[name]
+        if box is None:
             label.adjustSizeToText()
             return label
-        top, bottom = letters
-        margin = max(0.0, NAME_WHITE_ABOVE_MM - top)
+        margin, width, height = box
+        # centred: the white is the same on both sides, at any zoom
+        label.setHAlign(Qt.AlignmentFlag.AlignHCenter)
+        label.setMarginX(0)
         label.setMarginY(margin)
-        label.adjustSizeToText()
-        height = margin + bottom + NAME_WHITE_BELOW_MM
-        label.attemptResize(QgsLayoutSize(label.sizeWithUnits().width(), height, MM))
+        label.attemptResize(QgsLayoutSize(width, height, MM))
         return label
+
+    @staticmethod
+    def _name_box(
+        name: str, text_format: QgsTextFormat
+    ) -> tuple[float, float, float] | None:
+        """Margin above the text of a name, then size of its label (mm)."""
+        lines = name.count("\n") + 1
+        # as high for every name, with or without letters that go down
+        rows = _letters_box(
+            "\n".join(["H"] * (lines - 1) + ["Hgpq"]), text_format, 10.0, 5.0 * lines
+        )
+        letters = _letters_box(
+            name,
+            text_format,
+            NAME_MAX_WIDTH_MM,
+            5.0 * lines,
+            Qgis.TextHorizontalAlignment.Center,
+        )
+        if rows is None or letters is None:
+            return None
+        margin = max(0.0, NAME_WHITE_ABOVE_MM - rows.y)
+        return (
+            margin,
+            letters.width + 2 * NAME_WHITE_SIDE_MM,
+            margin + rows.bottom + NAME_WHITE_BELOW_MM,
+        )
 
     @staticmethod
     def _add_label(

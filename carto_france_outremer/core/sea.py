@@ -480,8 +480,8 @@ def compose_sea(
        as possible; maps at a common scale share the scale of the main map.
     3. The main map is zoomed out by up to 10 % (SEA_ZOOMS) if the insets gain more than
        it loses, and further (SEA_FALLBACK_ZOOMS) only if they do not fit.
-    4. The sea the insets do not need is cut off: the frame is smaller than the page and
-       centred on it.
+    4. The sea the insets do not need is cut off: the frame is smaller than the page, right
+       under the title and centred horizontally.
     5. If the insets still do not fit: with overflow, the last ones go in a column on the
        left, beside the main map; otherwise InsetsDoNotFitError.
 
@@ -646,9 +646,10 @@ def compose_sea(
             if _first_fit(sea, chosen, reduced) is not None:
                 size = reduced
         chosen = _cut(sea, chosen, size, view, (width_m, height_m), main_extent)
+        # right under the title
         frame = Rect(
             content.x + (content.width - chosen.width) / 2,
-            content.y + (content.height - chosen.height) / 2,
+            content.y,
             chosen.width,
             chosen.height,
         )

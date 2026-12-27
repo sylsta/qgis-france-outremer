@@ -106,7 +106,7 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
 Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus large que le cadre, il passe sur deux lignes. S'il est encore trop large, ou s'il cache plus de 15 % de la carte, il va au-dessus : c'est le cas des petites îles à l'échelle commune.
 
-La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts, et l'ensemble est centré sur la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
+La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts. Les cartes commencent aussi à 3 mm sous le titre, qu'il tienne sur une ou plusieurs lignes, et l'ensemble est centré dans la largeur de la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
 - **Sur la carte principale, en mer :** les encarts se posent sur la carte de la métropole, là où il n'y a pas la France : la mer et les pays voisins.
 

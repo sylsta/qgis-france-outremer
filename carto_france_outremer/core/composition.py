@@ -504,6 +504,8 @@ def compose(
     :param main: the main map
     :param insets: inset maps, in display order
     :param arrangement: column on the left or band at the bottom
+    :param title_height: from the top margin to the maps, the space under the title
+        included, mm
     :return: the composition
     """
     arrangement = Arrangement(arrangement)
