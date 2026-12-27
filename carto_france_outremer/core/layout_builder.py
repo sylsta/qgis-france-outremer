@@ -19,12 +19,15 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsExpressionContextUtils,
+    QgsFillSymbol,
+    QgsGeometry,
     QgsLayoutItem,
     QgsLayoutItemGroup,
     QgsLayoutItemLabel,
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsLayoutItemPage,
+    QgsLayoutItemPolygon,
     QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsLayoutMeasurement,
@@ -35,6 +38,7 @@ from qgis.core import (
     QgsLegendRenderer,
     QgsLegendStyle,
     QgsLineSymbol,
+    QgsPointXY,
     QgsPrintLayout,
     QgsProject,
     QgsProperty,
@@ -64,18 +68,17 @@ from carto_france_outremer.core.basemaps import (
 from carto_france_outremer.core.composition import (
     Arrangement,
     Composition,
-    InsetsDoNotFitError,
     MapRequest,
     Orientation,
     Rect,
     ScaleMode,
     compose,
-    compose_sea,
     nice_distance,
     page_size,
 )
 from carto_france_outremer.core.map_language import SOURCE_LANGUAGE, MapLanguage
 from carto_france_outremer.core.map_texts import BASEMAP_PREFIX
+from carto_france_outremer.core.sea import InsetsDoNotFitError, compose_sea
 from carto_france_outremer.core.territories import (
     GROUP_COM,
     Territory,
@@ -111,12 +114,18 @@ CORSICA_CLEARANCE_M = 10000.0
 # names of the maps (points), and room left under those above a frame (mm)
 NAME_FONT_SIZE = 7
 NAME_GAP_MM = 0.4
+# room between a name and the sides of the frame it is in (mm)
+NAME_MARGIN_MM = 0.5
 
 # space between the sources and the author, at the bottom of the page (mm)
 AUTHOR_GAP_MM = 5.0
 
+# the map of the moved Corsica is cut along the coast, this far from it on the page: the
+# symbols of the coastal towns are not cut (mm)
+CORSICA_COAST_MM = 1.0
+
 # insets in the sea: room for the title of the main map, then its scale bar, in the
-# top-left corner of the main frame (mm)
+# top-right corner of the main frame (mm)
 SEA_TITLE_HEIGHT = 6.0
 SEA_SCALEBAR_WIDTH = 45.0
 
@@ -221,8 +230,8 @@ class _MapSpec:
     crs: QgsCoordinateReferenceSystem
     extent: QgsRectangle
     common_scale: bool
-    # size of the name of an inset on the page (mm)
-    name_size: tuple[float, float] = (0.0, 0.0)
+    # size of the name of an inset on the page, on one line then on two lines (mm)
+    name_size: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
     # Corsica moved closer: x (metres) where it ends, the east edge of France
     corsica_east: float | None = None
     # Corsica elsewhere: x (metres) the main map must not go past, or it would show the
@@ -406,6 +415,18 @@ def _fit_label(label: QgsLayoutItemLabel, max_width: float, max_height: float) -
     label.attemptResize(QgsLayoutSize(width, min(height, max_height), MM))
 
 
+def _two_lines(name: str) -> str | None:
+    """A name cut where its two lines are the most even, None if it has one word.
+
+    "Saint-Pierre-et-Miquelon" -> "Saint-Pierre-", "et-Miquelon"
+    """
+    cuts = [i + 1 for i, letter in enumerate(name[:-1]) if letter in " -"]
+    if not cuts:
+        return None
+    cut = min(cuts, key=lambda i: max(i, len(name) - i))
+    return f"{name[:cut].rstrip()}\n{name[cut:]}"
+
+
 def _place(item: QgsLayoutItem, rect: Rect) -> None:
     item.attemptMove(QgsLayoutPoint(rect.x, rect.y, MM))
     item.attemptResize(QgsLayoutSize(rect.width, rect.height, MM))
@@ -466,14 +487,20 @@ class LayoutBuilder:
         layout.pageCollection().page(0).setPageSize(QgsLayoutSize(width, height, MM))
         # the legend is measured first: in the sea, it takes room like an inset
         legend = self._new_legend(layout, options) if options.show_legend else None
+        if legend and not (legend.title().strip() or legend.model().rowCount()):
+            legend = None  # no title, no layer: it would be a small white box
         # so are the names: those too big for a small inset go above its frame
         for spec in inset_specs:
-            spec.name_size = self._name_size(layout, spec.title)
+            wrapped = _two_lines(spec.title)
+            spec.name_size = (
+                *self._name_size(layout, spec.title),
+                *(self._name_size(layout, wrapped) if wrapped else (0.0, 0.0)),
+            )
 
         sea = Arrangement(options.arrangement) == Arrangement.SEA
         if sea:
             composition = self._compose_sea(
-                options, main_spec, inset_specs, width, height, legend
+                layout, options, main_spec, inset_specs, width, height, legend
             )
             # the main map fills its frame: its extent grows over the sea
             main_spec.extent = QgsRectangle(*composition.main_extent)
@@ -507,6 +534,7 @@ class LayoutBuilder:
             frame=True,
             scalebar=True,
             background=background.color,
+            title_right=sea,
         )
         main_scalebar = self._last_scalebar
         corsica_left: float | None = None
@@ -518,9 +546,14 @@ class LayoutBuilder:
         elif options.corsica == CORSICA_IN_PLACE:
             corsica_left = self._corsica_left(main_map, main_rect)
         if sea and main_scalebar is not None:
-            # in the sea, the bottom of the map is for the insets: under the title
+            # in the sea, the left and the bottom of the map are for the insets: top
+            # right, under the title
             main_scalebar.attemptMove(
-                QgsLayoutPoint(main_rect.x + 0.5, main_rect.y + SEA_TITLE_HEIGHT, MM)
+                QgsLayoutPoint(
+                    main_rect.right - main_scalebar.sizeWithUnits().width() - 0.5,
+                    main_rect.y + SEA_TITLE_HEIGHT,
+                    MM,
+                )
             )
         elif main_scalebar is not None and corsica_left is not None:
             # the main scale bar goes just left of Corsica
@@ -758,6 +791,7 @@ class LayoutBuilder:
 
     def _compose_sea(
         self,
+        layout: QgsPrintLayout,
         options: LayoutOptions,
         main_spec: _MapSpec,
         inset_specs: list[_MapSpec],
@@ -770,24 +804,19 @@ class LayoutBuilder:
         :raises SeaOverflowError: if the insets do not fit and overflow is not
             allowed
         """
-        obstacles = []
+        outline = list(self._territory("metropole").outline)
+        corsica = self._territory("corse").outline
         west_share = 2 / 3
         if options.corsica == CORSICA_MOVED:
             # the main map is anchored on its east edge: it grows westwards only
             west_share = 1.0
-            spec, shift = self._moved_corsica(main_spec, options)
-            extent = spec.extent
-            obstacles.append(
-                (
-                    extent.xMinimum() + shift,
-                    extent.yMinimum(),
-                    extent.xMaximum() + shift,
-                    extent.yMaximum(),
-                )
-            )
-        # title of the main map and its scale bar, in the top-left corner
-        title_width = 3.0 + 1.4 * len(main_spec.title)
-        reserved = (max(title_width, SEA_SCALEBAR_WIDTH), SEA_TITLE_HEIGHT + 7.0)
+            _, shift = self._moved_corsica(main_spec, options)
+            outline += [tuple((x + shift, y) for x, y in ring) for ring in corsica]
+        elif options.corsica == CORSICA_IN_PLACE:
+            outline += corsica
+        # title of the main map and its scale bar, in the top-right corner
+        title_width, _ = self._name_size(layout, main_spec.title)
+        corner = (max(title_width, SEA_SCALEBAR_WIDTH), SEA_TITLE_HEIGHT + 7.0)
         extent = main_spec.extent
         try:
             return compose_sea(
@@ -801,9 +830,8 @@ class LayoutBuilder:
                     extent.yMaximum(),
                 ),
                 [self._request(spec) for spec in inset_specs],
-                list(self._territory("metropole").sea_areas),
-                obstacles,
-                reserved,
+                outline,
+                corner,
                 self._legend_size(legend) if legend is not None else None,
                 west_share,
                 options.sea_overflow,
@@ -833,10 +861,12 @@ class LayoutBuilder:
         scalebar: bool,
         background: str | None = None,
         name: Rect | None = None,
+        title_right: bool = False,
     ) -> QgsLayoutItemMap:
         """Add a map frame with its title and, if asked, its scale bar, grouped.
 
         :param name: place of the title above the frame; None: inside, at the top left
+        :param title_right: title inside the frame, at the top right
         """
         layout_map = QgsLayoutItemMap(layout)
         layout_map.setId(spec.title)
@@ -863,15 +893,23 @@ class LayoutBuilder:
         layout_map.setFrameStrokeWidth(QgsLayoutMeasurement(0.2, MM))
 
         members: list[QgsLayoutItem] = [layout_map]
+        text = spec.title
+        if name is None and spec.name_size[0] > rect.width:
+            text = _two_lines(spec.title) or text
         title = self._add_label(
             layout,
-            spec.title,
-            name or Rect(rect.x + 0.5, rect.y + 0.5, min(rect.width - 1, 60), 4.5),
+            text,
+            Rect(rect.x + NAME_MARGIN_MM, rect.y + NAME_MARGIN_MM, 60, 5),
             _text_format(NAME_FONT_SIZE),
             background=True,
         )
         title.setId(translate("LayoutBuilder", "Title {}").format(spec.title))
         title.adjustSizeToText()
+        if name is not None:
+            title.attemptMove(QgsLayoutPoint(name.x + NAME_MARGIN_MM, name.y, MM))
+        elif title_right:
+            left = rect.right - title.sizeWithUnits().width() - NAME_MARGIN_MM
+            title.attemptMove(QgsLayoutPoint(left, rect.y + NAME_MARGIN_MM, MM))
         members.append(title)
 
         self._last_scalebar = None
@@ -986,7 +1024,8 @@ class LayoutBuilder:
         The main map is anchored on its east edge, which stops before the real
         Corsica. Corsica is drawn in a map without frame nor background, shifted
         west so that it ends where France does, at its real latitude, and separated
-        from the mainland by a black line.
+        from the mainland by a black line. This map is cut along the coast: the sea of
+        a basemap would not match that of the main map around the island.
         """
         scale = main_map.scale()
         width_m = rect.width * scale / 1000.0
@@ -1006,13 +1045,22 @@ class LayoutBuilder:
         height = spec.extent.height() / scale * 1000
         y = min(y, rect.bottom - height)  # keep it inside the main frame
         inset = Rect(x, y, width, height)
+        # a little larger, for the sea kept along the coast, inside the main frame
+        metres = scale / 1000.0
+        frame = inset.inflated(CORSICA_COAST_MM).clipped(rect) or inset
+        extent = QgsRectangle(
+            spec.extent.xMinimum() + (frame.x - inset.x) * metres,
+            spec.extent.yMinimum() - (frame.bottom - inset.bottom) * metres,
+            spec.extent.xMaximum() + (frame.right - inset.right) * metres,
+            spec.extent.yMaximum() - (frame.y - inset.y) * metres,
+        )
 
         layout_map = QgsLayoutItemMap(layout)
         layout_map.setId(spec.title)
         layout.addLayoutItem(layout_map)
-        _place(layout_map, inset)
+        _place(layout_map, frame)
         layout_map.setCrs(spec.crs)
-        layout_map.zoomToExtent(spec.extent)
+        layout_map.zoomToExtent(extent)
         layout_map.setScale(scale)
         if main_spec.common_scale:
             layout_map.dataDefinedProperties().setProperty(
@@ -1050,9 +1098,56 @@ class LayoutBuilder:
         )
         layout.addLayoutItem(line)
 
-        group = layout.groupItems([layout_map, line])
+        members = [layout_map, line]
+        coast = self._corsica_coast(layout, frame, extent, metres)
+        if coast is not None:
+            clipping = layout_map.itemClippingSettings()
+            clipping.setEnabled(True)
+            clipping.setSourceItem(coast)
+            clipping.setForceLabelsInsideClipPath(True)
+            members.append(coast)
+        group = layout.groupItems(members)
         group.setId(translate("LayoutBuilder", "Group {}").format(spec.title))
         return layout_map
+
+    def _corsica_coast(
+        self, layout: QgsPrintLayout, inset: Rect, extent: QgsRectangle, scale: float
+    ) -> QgsLayoutItemPolygon | None:
+        """Invisible shape around the moved Corsica, that cuts its map.
+
+        :param inset: frame of the map of Corsica on the page (mm)
+        :param extent: extent of this map (metres)
+        :param scale: metres per millimetre
+        """
+        rings = self._territory("corse").outline
+        if not rings:
+            return None
+        around = QgsGeometry.unaryUnion(
+            [
+                QgsGeometry.fromPolygonXY([[QgsPointXY(x, y) for x, y in ring]])
+                for ring in rings
+            ]
+        ).buffer(CORSICA_COAST_MM * scale, 8)
+        parts = around.asGeometryCollection() or [around]
+        largest = max(parts, key=lambda part: part.area())
+        coast = QgsLayoutItemPolygon(
+            QPolygonF(
+                [
+                    QPointF(
+                        inset.x + (point.x() - extent.xMinimum()) / scale,
+                        inset.y + (extent.yMaximum() - point.y()) / scale,
+                    )
+                    for point in largest.asPolygon()[0]
+                ]
+            ),
+            layout,
+        )
+        coast.setId(translate("LayoutBuilder", "Coast of Corsica"))
+        coast.setSymbol(
+            QgsFillSymbol.createSimple({"style": "no", "outline_style": "no"})
+        )
+        layout.addLayoutItem(coast)
+        return coast
 
     def _lock_layers(
         self, layout_map: QgsLayoutItemMap, options: LayoutOptions
@@ -1127,13 +1222,13 @@ class LayoutBuilder:
     # -- Texts and legend --------------------------------------------------------
 
     def _name_size(self, layout: QgsPrintLayout, name: str) -> tuple[float, float]:
-        """Room for the name of a map above its frame (mm)."""
+        """Room for the name of a map, above or inside its frame (mm)."""
         text_format = _text_format(NAME_FONT_SIZE)
         label = self._add_label(layout, name, Rect(0, 0, 60, 5), text_format, True)
         label.adjustSizeToText()
         size = label.sizeWithUnits()
         layout.removeLayoutItem(label)
-        return size.width(), size.height() + NAME_GAP_MM
+        return size.width() + 2 * NAME_MARGIN_MM, size.height() + NAME_GAP_MM
 
     @staticmethod
     def _add_label(

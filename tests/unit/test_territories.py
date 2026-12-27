@@ -97,6 +97,51 @@ class TestExtents(unittest.TestCase):
         self.assertIsNone(load_territories()["guyane"].view().extent)
 
 
+class TestOutline(unittest.TestCase):
+    """Simplified outlines, in the CRS of the territory."""
+
+    def test_outlines(self):
+        territories = load_territories()
+        for territory_id, bounds, area_km2 in (
+            ("metropole", (99000, 6136000, 1083000, 7111000), 543000),
+            ("corse", (1155000, 6047000, 1243000, 6237000), 8700),
+        ):
+            with self.subTest(territory_id):
+                rings = territories[territory_id].outline
+                x_min, y_min, x_max, y_max = bounds
+                area = 0.0
+                for ring in rings:
+                    self.assertNotEqual(ring[0], ring[-1])
+                    for x, y in ring:
+                        self.assertTrue(x_min <= x <= x_max and y_min <= y <= y_max)
+                    area += abs(
+                        sum(
+                            x1 * y2 - x2 * y1
+                            for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1])
+                        )
+                        / 2
+                    )
+                self.assertAlmostEqual(area / 1e6 / area_km2, 1, delta=0.03)
+        self.assertEqual(territories["guyane"].outline, ())
+
+    def test_invalid_outline(self):
+        for outline in ([[[0, 0], [1, 1]]], [[0, 1, 2]], ["abc"]):
+            raw = {
+                "id": "x",
+                "name": "x",
+                "name_en": "x",
+                "group": "drom",
+                "crs": "EPSG:2154",
+                "bbox": [0, 0, 1, 1],
+                "outline": outline,
+            }
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "t.json"
+                path.write_text(json.dumps({"territories": [raw]}), encoding="utf-8")
+                with self.assertRaises(TerritoryError):
+                    load_territories(path)
+
+
 class TestInsetOrder(unittest.TestCase):
     """Default inset order and default place of a ticked territory."""
 

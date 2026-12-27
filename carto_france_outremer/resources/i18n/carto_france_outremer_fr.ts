@@ -414,6 +414,10 @@
 <context>
     <name>LayoutBuilder</name>
     <message>
+        <source>Coast of Corsica</source>
+        <translation>Côte de la Corse</translation>
+    </message>
+    <message>
         <source>Unknown map theme: {}</source>
         <translation>Thème de carte inconnu : {}</translation>
     </message>

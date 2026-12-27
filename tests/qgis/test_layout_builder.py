@@ -16,6 +16,9 @@ from pathlib import Path
 from qgis.core import (
     Qgis,
     QgsCategorizedSymbolRenderer,
+    QgsFeature,
+    QgsFillSymbol,
+    QgsGeometry,
     QgsLayoutExporter,
     QgsLayoutItem,
     QgsLayoutItemGroup,
@@ -23,6 +26,7 @@ from qgis.core import (
     QgsLayoutItemLegend,
     QgsLayoutItemMap,
     QgsLayoutItemPage,
+    QgsLayoutItemPolygon,
     QgsLayoutItemPolyline,
     QgsLayoutItemScaleBar,
     QgsLegendStyle,
@@ -31,7 +35,9 @@ from qgis.core import (
     QgsPrintLayout,
     QgsProject,
     QgsReadWriteContext,
+    QgsRectangle,
     QgsRendererCategory,
+    QgsSingleSymbolRenderer,
     QgsSymbol,
     QgsVectorLayer,
 )
@@ -541,9 +547,9 @@ class TestLayoutBuilder(unittest.TestCase):
                     }
                     main = maps.pop("France métropolitaine")
                     names = {
-                        label.text(): label.sceneBoundingRect()
+                        label.id().removeprefix("Title "): label.sceneBoundingRect()
                         for label in items_of(layout, QgsLayoutItemLabel)
-                        if label.text() in maps
+                        if label.id().removeprefix("Title ") in maps
                     }
                     self.assertEqual(names.keys(), maps.keys())
                     for name, box in names.items():
@@ -725,6 +731,94 @@ class TestLayoutBuilder(unittest.TestCase):
                 page = QRectF(0, 0, *page_size(page_format, orientation))
                 self.assertTrue(page.contains(legend.sceneBoundingRect()))
                 self.assertGreater(legend.zValue(), main.zValue())
+
+    def test_main_title_top_right_in_the_sea(self):
+        """In the sea, the title and the scale bar of the main map are at the top
+        right: the first row of insets starts in the top-left corner."""
+        for page_format in ("A4", "square"):
+            with self.subTest(page_format):
+                layout = self.builder.build(
+                    LayoutOptions(
+                        arrangement=Arrangement.SEA,
+                        scale_mode=ScaleMode.INDEPENDENT,
+                        page_format=page_format,
+                    ),
+                    add_to_project=False,
+                ).layout
+                maps = {k: m.sceneBoundingRect() for k, m in self.maps(layout).items()}
+                main = maps.pop("France métropolitaine")
+                title = next(
+                    label.sceneBoundingRect()
+                    for label in items_of(layout, QgsLayoutItemLabel)
+                    if label.text() == "France métropolitaine"
+                )
+                scalebar = next(
+                    bar.sceneBoundingRect()
+                    for bar in items_of(layout, QgsLayoutItemScaleBar)
+                    if bar.linkedMap().id() == "France métropolitaine"
+                )
+                for box in (title, scalebar):
+                    self.assertTrue(main.contains(box))
+                    self.assertAlmostEqual(box.right(), main.right() - 0.5, delta=0.3)
+                    self.assertLess(box.bottom() - main.top(), 14)
+                    for name, inset in maps.items():
+                        self.assertFalse(inset.intersects(box), name)
+                self.assertFalse(title.intersects(scalebar))
+                corner = min(maps.values(), key=lambda r: r.left() + r.top())
+                self.assertAlmostEqual(corner.left() - main.left(), 2, delta=0.3)
+                self.assertAlmostEqual(corner.top() - main.top(), 2, delta=0.3)
+
+    def test_moved_corsica_cut_along_the_coast(self):
+        """The map of the moved Corsica shows the island only: its sea would not match
+        that of the main map around it."""
+        sea = QgsVectorLayer("Polygon?crs=EPSG:2154", "sea", "memory")
+        feature = QgsFeature()
+        feature.setGeometry(
+            QgsGeometry.fromRect(QgsRectangle(1100000, 5900000, 1400000, 6400000))
+        )
+        sea.dataProvider().addFeature(feature)
+        sea.setRenderer(
+            QgsSingleSymbolRenderer(
+                QgsFillSymbol.createSimple({"color": "#ff0000", "outline_style": "no"})
+            )
+        )
+        self.project.addMapLayer(sea)
+        for arrangement in (Arrangement.LEFT_COLUMN, Arrangement.SEA):
+            with self.subTest(arrangement):
+                layout = self.builder.build(
+                    LayoutOptions(corsica=CORSICA_MOVED, arrangement=arrangement),
+                    add_to_project=False,
+                ).layout
+                corsica = self.maps(layout)["Corse"]
+                coast = corsica.itemClippingSettings().sourceItem()
+                self.assertIsInstance(coast, QgsLayoutItemPolygon)
+                self.assertIs(coast.parentGroup(), corsica.parentGroup())
+                image = QgsLayoutExporter(layout).renderPageToImage(0, dpi=127)
+                box, pixels = corsica.sceneBoundingRect(), 5  # per millimetre
+
+                def is_red(across: float, down: float) -> bool:
+                    color = QColor(
+                        image.pixel(
+                            int((box.left() + across * box.width()) * pixels),
+                            int((box.top() + down * box.height()) * pixels),
+                        )
+                    )
+                    return color.red() > 200 and color.green() < 80
+
+                self.assertTrue(is_red(0.6, 0.6))  # the island
+                # the sea, in the corners of the frame
+                for across, down in ((0.05, 0.05), (0.05, 0.95), (0.95, 0.95)):
+                    self.assertFalse(is_red(across, down), (across, down))
+
+    def test_no_empty_legend(self):
+        """Neither title nor layer: no legend, instead of a small white box."""
+        for title, layers, count in (("", [], 0), ("Légende", [], 1), ("", None, 1)):
+            with self.subTest(title=title, layers=layers):
+                layout = self.builder.build(
+                    LayoutOptions(legend_title=title, legend_layers=layers),
+                    add_to_project=False,
+                ).layout
+                self.assertEqual(len(items_of(layout, QgsLayoutItemLegend)), count)
 
     def test_sea_overflow(self):
         """Too many insets for the sea: error, or a column when allowed."""

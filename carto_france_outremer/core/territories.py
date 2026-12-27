@@ -12,9 +12,6 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# project
-from carto_france_outremer.core.composition import SeaArea
-
 # ############################################################################
 # ########## Globals ###############
 # ##################################
@@ -101,9 +98,9 @@ class Territory:
     # exact extent of the default framing in the CRS of the territory (see
     # TerritoryView.extent)
     extent: tuple[float, float, float, float] | None = None
-    # parts of the map that inset maps may cover (sea, foreign land), in the CRS of
-    # the territory, in order of preference
-    sea_areas: tuple[SeaArea, ...] = ()
+    # simplified outline in the CRS of the territory (metres): rings of (x, y) points,
+    # the first one not repeated; empty if the file gives none
+    outline: tuple[tuple[tuple[float, float], ...], ...] = ()
 
     def view(self, view_id: str | None = None) -> TerritoryView:
         """Return a framing of the territory.
@@ -137,6 +134,20 @@ def _parse_extent(raw: dict, context: str) -> tuple[float, float, float, float] 
     return (x_min, y_min, x_max, y_max)
 
 
+def _parse_outline(raw: dict, context: str):
+    """Optional "outline": rings of [x, y] points in the CRS of the territory."""
+    try:
+        rings = tuple(
+            tuple((float(x), float(y)) for x, y in ring)
+            for ring in raw.get("outline", [])
+        )
+    except (TypeError, ValueError) as err:
+        raise TerritoryError(f"{context}: outline must be rings of [x, y]") from err
+    if any(len(ring) < 3 for ring in rings):
+        raise TerritoryError(f"{context}: a ring of the outline needs 3 points")
+    return rings
+
+
 def _parse_territory(raw: dict, index: int) -> Territory:
     """Validate and build one territory from its JSON object."""
     context = f"territory #{index}"
@@ -162,29 +173,6 @@ def _parse_territory(raw: dict, index: int) -> Territory:
             extent=_parse_extent(raw_view, f"{context}, view '{view_id}'"),
         )
 
-    sea_areas = []
-    for raw_area in raw.get("sea_areas", []):
-        area_context = f"{context}, sea area {raw_area.get('id')!r}"
-        bounds = raw_area.get("bounds", {})
-        if not isinstance(bounds, dict) or set(bounds) - {
-            "x_min",
-            "y_min",
-            "x_max",
-            "y_max",
-        }:
-            raise TerritoryError(f"{area_context}: bounds must be x_min, y_min, ...")
-        try:
-            sea_areas.append(
-                SeaArea(
-                    id=raw_area["id"],
-                    start=raw_area.get("start", "top_left"),
-                    flow=raw_area.get("flow", "column"),
-                    **{key: float(value) for key, value in bounds.items()},
-                )
-            )
-        except (KeyError, TypeError, ValueError) as err:
-            raise TerritoryError(f"{area_context}: {err}") from err
-
     return Territory(
         id=raw["id"],
         name=raw["name"],
@@ -193,7 +181,7 @@ def _parse_territory(raw: dict, index: int) -> Territory:
         crs=raw["crs"],
         bbox=BBox.from_list(raw["bbox"], context),
         views=views,
-        sea_areas=tuple(sea_areas),
+        outline=_parse_outline(raw, context),
         extent=_parse_extent(raw, context),
     )
 
