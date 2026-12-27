@@ -419,39 +419,33 @@ def _fit_label(label: QgsLayoutItemLabel, max_width: float, max_height: float) -
     label.attemptResize(QgsLayoutSize(width, min(height, max_height), MM))
 
 
-def _letter_rows(text_format: QgsTextFormat) -> tuple[float, float] | None:
-    """Where the letters are in a line of text, from the top of the line (mm).
+def _letter_rows(text_format: QgsTextFormat, lines: int) -> tuple[float, float] | None:
+    """Where the letters are in a text of one or two lines, from its top (mm).
 
     :return: top of the capitals and bottom of the letters that go down, as QGIS draws
         them; None if nothing is drawn
     """
     pixels = 20  # per millimetre
-    rows = []
-    for letters in ("H", "gjpq"):
-        image = QImage(8 * pixels, 8 * pixels, QImage.Format.Format_ARGB32)
-        image.setDotsPerMeterX(1000 * pixels)
-        image.setDotsPerMeterY(1000 * pixels)
-        image.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(image)
-        context = QgsRenderContext.fromQPainter(painter)
-        QgsTextRenderer.drawText(
-            QRectF(image.rect()),
-            0,
-            Qgis.TextHorizontalAlignment.Left,
-            [letters],
-            context,
-            text_format,
-        )
-        painter.end()
-        drawn = [
-            y
-            for y in range(image.height())
-            if any(image.pixelColor(x, y).alpha() > 127 for x in range(image.width()))
-        ]
-        if not drawn:
-            return None
-        rows.append(drawn)
-    return rows[0][0] / pixels, (rows[1][-1] + 1) / pixels
+    image = QImage(8 * pixels, 10 * pixels, QImage.Format.Format_ARGB32)
+    image.setDotsPerMeterX(1000 * pixels)
+    image.setDotsPerMeterY(1000 * pixels)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    QgsTextRenderer.drawText(
+        QRectF(image.rect()),
+        0,
+        Qgis.TextHorizontalAlignment.Left,
+        ["H"] * (lines - 1) + ["Hgpq"],
+        QgsRenderContext.fromQPainter(painter),
+        text_format,
+    )
+    painter.end()
+    drawn = [
+        y
+        for y in range(image.height())
+        if any(image.pixelColor(x, y).alpha() > 127 for x in range(image.width()))
+    ]
+    return (drawn[0] / pixels, (drawn[-1] + 1) / pixels) if drawn else None
 
 
 def _two_lines(name: str) -> str | None:
@@ -496,8 +490,8 @@ class LayoutBuilder:
         self.territories = territories or load_territories()
         self.basemap_cache_dir = basemap_cache_dir
         self._last_scalebar: QgsLayoutItemScaleBar | None = None
-        # where the letters of the names are in a line of text (see _letter_rows)
-        self._name_letters: tuple[float, float] | None = None
+        # where the letters of the names are, by number of lines (see _letter_rows)
+        self._name_letters: dict[int, tuple[float, float] | None] = {}
         self.language = MapLanguage(SOURCE_LANGUAGE)
 
     # -- Public ------------------------------------------------------------------
@@ -531,7 +525,7 @@ class LayoutBuilder:
         if legend and not (legend.title().strip() or legend.model().rowCount()):
             legend = None  # no title, no layer: it would be a small white box
         # so are the names: those too big for a small inset go above its frame
-        self._name_letters = _letter_rows(_text_format(NAME_FONT_SIZE))
+        self._name_letters = {}
         for spec in inset_specs:
             wrapped = _two_lines(spec.title)
             spec.name_size = (
@@ -1278,22 +1272,19 @@ class LayoutBuilder:
         """
         text_format = _text_format(NAME_FONT_SIZE)
         label = self._add_label(layout, name, Rect(x, y, 60, 5), text_format, True)
-        if self._name_letters is None:
+        lines = name.count("\n") + 1
+        if lines not in self._name_letters:
+            self._name_letters[lines] = _letter_rows(text_format, lines)
+        letters = self._name_letters[lines]
+        if letters is None:
             label.adjustSizeToText()
             return label
-        top, bottom = self._name_letters
-        label.setMarginY(max(0.0, NAME_WHITE_ABOVE_MM - top))
+        top, bottom = letters
+        margin = max(0.0, NAME_WHITE_ABOVE_MM - top)
+        label.setMarginY(margin)
         label.adjustSizeToText()
-        # white QGIS leaves under the last line, whatever the number of lines
-        one_line = QgsLayoutItemLabel(layout)
-        one_line.setTextFormat(text_format)
-        one_line.setText("H")
-        one_line.setMarginY(0)
-        one_line.adjustSizeToText()
-        spare = one_line.sizeWithUnits().height() - bottom
-        size = label.sizeWithUnits()
-        height = size.height() - label.marginY() - spare + NAME_WHITE_BELOW_MM
-        label.attemptResize(QgsLayoutSize(size.width(), height, MM))
+        height = margin + bottom + NAME_WHITE_BELOW_MM
+        label.attemptResize(QgsLayoutSize(label.sizeWithUnits().width(), height, MM))
         return label
 
     @staticmethod

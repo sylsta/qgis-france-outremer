@@ -570,10 +570,6 @@ class TestLayoutBuilder(unittest.TestCase):
 
     def test_white_around_names(self):
         """About as much white under the letters of a name as above them."""
-        # the letters are measured at the start of a layout
-        self.builder.build(
-            LayoutOptions(territories=["guadeloupe"]), add_to_project=False
-        )
         scale = 20  # pixels per millimetre
         for text in ("Guadeloupe", "Saint-Pierre-\net-Miquelon"):
             with self.subTest(text=text):
