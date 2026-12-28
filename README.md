@@ -1,4 +1,4 @@
-# Carto France Outre-mer (DROM & COM) - plugin QGIS
+# Carto France (hexagonale, DROM & COM) - plugin QGIS
 
 [![Linter](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml)
 [![Tester](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml)
@@ -19,7 +19,7 @@ Plugin QGIS qui crée en quelques clics une mise en page de la France hexagonale
 
 ## Fonctionnalités
 
-- **Territoires :** la métropole, les 5 DROM et les COM (Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie), dans l'ordre de votre choix. La Corse est à sa place, rapprochée du continent ou dans un encart.
+- **Territoires :** l'Hexagone, les 5 DROM et les COM (Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie), dans l'ordre de votre choix. La Corse est à sa place, rapprochée du continent ou dans un encart.
 - **Projection :** chaque encart est dans son SCR local (Lambert-93, RGAF09 / UTM 20N, RGFG95 / UTM 22N…).
 - **Trois modes d'échelle :**
   - commune, avec toutes les cartes à la même échelle et une seule barre d'échelle ;
@@ -42,7 +42,7 @@ La [documentation](https://qgis-france-outremer.readthedocs.io/) montre comment 
 
 ## Installation
 
-Dans QGIS, menu *Extensions > Installer/Gérer les extensions…*, cherchez « Carto France Outre-mer » et cliquez sur **Installer l'extension**. La [documentation](https://qgis-france-outremer.readthedocs.io/) décrit aussi l'installation de la version de développement.
+Dans QGIS, menu *Extensions > Installer/Gérer les extensions…*, cherchez « Carto France » et cliquez sur **Installer l'extension**. La [documentation](https://qgis-france-outremer.readthedocs.io/) décrit aussi l'installation de la version de développement.
 
 ## Développement
 

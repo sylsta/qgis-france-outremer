@@ -62,7 +62,7 @@ XYZ_FAMILIES = ("open", "esri")
 BASEMAP_PROPERTY = "carto_france_outremer/basemap"
 # background colour the map frames need under a basemap (the sea of Natural Earth)
 BACKGROUND_PROPERTY = "carto_france_outremer/background"
-BASEMAP_GROUP_NAME = "Fonds de carte (Carto France Outre-mer)"
+BASEMAP_GROUP_NAME = "Fonds de carte (Carto France)"
 
 NATURAL_EARTH = "natural_earth"
 PLAN_IGN_VECTOR = "plan_ign_vector"

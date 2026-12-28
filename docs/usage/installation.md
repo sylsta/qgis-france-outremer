@@ -5,7 +5,7 @@ Le plugin fonctionne avec QGIS {{ qgis_version_min }} et les versions suivantes,
 ## Depuis QGIS (recommandé)
 
 1. Ouvrez le menu *Extensions > Installer/Gérer les extensions…*.
-2. Cherchez « Carto France Outre-mer ».
+2. Cherchez « Carto France ».
 3. Cliquez sur **Installer l'extension**.
 
 QGIS propose ensuite les mises à jour dans la même fenêtre. La page du plugin est sur <https://plugins.qgis.org/plugins/carto_france_outremer/>.

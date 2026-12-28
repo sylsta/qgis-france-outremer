@@ -6,7 +6,7 @@
 
 | Sujet | Décision |
 |---|---|
-| Nom affiché | Carto France Outre-mer (DROM & COM) |
+| Nom affiché | Carto France (hexagonale, DROM & COM) |
 | Paquet Python | `carto_france_outremer` |
 | Dépôt | <https://github.com/sylsta/qgis-france-outremer> |
 | Versions de QGIS | 3.40 LTR minimum, compatible QGIS 4.x (`qgisMaximumVersion=4.99`) |
@@ -56,7 +56,7 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 ### 2.1 Points d'entrée dans QGIS
 
-- **Menu Extensions :** un sous-menu « Carto France Outre-mer (DROM & COM) » avec l'action principale « Créer une mise en page… », puis les réglages et l'aide fournis par le modèle Oslandia.
+- **Menu Extensions :** un sous-menu « Carto France (hexagonale, DROM & COM) » avec l'action principale « Créer une mise en page… », puis les réglages et l'aide fournis par le modèle Oslandia.
 - **Barre d'outils propre :** elle porte le nom du plugin et contient un bouton avec l'icône du plugin, qui ouvre la fenêtre principale.
 - **Menu Aide :** le lien vers la documentation, fourni par le modèle.
 - **Réglages :** une page dans les options de QGIS, fournie par le modèle.
@@ -67,7 +67,7 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 - **La Corse**, au choix :
   - à sa place ;
-  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que la métropole, dans un encart sans cadre ni fond, avec un trait de séparation noir. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit la métropole. La barre d'échelle principale se place à gauche de la Corse ;
+  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que l'Hexagone, dans un encart sans cadre ni fond, avec un trait de séparation noir. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit l'Hexagone. La barre d'échelle principale se place à gauche de la Corse ;
   - dans un encart séparé, avec les autres encarts.
 - **Les DROM** : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte.
 - **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie.
@@ -79,7 +79,7 @@ Trois modes d'échelle :
 
 - **Commune** : toutes les cartes à la même échelle (`@layout_scale`), avec une seule barre d'échelle.
 - **Indépendante** : chaque encart est cadré au mieux et a sa propre barre d'échelle.
-- **Mixte** : les DROM à l'échelle de la métropole, les COM agrandies et signalées comme telles.
+- **Mixte** : les DROM à l'échelle de l'Hexagone, les COM agrandies et signalées comme telles.
 
 Il faut prévenir l'utilisateur qu'avec une échelle commune de 1:5 600 000 :
 
@@ -157,16 +157,16 @@ Le choix de `core/` a été confirmé face à deux alternatives :
 `composition.py` reçoit la taille de chaque emprise en mètres, dans son SCR local, et rend des rectangles en millimètres :
 
 1. **Zones de la page :** une marge, le titre en haut, une ligne de sources en bas, et le reste pour les cartes. La hauteur du titre va jusqu'au bas des lettres dessinées, puis il y a 3 mm, comme entre deux cartes. Si le titre prend plus de lignes au-dessus de cartes plus étroites que la page, la composition est refaite avec sa nouvelle hauteur.
-2. **Place laissée par la métropole :** la carte principale est d'abord calculée à sa taille maximale sur la page. La place qu'elle laisse sur le côté (ou en bas pour un bandeau) revient aux encarts, avec un minimum de 25 à 45 mm. En A4 paysage, cela fait environ 85 mm.
+2. **Place laissée par l'Hexagone :** la carte principale est d'abord calculée à sa taille maximale sur la page. La place qu'elle laisse sur le côté (ou en bas pour un bandeau) revient aux encarts, avec un minimum de 25 à 45 mm. En A4 paysage, cela fait environ 85 mm.
 3. **Colonnes d'encarts :** les encarts sont répartis, dans l'ordre d'affichage, sur 1 à 4 sous-colonnes (sous-rangées dans un bandeau). Toutes les répartitions sont évaluées, et on garde celle qui donne les cartes les plus grandes : d'abord la plus grande échelle commune, puis les encarts indépendants les plus grands.
 4. **Noms des petits encarts :** le nom d'un encart passe sur deux lignes s'il est plus large que son cadre. S'il ne tient toujours pas, ou s'il cache plus de 15 % de la carte (`MAX_NAME_SHARE`), il va au-dessus. La place du nom, mesurée par QGIS, est réservée avec celle du cadre : la « cellule » (`Composition.cells`) est ce qui compte pour les écarts, l'alignement et la légende, dans les trois dispositions. Le fond blanc est ajusté aux lettres dessinées (`_letters_box`), et non à la hauteur de ligne de la police, qui laisse trop de blanc dessous. Le nom y est centré : le blanc est le même à gauche et à droite.
-5. **Épaisseur de la colonne :** elle part de la place que laisse la métropole et s'agrandit, jusqu'à la moitié de la page, si les encarts n'y tiennent pas ou si cela permet une échelle commune plus grande. Les encarts cadrés indépendamment gardent si possible au moins 15 mm (`GOOD_FREE_SIZE_MM`).
+5. **Épaisseur de la colonne :** elle part de la place que laisse l'Hexagone et s'agrandit, jusqu'à la moitié de la page, si les encarts n'y tiennent pas ou si cela permet une échelle commune plus grande. Les encarts cadrés indépendamment gardent si possible au moins 15 mm (`GOOD_FREE_SIZE_MM`).
 6. **Largeur des sous-colonnes :** une sous-colonne d'encarts à l'échelle commune est juste assez large pour son encart le plus large. Le reste est partagé entre les sous-colonnes d'encarts cadrés indépendamment, qui en prennent toute la largeur.
 7. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
 8. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
 9. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
 
-Le cadre principal est ensuite resserré sur la métropole à son échelle. L'ensemble des cartes est juste sous le titre, et centré dans la largeur de la page : il n'y a plus de bande vide entre les encarts et la métropole. La légende va dans l'espace libre sous les encarts si elle y tient, sinon dans le coin bas gauche du cadre principal. L'option « Ajuster la page au contenu » remonte les sources juste sous les cartes, puis réduit la page autour de tous les éléments, avec une marge de 8 mm.
+Le cadre principal est ensuite resserré sur l'Hexagone à son échelle. L'ensemble des cartes est juste sous le titre, et centré dans la largeur de la page : il n'y a plus de bande vide entre les encarts et l'Hexagone. La légende va dans l'espace libre sous les encarts si elle y tient, sinon dans le coin bas gauche du cadre principal. L'option « Ajuster la page au contenu » remonte les sources juste sous les cartes, puis réduit la page autour de tous les éléments, avec une marge de 8 mm.
 
 Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme 1, 2 ou 5 × 10ⁿ qui tient dans environ 30 % de la largeur du cadre, en km, ou en m sous 1 km.
 
@@ -174,7 +174,7 @@ Les barres d'échelle ont une longueur ronde : la plus grande valeur de la forme
 
 #### Encarts en mer (`core/sea.py`)
 
-Les encarts se posent partout où la carte principale ne montre pas la France. Le contour de la métropole et celui de la Corse sont dans `territoires.json` (`outline`). Le calcul reste en Python pur, testable sans QGIS.
+Les encarts se posent partout où la carte principale ne montre pas la France. Le contour de l'Hexagone et celui de la Corse sont dans `territoires.json` (`outline`). Le calcul reste en Python pur, testable sans QGIS.
 
 **Grille.** Le cadre est découpé en cases de 1 mm : un entier par rangée, un bit par case (`Grid`). La France, élargie de 3 mm, le coin haut droit (titre et barre d'échelle) et les bords y sont marqués occupés. Trouver une place libre pour un rectangle revient à des opérations sur ces entiers.
 
@@ -182,9 +182,9 @@ Les encarts se posent partout où la carte principale ne montre pas la France. L
 
 Le calcul suit ces étapes :
 
-1. **Emprise :** la métropole est aussi grande que la page le permet et son emprise s'agrandit jusqu'à la forme de la page. 2/3 de l'agrandissement horizontal vont à l'ouest, ou tout quand la Corse est rapprochée. La carte ne dépasse pas une limite à l'est, 10 km avant la vraie Corse, quand l'île est ailleurs (`east_limit`). En hauteur, trois partages sont essayés : moitié-moitié, tout au nord, tout au sud.
+1. **Emprise :** l'Hexagone est aussi grand que la page le permet et son emprise s'agrandit jusqu'à la forme de la page. 2/3 de l'agrandissement horizontal vont à l'ouest, ou tout quand la Corse est rapprochée. La carte ne dépasse pas une limite à l'est, 10 km avant la vraie Corse, quand l'île est ailleurs (`east_limit`). En hauteur, trois partages sont essayés : moitié-moitié, tout au nord, tout au sud.
 2. **Taille des encarts :** les encarts à l'échelle commune ont l'échelle de la carte principale. Les autres ont le même grand côté, le plus grand qui tient, entre 14 % et 32 % du petit côté des cartes (`SEA_PREFERRED_SIZE`, `SEA_MAX_SIZE`). Des tailles différentes ne feraient presque rien gagner.
-3. **Échelle de la métropole :** elle peut être réduite de 5 ou 10 % (`SEA_ZOOMS`), si la surface des encarts augmente au moins d'autant. Au-delà, seulement si les encarts ne tiennent pas (`SEA_FALLBACK_ZOOMS`, jusqu'à × 1,7).
+3. **Échelle de l'Hexagone :** elle peut être réduite de 5 ou 10 % (`SEA_ZOOMS`), si la surface des encarts augmente au moins d'autant. Au-delà, seulement si les encarts ne tiennent pas (`SEA_FALLBACK_ZOOMS`, jusqu'à × 1,7).
 4. **Mer coupée :** le cadre est réduit au minimum où les encarts tiennent encore, plus 5 mm pour pouvoir les aligner, puis placé sous le titre et centré dans la largeur de la page.
 5. **Mise au propre :** parmi les rangements qui tiennent, les encarts glissent vers le haut puis vers la gauche, montent sur la première ligne s'ils le peuvent et s'alignent sur leurs voisins à moins de 9 mm. Le rangement gardé est celui qui a le moins de bords différents, le plus d'encarts sur la première ligne et l'ordre le plus proche de celui de l'utilisateur (`_disorder`).
 6. **Débordement :** si cela ne tient toujours pas, `InsetsDoNotFitError` (puis `SeaOverflowError` côté constructeur, et la fenêtre propose de déborder). Avec débordement, les derniers encarts vont dans une colonne à gauche (composition classique), et les autres en mer.
@@ -201,13 +201,13 @@ La carte de la Corse est découpée par un polygone invisible, son contour élar
 
 C'est le seul endroit à maintenir. Chaque territoire y a une fiche : son nom, son groupe (DROM ou COM), son code EPSG local, ses limites en longitude et latitude, et ses sous-parties (archipels, Saint-Martin et Saint-Barthélemy).
 
-La métropole (sans la Corse) et la Corse ont aussi un contour simplifié (`outline`), en Lambert-93. Il vient de Natural Earth (1:10 000 000, domaine public) : les îles proches sont réunies à la côte (fermeture de 4 km), puis le tracé est simplifié à 3 km pour la métropole et à 1 km pour la Corse.
+L'Hexagone et la Corse ont aussi un contour simplifié (`outline`), en Lambert-93. Il vient de Natural Earth (1:10 000 000, domaine public) : les îles proches sont réunies à la côte (fermeture de 4 km), puis le tracé est simplifié à 3 km pour l'Hexagone et à 1 km pour la Corse.
 
 SCR prévus :
 
 | Territoire | EPSG |
 |---|---|
-| Métropole | 2154 (Lambert-93) |
+| Hexagone, Corse | 2154 (Lambert-93) |
 | Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy | 5490 (RGAF09 / UTM 20N) |
 | Guyane | 2972 (RGFG95 / UTM 22N) |
 | La Réunion | 2975 (RGR92 / UTM 40S) |
@@ -221,7 +221,7 @@ Limites en longitude et latitude déjà utilisées dans le script de test :
 
 | Territoire | lon min | lat min | lon max | lat max |
 |---|---|---|---|---|
-| Métropole | -5,2 | 41,3 | 9,6 | 51,15 |
+| Hexagone, Corse | -5,2 | 41,3 | 9,6 | 51,15 |
 | Guadeloupe | -61,82 | 15,83 | -60,99 | 16,52 |
 | Martinique | -61,24 | 14,38 | -60,80 | 14,89 |
 | Guyane | -54,62 | 2,11 | -51,60 | 5,78 |
@@ -247,14 +247,14 @@ Un préréglage est un jeu d'options nommé (« DROM seuls A4 », « France + CO
   - Il couvre le monde entier, COM comprises, et sert pour les pays voisins grisés et le trait de côte.
   - Son niveau de détail est faible pour les petites îles.
 - **ADMIN EXPRESS (IGN)**, sous Licence ouverte Etalab 2.0.
-  - Il donne les limites des communes, départements et régions de métropole et des DROM, très précises.
+  - Il donne les limites des communes, départements et régions de l'Hexagone, de la Corse et des DROM, très précises.
   - Il ne couvre a priori pas les COM, à vérifier.
 - **La distribution des contours** : un petit GeoPackage de contours simplifiés fourni pour fonctionner hors connexion, ou téléchargé à la première utilisation pour garder le plugin léger.
 - **Des styles tout prêts** : gris neutre, mer bleutée, sombre.
 
 ### B. Tuiles en ligne, pour du contexte ou une vue rapide
 
-- **La Géoplateforme de l'IGN** : Plan IGN (aussi en tuiles vectorielles) et les orthophotos. C'est un service ouvert, qui couvre bien la métropole et les DROM.
+- **La Géoplateforme de l'IGN** : Plan IGN (aussi en tuiles vectorielles) et les orthophotos. C'est un service ouvert, qui couvre bien l'Hexagone, la Corse et les DROM.
 - **OpenStreetMap** : sa politique d'usage des tuiles est restrictive. Le plugin doit le signaler.
 - **CARTO (Positron, Dark Matter), Esri, Stadia (ex-Stamen)** : chacun a ses conditions, une attribution obligatoire et parfois une clé d'API. Le plugin affiche ces conditions au moment du choix.
 
@@ -267,13 +267,13 @@ Un estompage IGN ou Esri, en surimpression transparente.
 | Fond | Source | Couverture | Remarques |
 |---|---|---|---|
 | Natural Earth - pays | `ne_10m_admin_0_countries.zip` (naciscdn.org), domaine public | monde | téléchargé une fois dans `<profil>/cache/carto_france_outremer/` ; styles gris neutre, mer bleutée, sombre ; la France (avec l'outre-mer) se distingue des autres pays ; la mer est la couleur de fond des cadres |
-| Plan IGN (tuiles vectorielles) | `https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf`, style `standard.json` | métropole, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy (à confirmer) | net à toutes les échelles |
+| Plan IGN (tuiles vectorielles) | `https://data.geopf.fr/tms/1.0.0/PLAN.IGN/{z}/{x}/{y}.pbf`, style `standard.json` | Hexagone, Corse, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy (à confirmer) | net à toutes les échelles |
 | Plan IGN v2 (tuiles raster) | WMTS `GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2`, `image/png` | idem | peut être flou à l'impression |
 | Orthophotographies IGN | WMTS `ORTHOIMAGERY.ORTHOPHOTOS`, `image/jpeg` | idem | |
 
 Principes de mise en œuvre :
 
-- **Rangement :** les couches de fond sont ajoutées dans un groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches.
+- **Rangement :** les couches de fond sont ajoutées dans un groupe « Fonds de carte (Carto France) », en bas de l'arbre des couches.
 - **Marquage :** elles portent la propriété `carto_france_outremer/basemap`. Elles sont ainsi exclues de la légende et de la liste des couches de la fenêtre, et réutilisées au lieu d'être ajoutées deux fois.
 - **Un seul fond visible :** le fond choisi remplace le précédent, qui est décoché. Une couche transparente se pose sur le fond affiché.
 - **Thème de carte :** si le thème ne montre pas le fond choisi, les cartes suivent une copie du thème avec ce fond. Le thème de l'utilisateur n'est pas modifié.

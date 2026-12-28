@@ -4,13 +4,13 @@ Cette page crée une carte des données de votre projet, avec les cinq DROM en e
 
 ## 1. Ouvrez la fenêtre du plugin
 
-Menu *Extensions > Carto France Outre-mer (DROM & COM) > Créer une mise en page…*, ou le bouton du plugin dans sa barre d'outils.
+Menu *Extensions > Carto France (hexagonale, DROM & COM) > Créer une mise en page…*, ou le bouton du plugin dans sa barre d'outils.
 
 ![Le menu du plugin dans le menu Extensions, et sa barre d'outils](../static/screenshots/fr/menu.png)
 
 ## 2. Choisissez les territoires
 
-Dans l'onglet **Territoires**, cochez les territoires à montrer en encarts : les cinq DROM le sont déjà. Choisissez aussi la place de la Corse. « Rapprochée du continent » donne une carte de la métropole plus grande.
+Dans l'onglet **Territoires**, cochez les territoires à montrer en encarts : les cinq DROM le sont déjà. Choisissez aussi la place de la Corse. « Rapprochée du continent » donne une carte de l'Hexagone plus grande.
 
 ![La fenêtre du plugin dans QGIS, onglet Territoires](../static/screenshots/fr/tab-territories.png)
 

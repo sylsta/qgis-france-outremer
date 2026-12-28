@@ -15,8 +15,8 @@ Les données des captures de ce guide sont fictives.
 
 ## Ouvrir la fenêtre
 
-- **Menu :** *Extensions > Carto France Outre-mer (DROM & COM) > Créer une mise en page…*
-- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, faites un clic droit dans une zone de barres d'outils et cochez « Carto France Outre-mer (DROM & COM) ».
+- **Menu :** *Extensions > Carto France (hexagonale, DROM & COM) > Créer une mise en page…*
+- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, faites un clic droit dans une zone de barres d'outils et cochez « Carto France (hexagonale, DROM & COM) ».
 
 ![Le menu du plugin dans le menu Extensions, et sa barre d'outils](../static/screenshots/fr/menu.png)
 
@@ -48,7 +48,7 @@ Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans t
 | Choix | Résultat |
 |---|---|
 | À sa place | La Corse est dans la carte principale, à sa position réelle. |
-| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de la métropole. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait noir. La carte est découpée le long de la côte, pour que la mer d'un fond de carte ne montre pas de raccord. Le cadre principal s'arrête avant la vraie Corse : la métropole est donc plus grande. |
+| Rapprochée du continent (même échelle) | La Corse est décalée vers l'ouest, sous la Provence, à sa latitude réelle et à l'échelle de l'Hexagone. Elle est dessinée dans un encart sans cadre ni fond, séparé du continent par un trait noir. La carte est découpée le long de la côte, pour que la mer d'un fond de carte ne montre pas de raccord. Le cadre principal s'arrête avant la vraie Corse : l'Hexagone est donc plus grand. |
 | Dans un encart séparé | La Corse rejoint les autres encarts, avec son propre cadre. |
 
 ### Les DROM et les COM
@@ -59,7 +59,7 @@ Chaque territoire utilise son SCR local :
 
 | Territoire | SCR |
 |---|---|
-| Métropole, Corse | EPSG:2154 (Lambert-93) |
+| Hexagone, Corse | EPSG:2154 (Lambert-93) |
 | Guadeloupe, Martinique, Saint-Martin, Saint-Barthélemy | EPSG:5490 (RGAF09 / UTM 20N) |
 | Guyane | EPSG:2972 (RGFG95 / UTM 22N) |
 | La Réunion | EPSG:2975 (RGR92 / UTM 40S) |
@@ -93,7 +93,7 @@ La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscul
 |---|---|
 | Échelle commune | Toutes les cartes à la même échelle, avec une seule barre d'échelle : les tailles sont comparables. Les petites îles deviennent minuscules, et le plugin signale celles qui font moins de 8 mm. |
 | Échelles indépendantes | Chaque encart est cadré au mieux, avec sa propre barre d'échelle. |
-| Mixte | La métropole et les DROM à l'échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle. |
+| Mixte | L'Hexagone, la Corse et les DROM à l'échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle. |
 
 ![Échelle commune : les noms des petites îles sont au-dessus de leur cadre](../static/screenshots/fr/layout-common-page.png)
 
@@ -107,7 +107,7 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
 ### La disposition des encarts
 
-- **En colonne à gauche :** les encarts occupent la place que la métropole laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes.
+- **En colonne à gauche :** les encarts occupent la place que l'Hexagone laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes.
 
   ![Encarts en colonne à gauche : tous les territoires sur une page A3](../static/screenshots/fr/layout-column-page.png)
 
@@ -119,7 +119,7 @@ Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus larg
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts. Les cartes commencent aussi à 3 mm sous le titre, qu'il tienne sur une ou plusieurs lignes, et l'ensemble est centré dans la largeur de la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
-- **Sur la carte principale, en mer :** les encarts se posent sur la carte de la métropole, là où il n'y a pas la France : la mer et les pays voisins.
+- **Sur la carte principale, en mer :** les encarts se posent sur la carte de l'Hexagone, là où il n'y a pas la France : la mer et les pays voisins.
 
   ![Encarts en mer, sur la carte principale](../static/screenshots/fr/layout-sea-page.png)
 
@@ -128,7 +128,7 @@ Pour les encarts en mer, le plugin essaie de nombreux rangements et garde celui 
 - **Première ligne :** les encarts du haut sont tous alignés sur le haut du cadre.
 - **Ordre des encarts :** il est libre dans cette disposition. L'ordre choisi dans l'onglet Territoires sert seulement à départager deux rangements équivalents.
 - **Taille des encarts :** les encarts à l'échelle commune ont l'échelle de la carte principale. Les autres ont tous le même grand côté, au plus un tiers environ de la hauteur des cartes en paysage.
-- **Taille de la métropole :** elle est aussi grande que la page le permet. Avec beaucoup de territoires, elle rétrécit de 10 % au plus, et seulement si les encarts y gagnent davantage. Si la place manque vraiment, elle est réduite par étapes, jusqu'à 1,7 fois.
+- **Taille de l'Hexagone :** il est aussi grand que la page le permet. Avec beaucoup de territoires, il rétrécit de 10 % au plus, et seulement si les encarts y gagnent davantage. Si la place manque vraiment, il est réduit par étapes, jusqu'à 1,7 fois.
 - **Mer inutile :** elle est coupée. Avec peu de territoires, le cadre est plus étroit que la page et centré. Cochez **Ajuster la page au contenu** pour réduire aussi la page.
 - **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
 
@@ -168,7 +168,7 @@ La légende se place sous les encarts si elle y tient, sinon dans le coin bas ga
 |---|---|---|---|
 | Aucun | Les couches du projet seulement | | |
 | Natural Earth - pays | Natural Earth, domaine public | Monde | Téléchargé une seule fois (environ 5 Mo) dans le cache du profil QGIS. Trois styles : gris neutre, mer bleutée, sombre. La mer devient la couleur de fond des cartes. |
-| IGN - Plan IGN (tuiles vectorielles) | © IGN - Géoplateforme, Licence Ouverte 2.0 | Métropole, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy | Net à toutes les échelles. Nécessite une connexion réseau. |
+| IGN - Plan IGN (tuiles vectorielles) | © IGN - Géoplateforme, Licence Ouverte 2.0 | Hexagone, Corse, DROM, Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy | Net à toutes les échelles. Nécessite une connexion réseau. |
 | IGN - Plan IGN v2 (tuiles raster) | Idem | Idem | Peut être flou à l'impression. |
 | IGN - orthophotographies | Idem | Idem | |
 | CARTO Positron, CARTO Dark Matter | © CARTO, données © les contributeurs d'OpenStreetMap (ODbL) | Monde | Tuiles raster. Nécessite une connexion réseau. |
@@ -178,7 +178,7 @@ La légende se place sous les encarts si elle y tient, sinon dans le coin bas ga
 
 Les fonds en tuiles XYZ sont décrits dans `resources/data/fonds_xyz.json`. L'attribution de chaque fond est ajoutée sous les sources, dans la langue de la carte pour les fonds intégrés.
 
-Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà.
+Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà.
 
 **Un seul fond est visible à la fois.** Le fond choisi remplace le précédent, qui est décoché, pas supprimé. Avec « Aucun », tous les fonds du plugin sont décochés. Pour superposer une couche transparente d'Esri à un fond, créez d'abord la mise en page avec le fond, puis choisissez la couche transparente : les deux sont affichés et cités dans les sources.
 
@@ -199,7 +199,7 @@ La mise en page est une mise en page QGIS ordinaire, modifiable dans le composeu
 
 ## Algorithme Processing
 
-Dans la boîte à outils Traitements : groupe *Carto France Outre-mer (DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
+Dans la boîte à outils Traitements : groupe *Carto France (hexagonale, DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
 
 ![L'algorithme dans la boîte à outils de traitements](../static/screenshots/fr/toolbox.png)
 

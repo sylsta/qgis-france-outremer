@@ -332,7 +332,7 @@
     </message>
     <message>
         <source>IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.</source>
-        <translation>IGN Géoplateforme, Licence Ouverte 2.0. Couvre la métropole, les DROM, Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, pas les COM du Pacifique. Nécessite une connexion réseau.</translation>
+        <translation>IGN Géoplateforme, Licence Ouverte 2.0. Couvre l'Hexagone, la Corse, les DROM, Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, pas les COM du Pacifique. Nécessite une connexion réseau.</translation>
     </message>
     <message>
         <source>The maps show the layers of the project only.</source>
@@ -376,7 +376,7 @@
     </message>
     <message>
         <source>Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.</source>
-        <translation>La métropole et les DROM à une échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle.</translation>
+        <translation>L'Hexagone, la Corse et les DROM à une échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle.</translation>
     </message>
     <message>
         <source>Common scale</source>

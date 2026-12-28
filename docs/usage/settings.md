@@ -1,6 +1,6 @@
 # Réglages
 
-Les options d'une carte se règlent dans la fenêtre du plugin, décrite dans le [guide](guide.md). Les réglages du plugin lui-même sont dans les options de QGIS : menu *Préférences > Options…*, page **Carto France Outre-mer (DROM & COM)**. Le menu du plugin y mène aussi.
+Les options d'une carte se règlent dans la fenêtre du plugin, décrite dans le [guide](guide.md). Les réglages du plugin lui-même sont dans les options de QGIS : menu *Préférences > Options…*, page **Carto France (hexagonale, DROM & COM)**. Le menu du plugin y mène aussi.
 
 ![La page du plugin dans les options de QGIS](../static/screenshots/fr/settings-window.png)
 
