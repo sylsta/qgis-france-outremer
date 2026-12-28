@@ -15,11 +15,11 @@ Plugin QGIS qui crée en quelques clics une mise en page de la France métropoli
 
 ![Une mise en page créée par le plugin : la France métropolitaine, la Corse rapprochée et les cinq DROM en encarts sur la mer (données fictives)](docs/static/screenshots/fr/layout-sea-page.png)
 
-> **État du projet :** version 1.0.0, la première. Une question ou un problème : [ouvre un ticket](https://github.com/sylsta/qgis-france-outremer/issues).
+> **État du projet :** version 1.0.0, la première. Une question ou un problème : [ouvrez un ticket](https://github.com/sylsta/qgis-france-outremer/issues).
 
 ## Fonctionnalités
 
-- **Territoires :** la métropole, les 5 DROM et les COM (Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie), dans l'ordre de ton choix. La Corse est à sa place, rapprochée du continent ou dans un encart.
+- **Territoires :** la métropole, les 5 DROM et les COM (Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie), dans l'ordre de votre choix. La Corse est à sa place, rapprochée du continent ou dans un encart.
 - **Projection :** chaque encart est dans son SCR local (Lambert-93, RGAF09 / UTM 20N, RGFG95 / UTM 22N…).
 - **Trois modes d'échelle :**
   - commune, avec toutes les cartes à la même échelle et une seule barre d'échelle ;
@@ -42,7 +42,7 @@ La [documentation](https://qgis-france-outremer.readthedocs.io/) montre comment 
 
 ## Installation
 
-Dans QGIS, menu *Extensions > Installer/Gérer les extensions…*, cherche « Carto France Outre-mer » et clique sur **Installer l'extension**. La [documentation](https://qgis-france-outremer.readthedocs.io/) décrit aussi l'installation de la version de développement.
+Dans QGIS, menu *Extensions > Installer/Gérer les extensions…*, cherchez « Carto France Outre-mer » et cliquez sur **Installer l'extension**. La [documentation](https://qgis-france-outremer.readthedocs.io/) décrit aussi l'installation de la version de développement.
 
 ## Développement
 

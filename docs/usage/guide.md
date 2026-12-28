@@ -16,11 +16,11 @@ Les données des captures de ce guide sont fictives.
 ## Ouvrir la fenêtre
 
 - **Menu :** *Extensions > Carto France Outre-mer (DROM & COM) > Créer une mise en page…*
-- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, fais un clic droit dans une zone de barres d'outils et coche « Carto France Outre-mer (DROM & COM) ».
+- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, faites un clic droit dans une zone de barres d'outils et cochez « Carto France Outre-mer (DROM & COM) ».
 
 ![Le menu du plugin dans le menu Extensions, et sa barre d'outils](../static/screenshots/fr/menu.png)
 
-La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Tes choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
+La fenêtre a quatre onglets. Le bouton **Créer la mise en page** construit la mise en page et l'ouvre dans le composeur. Vos choix sont mémorisés pour la fois suivante, sauf les couches de la légende et le thème de carte, qui sont propres à chaque projet.
 
 Les deux boutons **Aide**, en haut à droite et en bas à gauche, et la touche F1 ouvrent ce guide à la section de l'onglet affiché.
 
@@ -28,7 +28,7 @@ Les deux boutons **Aide**, en haut à droite et en bas à gauche, et la touche F
 
 Un préréglage enregistre toutes les options de la fenêtre sous un nom, par exemple « DROM seuls A4 » ou « France + COM A3 ». Les couches de la légende et le thème de carte n'en font pas partie, car ils dépendent du projet.
 
-- **Choisir un préréglage** dans la liste en haut de la fenêtre remplit tous les onglets. Tu peux encore modifier les options avant de créer la mise en page.
+- **Choisir un préréglage** dans la liste en haut de la fenêtre remplit tous les onglets. Vous pouvez encore modifier les options avant de créer la mise en page.
 - **Le bouton Enregistrer**, à droite de la liste, enregistre les options actuelles sous un nom. Si ce nom existe déjà, la fenêtre demande confirmation avant de remplacer le préréglage.
 
   ![Le nom du préréglage à enregistrer](../static/screenshots/fr/preset-save-window.png)
@@ -37,7 +37,7 @@ Un préréglage enregistre toutes les options de la fenêtre sous un nom, par ex
 
 ![La liste des préréglages, le bouton Enregistrer et le menu « … »](../static/screenshots/fr/presets-window.png)
 
-Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans tous les projets. Pour les partager, exporte-les dans un fichier `.json`, puis importe ce fichier sur un autre poste. À l'import, si des préréglages portent déjà le même nom, la fenêtre propose de les remplacer ou de les garder et d'importer seulement les autres.
+Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans tous les projets. Pour les partager, exportez-les dans un fichier `.json`, puis importez ce fichier sur un autre poste. À l'import, si des préréglages portent déjà le même nom, la fenêtre propose de les remplacer ou de les garder et d'importer seulement les autres.
 
 ## Onglet Territoires
 
@@ -53,7 +53,7 @@ Les préréglages sont gardés dans le profil QGIS : ils sont disponibles dans t
 
 ### Les DROM et les COM
 
-Coche les territoires à afficher en encarts. Par défaut, les cinq DROM sont cochés : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte. Les COM disponibles sont Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy (dans un seul encart), Wallis-et-Futuna, la Polynésie française et la Nouvelle-Calédonie.
+Cochez les territoires à afficher en encarts. Par défaut, les cinq DROM sont cochés : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte. Les COM disponibles sont Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy (dans un seul encart), Wallis-et-Futuna, la Polynésie française et la Nouvelle-Calédonie.
 
 Chaque territoire utilise son SCR local :
 
@@ -73,15 +73,15 @@ Chaque territoire utilise son SCR local :
 
 La liste **Ordre des encarts**, à droite de l'onglet, montre les encarts dans leur ordre de lecture : de haut en bas dans une colonne, puis la colonne suivante ; de gauche à droite dans un bandeau, puis la rangée suivante. La Corse y figure quand elle est dans un encart séparé.
 
-- Pour changer l'ordre, fais glisser un territoire dans la liste, ou sélectionne-le et utilise les flèches.
-- Un territoire que tu coches se place juste après celui qui le précède dans l'ordre par défaut (Corse, puis les DROM, puis les COM, comme dans les cases à cocher). Si aucun territoire de la liste ne le précède, il se place en tête.
+- Pour changer l'ordre, faites glisser un territoire dans la liste, ou sélectionnez-le et utilisez les flèches.
+- Un territoire que vous cochez se place juste après celui qui le précède dans l'ordre par défaut (Corse, puis les DROM, puis les COM, comme dans les cases à cocher). Si aucun territoire de la liste ne le précède, il se place en tête.
 - Le bouton **Ordre par défaut** remet tous les encarts dans cet ordre.
 
 L'ordre est mémorisé avec les autres choix et dans les préréglages.
 
 ### Le cadrage de la Polynésie
 
-La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscules. Quand elle est cochée, tu peux choisir de la cadrer en entier, sur les îles de la Société, ou sur Tahiti et Moorea.
+La Polynésie s'étend sur environ 2 500 km : en entier, ses îles sont minuscules. Quand elle est cochée, vous pouvez choisir de la cadrer en entier, sur les îles de la Société, ou sur Tahiti et Moorea.
 
 ## Onglet Échelle et disposition
 
@@ -101,7 +101,7 @@ Quand un encart est trop petit, un message le signale dans QGIS après la créat
 
 ![Le message signale que Mayotte est très petit à l'échelle commune](../static/screenshots/fr/messages-panel.png)
 
-L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, ouvre le panneau **Mise en page** du composeur, déplie **Variables** et modifie cette variable : toutes les cartes à l'échelle commune suivent.
+L'échelle commune est portée par la variable de mise en page `layout_scale`. Pour la changer après coup, ouvrez le panneau **Mise en page** du composeur, dépliez **Variables** et modifiez cette variable : toutes les cartes à l'échelle commune suivent.
 
 ![La variable layout_scale dans le panneau Mise en page du composeur](../static/screenshots/fr/layout-scale-panel.png)
 
@@ -129,7 +129,7 @@ Pour les encarts en mer, le plugin essaie de nombreux rangements et garde celui 
 - **Ordre des encarts :** il est libre dans cette disposition. L'ordre choisi dans l'onglet Territoires sert seulement à départager deux rangements équivalents.
 - **Taille des encarts :** les encarts à l'échelle commune ont l'échelle de la carte principale. Les autres ont tous le même grand côté, au plus un tiers environ de la hauteur des cartes en paysage.
 - **Taille de la métropole :** elle est aussi grande que la page le permet. Avec beaucoup de territoires, elle rétrécit de 10 % au plus, et seulement si les encarts y gagnent davantage. Si la place manque vraiment, elle est réduite par étapes, jusqu'à 1,7 fois.
-- **Mer inutile :** elle est coupée. Avec peu de territoires, le cadre est plus étroit que la page et centré. Coche **Ajuster la page au contenu** pour réduire aussi la page.
+- **Mer inutile :** elle est coupée. Avec peu de territoires, le cadre est plus étroit que la page et centré. Cochez **Ajuster la page au contenu** pour réduire aussi la page.
 - **Si cela ne suffit pas :** la fenêtre l'indique et propose de placer les derniers encarts dans une colonne à gauche de la carte principale.
 
   ![La question posée quand des encarts ne tiennent pas en mer](../static/screenshots/fr/sea-overflow-window.png)
@@ -149,12 +149,12 @@ La case **Ajuster la page au contenu** réduit la page autour des cartes, de la 
 ![L'onglet Habillage](../static/screenshots/fr/tab-texts-window.png)
 
 - **Nom de la mise en page :** si ce nom existe déjà dans le projet, un numéro est ajouté, par exemple « (2) ».
-- **Langue de la carte :** langue des noms des territoires, des textes par défaut (titre, sources, auteur, légende) et des unités des barres d'échelle. La liste propose l'anglais et les langues dont l'extension a un fichier de traduction. Quand tu changes de langue, un texte resté à sa valeur par défaut passe dans la nouvelle langue ; un texte que tu as saisi est conservé.
+- **Langue de la carte :** langue des noms des territoires, des textes par défaut (titre, sources, auteur, légende) et des unités des barres d'échelle. La liste propose l'anglais et les langues dont l'extension a un fichier de traduction. Quand vous changez de langue, un texte resté à sa valeur par défaut passe dans la nouvelle langue ; un texte que vous avez saisi est conservé.
 - **Titre** et **Sources :** l'attribution du fond de carte est ajoutée automatiquement sous les sources.
-- **Auteur :** affiché en bas à droite de la page, sur la même ligne que les sources, qui prennent le reste de la largeur. Laisse le champ vide pour ne rien afficher.
+- **Auteur :** affiché en bas à droite de la page, sur la même ligne que les sources, qui prennent le reste de la largeur. Laissez le champ vide pour ne rien afficher.
 - **Textes en HTML :** le titre, les sources et l'auteur sont lus comme du HTML, avec les balises du moteur de texte de QGIS : `<b>`, `<i>`, `<u>`, `<br>`, `<span style="color:…; font-size:…">`, etc. Par exemple : `<b>Sources :</b> Insee 2024<br><i>Traitement : UMR ART-Dev</i>`. L'attribution du fond de carte est alors ajoutée après un `<br>`. Les noms des cartes et le titre de la légende restent en texte simple.
-- **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si tu coches la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
-- **Thème de carte :** toutes les cartes suivent le thème choisi. Si tu choisis aussi un fond de carte que le thème ne montre pas, les cartes suivent une copie du thème avec ce fond, par exemple « Mon thème + OpenStreetMap » ; ton thème n'est pas modifié. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
+- **Légende :** elle est liée à la carte principale et ne montre que les couches cochées dans la liste. Les couches de fond de carte n'y apparaissent jamais. Si vous cochez la légende en laissant son titre vide, le titre prend la plus petite taille de police, sans marge.
+- **Thème de carte :** toutes les cartes suivent le thème choisi. Si vous choisissez aussi un fond de carte que le thème ne montre pas, les cartes suivent une copie du thème avec ce fond, par exemple « Mon thème + OpenStreetMap » ; votre thème n'est pas modifié. Avec « (couches actuelles) », elles affichent les couches visibles du projet.
 - **Verrouiller les couches :** chaque carte garde les couches visibles au moment de la création, dans leur ordre d'affichage, fond de carte compris. Masquer ou afficher une couche ensuite ne change plus la mise en page. Indisponible avec un thème de carte, qui décide déjà des couches.
 - **Verrouiller les styles des couches :** les cartes gardent aussi les styles actuels des couches. Nécessite de verrouiller les couches.
 
@@ -180,9 +180,9 @@ Les fonds en tuiles XYZ sont décrits dans `resources/data/fonds_xyz.json`. L'at
 
 Les couches de fond sont rangées dans le groupe « Fonds de carte (Carto France Outre-mer) », en bas de l'arbre des couches. Elles sont réutilisées si elles existent déjà.
 
-**Un seul fond est visible à la fois.** Le fond choisi remplace le précédent, qui est décoché, pas supprimé. Avec « Aucun », tous les fonds du plugin sont décochés. Pour superposer une couche transparente d'Esri à un fond, crée d'abord la mise en page avec le fond, puis choisis la couche transparente : les deux sont affichés et cités dans les sources.
+**Un seul fond est visible à la fois.** Le fond choisi remplace le précédent, qui est décoché, pas supprimé. Avec « Aucun », tous les fonds du plugin sont décochés. Pour superposer une couche transparente d'Esri à un fond, créez d'abord la mise en page avec le fond, puis choisissez la couche transparente : les deux sont affichés et cités dans les sources.
 
-**Les mises en page déjà créées changent aussi de fond**, car elles suivent les couches visibles du projet ; un message les cite. Pour qu'une mise en page garde son fond, coche **Verrouiller les couches** quand tu la crées.
+**Les mises en page déjà créées changent aussi de fond**, car elles suivent les couches visibles du projet ; un message les cite. Pour qu'une mise en page garde son fond, cochez **Verrouiller les couches** quand vous la créez.
 
 Un message signale les encarts que le fond choisi ne couvre pas, par exemple la Nouvelle-Calédonie avec un fond IGN.
 
@@ -255,6 +255,6 @@ Les avertissements (encart trop petit, territoire non couvert par le fond) s'aff
 
 ## Limites connues
 
-- **Légende modifiée après coup :** la légende est placée d'après sa taille à la création. Si tu ajoutes des couches ou des classes ensuite, elle s'agrandit vers le haut et peut couvrir une carte. Il suffit alors de la déplacer.
-- **Corse rapprochée :** le découpage est calculé pour l'échelle de départ. Si tu changes l'échelle ou la taille de la carte de la Corse après coup, déplace ou supprime l'élément « Côte de la Corse », qui sert de découpe.
+- **Légende modifiée après coup :** la légende est placée d'après sa taille à la création. Si vous ajoutez des couches ou des classes ensuite, elle s'agrandit vers le haut et peut couvrir une carte. Il suffit alors de la déplacer.
+- **Corse rapprochée :** le découpage est calculé pour l'échelle de départ. Si vous changez l'échelle ou la taille de la carte de la Corse après coup, déplacez ou supprimez l'élément « Côte de la Corse », qui sert de découpe.
 - **Tuiles raster :** reprojetées dans les SCR locaux, elles peuvent se déformer légèrement, surtout leurs étiquettes.

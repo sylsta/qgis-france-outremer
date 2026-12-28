@@ -7,9 +7,9 @@ Ce plugin QGIS crée en quelques clics une mise en page de la France métropolit
 ## Par où commencer
 
 - [Installer le plugin](usage/installation.md) dans QGIS.
-- [Créer ta première carte](usage/premiere_carte.md), pas à pas.
+- [Créer une première carte](usage/premiere_carte.md), pas à pas.
 - [Le guide d'utilisation](usage/guide.md) décrit chaque option de la fenêtre et l'algorithme Processing.
-- Une question ou un problème ? [Ouvre un ticket](https://github.com/sylsta/qgis-france-outremer/issues) sur GitHub.
+- Une question ou un problème ? [Ouvrez un ticket](https://github.com/sylsta/qgis-france-outremer/issues) sur GitHub.
 
 ## En bref
 
@@ -28,7 +28,7 @@ caption: Utilisation
 maxdepth: 1
 ---
 Installation <usage/installation>
-Ta première carte <usage/premiere_carte>
+Première carte <usage/premiere_carte>
 usage/guide
 usage/settings
 ```
