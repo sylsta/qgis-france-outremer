@@ -74,7 +74,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
         self.assertEqual(
             maps,
             {
-                "France métropolitaine",
+                "France hexagonale",
                 "Guadeloupe",
                 "Martinique",
                 "Guyane",

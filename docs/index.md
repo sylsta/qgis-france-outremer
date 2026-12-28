@@ -1,8 +1,8 @@
 # {{ title }}
 
-Ce plugin QGIS crée en quelques clics une mise en page de la France métropolitaine avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque carte est dans la projection locale de son territoire, avec une emprise et une échelle réglées automatiquement. La page a un titre, une légende et une ligne de sources, où l'attribution du fond de carte est ajoutée automatiquement.
+Ce plugin QGIS crée en quelques clics une mise en page de la France hexagonale avec ses territoires d'outre-mer (DROM et COM) en encarts. Chaque carte est dans la projection locale de son territoire, avec une emprise et une échelle réglées automatiquement. La page a un titre, une légende et une ligne de sources, où l'attribution du fond de carte est ajoutée automatiquement.
 
-![Une mise en page créée par le plugin : la France métropolitaine et les cinq DROM en encarts sur la mer (données fictives)](static/screenshots/fr/layout-sea-page.png)
+![Une mise en page créée par le plugin : la France hexagonale et les cinq DROM en encarts sur la mer (données fictives)](static/screenshots/fr/layout-sea-page.png)
 
 ## Par où commencer
 

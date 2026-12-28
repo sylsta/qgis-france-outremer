@@ -67,7 +67,7 @@ from carto_france_outremer.core.layout_builder import (
 start_app()
 
 EXPECTED_CRS = {
-    "France métropolitaine": "EPSG:2154",
+    "France hexagonale": "EPSG:2154",
     "Guadeloupe": "EPSG:5490",
     "Martinique": "EPSG:5490",
     "Guyane": "EPSG:2972",
@@ -114,7 +114,7 @@ class TestLayoutBuilder(unittest.TestCase):
         # a single scale bar, in km, without the x1000 label multiplier
         scalebars = items_of(layout, QgsLayoutItemScaleBar)
         self.assertEqual(len(scalebars), 1)
-        self.assertEqual(scalebars[0].linkedMap().id(), "France métropolitaine")
+        self.assertEqual(scalebars[0].linkedMap().id(), "France hexagonale")
         self.assertEqual(scalebars[0].mapUnitsPerScaleBarUnit(), 1)
         # every map has a border, the main one included
         for name, layout_map in maps.items():
@@ -134,7 +134,7 @@ class TestLayoutBuilder(unittest.TestCase):
         guadeloupe = maps["Guadeloupe"].extent()
         self.assertTrue(guadeloupe.contains(QgsPointXY(657000, 1796000)))
         # Paris in Lambert-93
-        metropole = maps["France métropolitaine"].extent()
+        metropole = maps["France hexagonale"].extent()
         self.assertTrue(metropole.contains(QgsPointXY(652469, 6862035)))
 
     def test_independent_mode(self):
@@ -194,7 +194,7 @@ class TestLayoutBuilder(unittest.TestCase):
                 )
                 layout = result.layout
                 maps = self.maps(layout)
-                main, corsica = maps["France métropolitaine"], maps["Corse"]
+                main, corsica = maps["France hexagonale"], maps["Corse"]
                 self.assertEqual(corsica.crs().authid(), "EPSG:2154")
                 self.assertAlmostEqual(
                     corsica.scale(), main.scale(), delta=main.scale() * 1e-6
@@ -240,7 +240,7 @@ class TestLayoutBuilder(unittest.TestCase):
     def test_main_frame_fitted_to_metropole(self):
         """The main frame hugs the metropole: no empty band beside it."""
         result = self.builder.build(LayoutOptions(), add_to_project=False)
-        main = self.maps(result.layout)["France métropolitaine"]
+        main = self.maps(result.layout)["France hexagonale"]
         area = result.composition.main
         # size of the item itself, without its border stroke
         frame = main.sizeWithUnits()
@@ -260,7 +260,7 @@ class TestLayoutBuilder(unittest.TestCase):
                 layout = self.builder.build(
                     LayoutOptions(corsica=corsica), add_to_project=False
                 ).layout
-                main = self.maps(layout)["France métropolitaine"]
+                main = self.maps(layout)["France hexagonale"]
                 dpi = 254  # 10 pixels per mm
                 image = QgsLayoutExporter(layout).renderPageToImage(0, QSize(), dpi)
                 position = main.positionWithUnits()
@@ -299,7 +299,7 @@ class TestLayoutBuilder(unittest.TestCase):
                 }
                 self.assertAlmostEqual(labels["Title"], left, places=3)
                 self.assertAlmostEqual(labels["Sources"], left, places=3)
-                frame = self.maps(result.layout)["France métropolitaine"]
+                frame = self.maps(result.layout)["France hexagonale"]
                 self.assertAlmostEqual(frame.positionWithUnits().x(), main.x, 3)
 
     def test_author(self):
@@ -359,9 +359,7 @@ class TestLayoutBuilder(unittest.TestCase):
                     allowed = labels[label_id].textFormat().allowHtmlFormatting()
                     self.assertEqual(allowed, html, label_id)
                 self.assertFalse(
-                    labels["Title France métropolitaine"]
-                    .textFormat()
-                    .allowHtmlFormatting()
+                    labels["Title France hexagonale"].textFormat().allowHtmlFormatting()
                 )
                 sources = labels["Sources"].text()
                 self.assertIn("<br>" if html else "\n", sources)
@@ -430,7 +428,7 @@ class TestLayoutBuilder(unittest.TestCase):
                     ),
                     add_to_project=False,
                 )
-                main = self.maps(result.layout)["France métropolitaine"].extent()
+                main = self.maps(result.layout)["France hexagonale"].extent()
                 width = extent[2] - extent[0]
                 height = extent[3] - extent[1]
                 # the frame hugs the extent: no more than the 5 % margin each side
@@ -448,7 +446,7 @@ class TestLayoutBuilder(unittest.TestCase):
             add_to_project=False,
         ).layout
         maps = self.maps(layout)
-        main, corsica = maps["France métropolitaine"], maps["Corse"]
+        main, corsica = maps["France hexagonale"], maps["Corse"]
         width = 1083000 - 99000
         east_margin = main.extent().xMaximum() - 1083000
         self.assertGreaterEqual(east_margin, 0.04 * width)
@@ -477,7 +475,7 @@ class TestLayoutBuilder(unittest.TestCase):
                             ),
                             add_to_project=False,
                         )
-                        main = self.maps(result.layout)["France métropolitaine"]
+                        main = self.maps(result.layout)["France hexagonale"]
                         # west coast of Corsica: 1 156 000
                         self.assertLess(main.extent().xMaximum(), 1_150_000)
                         self.assertGreater(main.extent().xMaximum(), 1_083_000)
@@ -545,7 +543,7 @@ class TestLayoutBuilder(unittest.TestCase):
                         name: item.sceneBoundingRect()
                         for name, item in self.maps(layout).items()
                     }
-                    main = maps.pop("France métropolitaine")
+                    main = maps.pop("France hexagonale")
                     names = {
                         label.id().removeprefix("Title "): label.sceneBoundingRect()
                         for label in items_of(layout, QgsLayoutItemLabel)
@@ -573,7 +571,7 @@ class TestLayoutBuilder(unittest.TestCase):
         scale = 20  # pixels per millimetre
         for text in (
             "Guadeloupe",
-            "France métropolitaine",
+            "France hexagonale",
             "Saint-Pierre-\net-Miquelon",
         ):
             with self.subTest(text=text):
@@ -795,7 +793,7 @@ class TestLayoutBuilder(unittest.TestCase):
                 )
                 layout, composition = result.layout, result.composition
                 maps = self.maps(layout)
-                main = maps["France métropolitaine"]
+                main = maps["France hexagonale"]
                 frame = composition.main
                 # the main map fills its frame, with the extent of the composition
                 size = main.sizeWithUnits()
@@ -813,7 +811,7 @@ class TestLayoutBuilder(unittest.TestCase):
                     for other in rects[index + 1 :]:
                         self.assertFalse(rect.intersects(other))
                 for map_id, inset in maps.items():
-                    if map_id not in ("France métropolitaine", "Corse"):
+                    if map_id not in ("France hexagonale", "Corse"):
                         self.assertGreater(inset.zValue(), main.zValue(), map_id)
                 # legend inside the page, above the maps
                 render(layout)
@@ -836,16 +834,16 @@ class TestLayoutBuilder(unittest.TestCase):
                     add_to_project=False,
                 ).layout
                 maps = {k: m.sceneBoundingRect() for k, m in self.maps(layout).items()}
-                main = maps.pop("France métropolitaine")
+                main = maps.pop("France hexagonale")
                 title = next(
                     label.sceneBoundingRect()
                     for label in items_of(layout, QgsLayoutItemLabel)
-                    if label.text() == "France métropolitaine"
+                    if label.text() == "France hexagonale"
                 )
                 scalebar = next(
                     bar.sceneBoundingRect()
                     for bar in items_of(layout, QgsLayoutItemScaleBar)
-                    if bar.linkedMap().id() == "France métropolitaine"
+                    if bar.linkedMap().id() == "France hexagonale"
                 )
                 for box in (title, scalebar):
                     self.assertTrue(main.contains(box))

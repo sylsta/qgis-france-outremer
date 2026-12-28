@@ -4,7 +4,7 @@
     "territories": [
         {
             "id": "metropole",
-            "name": "France métropolitaine",
+            "name": "France hexagonale",
             "name_en": "Metropolitan France",
             "group": "metropole",
             "crs": "EPSG:2154",
@@ -12,12 +12,12 @@
             "extent": [99000, 6046000, 1243000, 7111000],
             "views": {
                 "sans_corse": {
-                    "name": "France métropolitaine (sans la Corse)",
+                    "name": "France hexagonale (sans la Corse)",
                     "bbox": [-5.2, 42.3, 8.3, 51.15],
                     "extent": [99000, 6137000, 1083000, 7111000]
                 },
                 "corse_rapprochee": {
-                    "name": "France métropolitaine (Corse rapprochée)",
+                    "name": "France hexagonale (Corse rapprochée)",
                     "bbox": [-5.2, 41.3, 8.0, 51.15],
                     "extent": [99000, 6046000, 1083000, 7111000]
                 }

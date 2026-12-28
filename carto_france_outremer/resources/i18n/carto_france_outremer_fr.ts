@@ -117,7 +117,7 @@
     </message>
     <message>
         <source>Metropolitan France</source>
-        <translation>France métropolitaine</translation>
+        <translation>France hexagonale</translation>
     </message>
     <message>
         <source>Corsica</source>
@@ -632,7 +632,7 @@
     </message>
     <message>
         <source>Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt). A preset saved in the dialog of the plugin can give every layout option at once.</source>
-        <translation>Crée une mise en page de la France métropolitaine avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt). Un préréglage enregistré dans la fenêtre de l'extension peut fournir toutes les options de mise en page d'un coup.</translation>
+        <translation>Crée une mise en page de la France hexagonale avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt). Un préréglage enregistré dans la fenêtre de l'extension peut fournir toutes les options de mise en page d'un coup.</translation>
     </message>
     <message>
         <source>Layout name</source>
@@ -876,7 +876,7 @@
     </message>
     <message>
         <source>Metropolitan France</source>
-        <translation>France métropolitaine</translation>
+        <translation>France hexagonale</translation>
     </message>
     <message>
         <source>Corsica</source>
@@ -924,11 +924,11 @@
     </message>
     <message>
         <source>Metropolitan France (without Corsica)</source>
-        <translation>France métropolitaine (sans la Corse)</translation>
+        <translation>France hexagonale (sans la Corse)</translation>
     </message>
     <message>
         <source>Metropolitan France (Corsica moved closer)</source>
-        <translation>France métropolitaine (Corse rapprochée)</translation>
+        <translation>France hexagonale (Corse rapprochée)</translation>
     </message>
     <message>
         <source>French Polynesia (Society Islands)</source>

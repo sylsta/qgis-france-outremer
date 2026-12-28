@@ -124,7 +124,7 @@ class TestMapLanguageInLayouts(unittest.TestCase):
         labels, _, _ = self.titles(
             LayoutOptions(language="fr", territories=["reunion"])
         )
-        self.assertIn("France métropolitaine", labels)
+        self.assertIn("France hexagonale", labels)
         self.assertIn("La Réunion", labels)
 
     def test_missing_translation(self):
