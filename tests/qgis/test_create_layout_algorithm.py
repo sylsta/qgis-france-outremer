@@ -64,7 +64,7 @@ class TestCreateLayoutAlgorithm(unittest.TestCase):
             QgsApplication.processingRegistry().removeProvider(provider)
 
     def test_defaults(self):
-        """Default parameters: metropole and the 5 DROM, at a common scale."""
+        """Default parameters: hexagonal France and the 5 DROM, at a common scale."""
         results = self.run_algorithm({})
         layout = self.project.layoutManager().layoutByName(
             results[CreateLayoutAlgorithm.LAYOUT_NAME]

@@ -112,7 +112,7 @@ class TestMapLanguageInLayouts(unittest.TestCase):
             )
         )
         for name in (
-            "Metropolitan France",
+            "Hexagonal France",
             "French Guiana",
             "French Polynesia (Tahiti, Moorea)",
         ):
@@ -130,7 +130,7 @@ class TestMapLanguageInLayouts(unittest.TestCase):
     def test_missing_translation(self):
         """A language without translation file: English names and a message."""
         labels, _, messages = self.titles(LayoutOptions(language="xx"))
-        self.assertIn("Metropolitan France", labels)
+        self.assertIn("Hexagonal France", labels)
         self.assertTrue(any("xx" in message for message in messages))
 
 

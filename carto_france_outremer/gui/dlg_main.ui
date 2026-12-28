@@ -93,7 +93,7 @@
        <item>
         <widget class="QGroupBox" name="grp_metropole">
          <property name="title">
-          <string>Metropolitan France</string>
+          <string>Hexagonal France</string>
          </property>
          <layout class="QVBoxLayout" name="lyt_metropole">
           <item>

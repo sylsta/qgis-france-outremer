@@ -584,7 +584,7 @@ class DlgMain(QDialog):
 
     def _update_basemap_info(self) -> None:
         basemap_id = self.cbb_basemap.currentData()
-        ign = translate("DlgMain", "IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.")  # fmt: skip
+        ign = translate("DlgMain", "IGN Geoplateforme, Licence Ouverte 2.0. Covers hexagonal France, Corsica, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.")  # fmt: skip
         raster = translate("DlgMain", "Raster tiles can look blurry when printed: prefer the vector tiles.")  # fmt: skip
         natural_earth = translate("DlgMain", "Natural Earth countries at 1:10m, public domain. Downloaded once (about 5 MB) and kept in the profile cache. The sea is the background colour of the maps.")  # fmt: skip
         infos = {
@@ -607,7 +607,7 @@ class DlgMain(QDialog):
     def _update_scale_help(self) -> None:
         common = translate("DlgMain", "Every map at the same scale, with a single scale bar: sizes can be compared, but small islands become tiny.")  # fmt: skip
         independent = translate("DlgMain", "Every inset map framed on its own, with its own scale bar.")  # fmt: skip
-        mixed = translate("DlgMain", "Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.")  # fmt: skip
+        mixed = translate("DlgMain", "Hexagonal France, Corsica and the DROM at a common scale, the COM framed on their own with their own scale bar.")  # fmt: skip
         helps = {
             ScaleMode.COMMON.value: common,
             ScaleMode.INDEPENDENT.value: independent,

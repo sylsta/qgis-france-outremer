@@ -86,8 +86,8 @@ PLAN_IGN_STYLE = (
     "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json"
 )
 
-# territories covered by the IGN services (Géoplateforme): metropole, DROM and the
-# COM of the Atlantic (to be confirmed for each service)
+# territories covered by the IGN services (Géoplateforme): hexagonal France, Corsica, the
+# DROM and the COM of the Atlantic (to be confirmed for each service)
 IGN_COVERAGE: frozenset[str] = frozenset(
     {
         "metropole",

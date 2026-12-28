@@ -24,7 +24,7 @@ def translate(context: str, text: str) -> str:
 # fmt: off
 # names of the territories, by id of territoires.json
 TERRITORY_NAMES: dict[str, str] = {
-    "metropole": translate("MapText", "Metropolitan France"),
+    "metropole": translate("MapText", "Hexagonal France"),
     "corse": translate("MapText", "Corsica"),
     "guadeloupe": translate("MapText", "Guadeloupe"),
     "martinique": translate("MapText", "Martinique"),
@@ -40,8 +40,8 @@ TERRITORY_NAMES: dict[str, str] = {
 
 # names of the other framings, by (territory id, view id)
 VIEW_NAMES: dict[tuple[str, str], str] = {
-    ("metropole", "sans_corse"): translate("MapText", "Metropolitan France (without Corsica)"),
-    ("metropole", "corse_rapprochee"): translate("MapText", "Metropolitan France (Corsica moved closer)"),
+    ("metropole", "sans_corse"): translate("MapText", "Hexagonal France (without Corsica)"),
+    ("metropole", "corse_rapprochee"): translate("MapText", "Hexagonal France (Corsica moved closer)"),
     ("polynesie_francaise", "societe"): translate("MapText", "French Polynesia (Society Islands)"),
     ("polynesie_francaise", "tahiti"): translate("MapText", "French Polynesia (Tahiti, Moorea)"),
 }

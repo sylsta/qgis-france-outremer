@@ -1029,7 +1029,7 @@ class LayoutBuilder:
                     title_height,
                     gap=MAP_GAP_MM,
                 )
-                # main frame fitted to the metropole at its scale
+                # main frame fitted to hexagonal France at its scale
                 composition = self._fit_main_frame(main_spec, composition)
             # the title is as wide as the maps: it may take more lines above them
             title_width = composition.title.width

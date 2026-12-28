@@ -116,7 +116,7 @@
         <translation>Territoires</translation>
     </message>
     <message>
-        <source>Metropolitan France</source>
+        <source>Hexagonal France</source>
         <translation>France hexagonale</translation>
     </message>
     <message>
@@ -331,7 +331,7 @@
         <translation>Sombre</translation>
     </message>
     <message>
-        <source>IGN Geoplateforme, Licence Ouverte 2.0. Covers metropolitan France, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.</source>
+        <source>IGN Geoplateforme, Licence Ouverte 2.0. Covers hexagonal France, Corsica, the DROM, Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthelemy, not the COM of the Pacific. Needs a network connection.</source>
         <translation>IGN Géoplateforme, Licence Ouverte 2.0. Couvre l'Hexagone, la Corse, les DROM, Saint-Pierre-et-Miquelon, Saint-Martin et Saint-Barthélemy, pas les COM du Pacifique. Nécessite une connexion réseau.</translation>
     </message>
     <message>
@@ -375,7 +375,7 @@
         <translation>Chaque encart est cadré au mieux, avec sa propre barre d'échelle.</translation>
     </message>
     <message>
-        <source>Metropolitan France and the DROM at a common scale, the COM framed on their own with their own scale bar.</source>
+        <source>Hexagonal France, Corsica and the DROM at a common scale, the COM framed on their own with their own scale bar.</source>
         <translation>L'Hexagone, la Corse et les DROM à une échelle commune, les COM cadrées au mieux avec leur propre barre d'échelle.</translation>
     </message>
     <message>
@@ -631,7 +631,7 @@
         <translation>Créer une mise en page France et outre-mer</translation>
     </message>
     <message>
-        <source>Creates a print layout of metropolitan France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt). A preset saved in the dialog of the plugin can give every layout option at once.</source>
+        <source>Creates a print layout of hexagonal France with the chosen overseas territories as inset maps, each one in its local projection, with titles, scale bars, legend and sources. The layout is added to the project and can also be saved as a template (.qpt). A preset saved in the dialog of the plugin can give every layout option at once.</source>
         <translation>Crée une mise en page de la France hexagonale avec les territoires d'outre-mer choisis en encarts, chacun dans sa projection locale, avec titres, barres d'échelle, légende et sources. La mise en page est ajoutée au projet et peut aussi être enregistrée comme modèle (.qpt). Un préréglage enregistré dans la fenêtre de l'extension peut fournir toutes les options de mise en page d'un coup.</translation>
     </message>
     <message>
@@ -875,7 +875,7 @@
         <translation>orthophotographies, © IGN - Géoplateforme (Licence Ouverte 2.0)</translation>
     </message>
     <message>
-        <source>Metropolitan France</source>
+        <source>Hexagonal France</source>
         <translation>France hexagonale</translation>
     </message>
     <message>
@@ -923,11 +923,11 @@
         <translation>Nouvelle-Calédonie</translation>
     </message>
     <message>
-        <source>Metropolitan France (without Corsica)</source>
+        <source>Hexagonal France (without Corsica)</source>
         <translation>France hexagonale (sans la Corse)</translation>
     </message>
     <message>
-        <source>Metropolitan France (Corsica moved closer)</source>
+        <source>Hexagonal France (Corsica moved closer)</source>
         <translation>France hexagonale (Corse rapprochée)</translation>
     </message>
     <message>

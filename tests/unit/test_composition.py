@@ -193,7 +193,7 @@ class TestCompose(unittest.TestCase):
         )
 
     def test_com_do_not_reduce_the_common_scale(self):
-        """In mixed mode, adding COM keeps the common scale of metropole + DROM."""
+        """In mixed mode, adding COM keeps the common scale of France + DROM."""
         drom_only = compose(
             *page_size("A4"),
             MapRequest("metropole", *SIZES["metropole"]),

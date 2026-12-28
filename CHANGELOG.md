@@ -14,8 +14,8 @@ First release.
 
 Maps and layout:
 
-- Print layout of metropolitan France with its overseas territories as inset maps: the 5 DROM and the COM (Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, Wallis-et-Futuna, French Polynesia, New Caledonia), each one in its local CRS
-- Tight framing of metropolitan France, from exact Lambert-93 extents
+- Print layout of hexagonal France with its overseas territories as inset maps: the 5 DROM and the COM (Saint-Pierre-et-Miquelon, Saint-Martin and Saint-Barthélemy, Wallis-et-Futuna, French Polynesia, New Caledonia), each one in its local CRS
+- Tight framing of hexagonal France, from exact Lambert-93 extents
 - Corsica at its place, moved closer to the mainland at the same scale (borderless inset cut along the coast, with a black separation line), or in a separate inset
 - French Polynesia framed as a whole, on the Society Islands or on Tahiti and Moorea
 - Common, independent or mixed scales; common scale carried by the `@layout_scale` layout variable

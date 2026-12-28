@@ -1,15 +1,15 @@
 [general]
 name=Carto France (hexagonale, DROM & COM)
 
-description=Crée des cartes de la France hexagonale et des territoires d'Outre-mer en encarts. Print layouts of metropolitan France with its overseas territories as inset maps.
+description=Crée des cartes de la France hexagonale et des territoires d'Outre-mer en encarts. Print layouts of hexagonal France with its overseas territories as inset maps.
 hasProcessingProvider=True
-about=Crée en quelques clics une mise en page pour impression présentant la France hexagonale ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Chaque carte a sa propre projection locale et son emprise, à une échelle commune ou indépendante. La page a une légende commune et cite les sources du fond de carte. Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps. Each map has its own local projection and extent, at a common or independent scale. The page has a single legend and cites the sources of the basemap.
+about=Crée en quelques clics une mise en page pour impression présentant la France hexagonale ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Chaque carte a sa propre projection locale et son emprise, à une échelle commune ou indépendante. La page a une légende commune et cite les sources du fond de carte. Creates in a few clicks a print layout showing hexagonal France and its overseas departments, regions and collectivities (DROM & COM) as inset maps. Each map has its own local projection and extent, at a common or independent scale. The page has a single legend and cites the sources of the basemap.
 
 description[FR]=Crée des cartes de la France hexagonale et des territoires d'Outre-mer en encarts.
 about[FR]=Crée en quelques clics une mise en page pour impression présentant la France hexagonale ainsi que les départements, régions et collectivités d’outre-mer (DROM et COM) sous forme de cartes en encart. Chaque carte a sa propre projection locale et son emprise, à une échelle commune ou indépendante. La page a une légende commune et cite les sources du fond de carte.
 
-description[EN]=Print layouts of metropolitan France with its overseas territories as inset maps.
-about[EN]=Creates in a few clicks a print layout showing metropolitan France and its overseas departments, regions and collectivities (DROM & COM) as inset maps. Each map has its own local projection and extent, at a common or independent scale. The page has a single legend and cites the sources of the basemap.
+description[EN]=Print layouts of hexagonal France with its overseas territories as inset maps.
+about[EN]=Creates in a few clicks a print layout showing hexagonal France and its overseas departments, regions and collectivities (DROM & COM) as inset maps. Each map has its own local projection and extent, at a common or independent scale. The page has a single legend and cites the sources of the basemap.
 
 icon=resources/images/icon.png
 tags=france,overseas,outre-mer,drom,com,layout,print layout,inset map,cartography,cartographie,composeur d'impression,cartouche,encarts

@@ -127,7 +127,7 @@ SITES = (
     (-149.57, -17.54, 1),  # Papeete
 )
 
-# extent of metropolitan France in the QGIS window (EPSG:2154)
+# extent of hexagonal France in the QGIS window (EPSG:2154)
 FRANCE = QgsRectangle(60000, 6020000, 1290000, 7130000)
 
 # ############################################################################

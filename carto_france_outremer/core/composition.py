@@ -53,7 +53,7 @@ class ScaleMode(str, Enum):
 
     COMMON = "common"  # every map at the scale of the main map
     INDEPENDENT = "independent"  # every inset framed on its own
-    MIXED = "mixed"  # metropole and DROM at a common scale, COM framed on their own
+    MIXED = "mixed"  # all but the COM at a common scale
 
 
 class Arrangement(str, Enum):

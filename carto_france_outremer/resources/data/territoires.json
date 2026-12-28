@@ -5,7 +5,7 @@
         {
             "id": "metropole",
             "name": "France hexagonale",
-            "name_en": "Metropolitan France",
+            "name_en": "Hexagonal France",
             "group": "metropole",
             "crs": "EPSG:2154",
             "bbox": [-5.2, 41.3, 9.6, 51.15],

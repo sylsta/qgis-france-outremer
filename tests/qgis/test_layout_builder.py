@@ -99,7 +99,7 @@ class TestLayoutBuilder(unittest.TestCase):
         return {m.id(): m for m in items_of(layout, QgsLayoutItemMap)}
 
     def test_default_layout(self):
-        """Metropole + 5 DROM, each in its local CRS, at a common scale."""
+        """Hexagonal France + 5 DROM, each in its local CRS, at a common scale."""
         result = self.builder.build(LayoutOptions())
         layout = result.layout
         maps = self.maps(layout)
@@ -238,7 +238,7 @@ class TestLayoutBuilder(unittest.TestCase):
             )
 
     def test_main_frame_fitted_to_metropole(self):
-        """The main frame hugs the metropole: no empty band beside it."""
+        """The main frame hugs hexagonal France: no empty band beside it."""
         result = self.builder.build(LayoutOptions(), add_to_project=False)
         main = self.maps(result.layout)["France hexagonale"]
         area = result.composition.main
@@ -246,7 +246,7 @@ class TestLayoutBuilder(unittest.TestCase):
         frame = main.sizeWithUnits()
         self.assertLessEqual(frame.width(), area.width + 1e-3)
         self.assertLessEqual(frame.height(), area.height + 1e-3)
-        # at the common scale, the frame is the metropole extent
+        # at the common scale, the frame is the main extent
         self.assertAlmostEqual(
             main.extent().width() / frame.width(),
             result.composition.common_scale / 1000,

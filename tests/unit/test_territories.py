@@ -62,7 +62,7 @@ class TestShippedTerritories(unittest.TestCase):
             self.assertEqual(self.territories[territory_id].crs, "EPSG:5490")
 
     def test_metropole_contains_corse(self):
-        """Corsica is inside the metropole extent, not inside the 'sans_corse' view."""
+        """Corsica is inside the main extent, not inside the 'sans_corse' view."""
         metropole = self.territories["metropole"]
         corse = self.territories["corse"].bbox
         self.assertLessEqual(metropole.bbox.lon_min, corse.lon_min)
@@ -86,7 +86,7 @@ class TestShippedTerritories(unittest.TestCase):
 
 
 class TestExtents(unittest.TestCase):
-    """Exact extents of the framings of metropolitan France (Lambert-93)."""
+    """Exact extents of the framings of hexagonal France (Lambert-93)."""
 
     def test_metropole(self):
         metropole = load_territories()["metropole"]
