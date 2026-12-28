@@ -1,6 +1,6 @@
 # Guide d'utilisation
 
-Le plugin crée une mise en page QGIS de la France métropolitaine avec ses territoires d'outre-mer en encarts. Chaque carte est dans la projection locale de son territoire, avec une emprise, une échelle, un titre et une barre d'échelle cohérents.
+Le plugin crée une mise en page QGIS de la France métropolitaine avec ses territoires d'outre-mer en encarts. Chaque carte est dans la projection locale de son territoire, avec une emprise et une échelle réglées automatiquement. Elle porte son nom et, si besoin, sa barre d'échelle.
 
 Il s'utilise de deux façons :
 
