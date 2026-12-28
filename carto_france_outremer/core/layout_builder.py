@@ -604,34 +604,18 @@ class LayoutBuilder:
             frame=True,
             scalebar=True,
             background=background.color,
-            title_right=sea,
+            title_right=True,
         )
         main_scalebar = self._last_scalebar
-        corsica_left: float | None = None
         if options.corsica == CORSICA_MOVED:
-            corsica_map = self._add_moved_corsica(
-                layout, main_map, main_spec, main_rect, options
-            )
-            corsica_left = corsica_map.positionWithUnits().x()
-        elif options.corsica == CORSICA_IN_PLACE:
-            corsica_left = self._corsica_left(main_map, main_rect)
-        if sea and main_scalebar is not None:
-            # in the sea, the left and the bottom of the map are for the insets: top
-            # right, under the title
+            self._add_moved_corsica(layout, main_map, main_spec, main_rect, options)
+        if main_scalebar is not None:
+            # top right, under the name: Corsica is at the bottom, and in the sea the
+            # left is for the insets
             main_scalebar.attemptMove(
                 QgsLayoutPoint(
                     main_rect.right - main_scalebar.sizeWithUnits().width() - 0.5,
                     main_rect.y + self._name_size(layout, main_spec.title)[1] + 1.0,
-                    MM,
-                )
-            )
-        elif main_scalebar is not None and corsica_left is not None:
-            # the main scale bar goes just left of Corsica
-            size = main_scalebar.sizeWithUnits()
-            main_scalebar.attemptMove(
-                QgsLayoutPoint(
-                    max(main_rect.x, corsica_left - size.width() - 4.0),
-                    main_rect.bottom - size.height() - 1.0,
                     MM,
                 )
             )
@@ -1140,17 +1124,6 @@ class LayoutBuilder:
             names={key: shift(rect) for key, rect in composition.names.items()},
             title=Rect(left, title.y, right - left, title.height),
             footer=Rect(left, footer.y, right - left, footer.height),
-        )
-
-    def _corsica_left(self, main_map: QgsLayoutItemMap, rect: Rect) -> float | None:
-        """Page x (mm) of the west coast of Corsica in the main map, if visible."""
-        corsica = self._territory("corse")
-        spec = self._spec(corsica, corsica.view(), True, 0.0)
-        extent = main_map.extent()
-        if spec.extent.xMinimum() >= extent.xMaximum():
-            return None
-        return rect.x + (spec.extent.xMinimum() - extent.xMinimum()) / (
-            extent.width() / rect.width
         )
 
     def _add_moved_corsica(

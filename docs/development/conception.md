@@ -67,7 +67,7 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 - **La Corse**, au choix :
   - à sa place ;
-  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que l'Hexagone, dans un encart sans cadre ni fond, avec un trait de séparation noir. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit l'Hexagone. La barre d'échelle principale se place à gauche de la Corse ;
+  - **rapprochée du continent :** décalée vers l'ouest, sous la Provence, à la même échelle que l'Hexagone, dans un encart sans cadre ni fond, avec un trait de séparation noir. Le cadre principal s'arrête avant la vraie Corse, ce qui agrandit l'Hexagone ;
   - dans un encart séparé, avec les autres encarts.
 - **Les DROM** : Guadeloupe, Martinique, Guyane, La Réunion, Mayotte.
 - **Les COM et territoires assimilés** : Saint-Pierre-et-Miquelon, Saint-Martin, Saint-Barthélemy, Wallis-et-Futuna, Polynésie française, Nouvelle-Calédonie.
@@ -165,6 +165,8 @@ Le choix de `core/` a été confirmé face à deux alternatives :
 7. **Si ça ne tient pas :** les encarts indépendants sont réduits d'abord, jusqu'à 30 %. Ensuite seulement, l'échelle commune est réduite pour toutes les cartes, et un avertissement le signale.
 8. **Restitution :** la place que les encarts n'utilisent pas revient à la carte principale.
 9. **Arrondis :** l'échelle commune est arrondie vers le haut à deux chiffres significatifs (1:7 200 000). Un encart dont le petit côté fait moins de 8 mm est signalé comme trop petit.
+
+Le nom de la carte principale et sa barre d'échelle sont en haut à droite de son cadre, dans toutes les dispositions : ce coin ne montre pas la France, sauf si la carte est minuscule (environ 70 mm de large ou moins, avec tous les territoires à l'échelle commune).
 
 Le cadre principal est ensuite resserré sur l'Hexagone à son échelle. L'ensemble des cartes est juste sous le titre, et centré dans la largeur de la page : il n'y a plus de bande vide entre les encarts et l'Hexagone. La légende va dans l'espace libre sous les encarts si elle y tient, sinon dans le coin bas gauche du cadre principal. L'option « Ajuster la page au contenu » remonte les sources juste sous les cartes, puis réduit la page autour de tous les éléments, avec une marge de 8 mm.
 

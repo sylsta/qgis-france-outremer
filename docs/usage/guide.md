@@ -115,7 +115,7 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
   ![Encarts en bandeau en bas d'une page A4 en portrait](../static/screenshots/fr/layout-band-page.png)
 
-Le nom d'un territoire est dans son cadre, en haut à gauche. S'il est plus large que le cadre, il passe sur deux lignes. S'il est encore trop large, ou s'il cache plus de 15 % de la carte, il va au-dessus : c'est le cas des petites îles à l'échelle commune.
+Le nom de la carte principale est en haut à droite de son cadre, avec sa barre d'échelle juste dessous. Le nom d'un encart est dans son cadre, en haut à gauche. S'il est plus large que le cadre, il passe sur deux lignes. S'il est encore trop large, ou s'il cache plus de 15 % de la carte, il va au-dessus : c'est le cas des petites îles à l'échelle commune.
 
 La carte principale est placée à 3 mm des encarts, le même écart qu'entre deux encarts. Les cartes commencent aussi à 3 mm sous le titre, qu'il tienne sur une ou plusieurs lignes, et l'ensemble est centré dans la largeur de la page. Le titre et les sources s'alignent sur le bord gauche des cartes.
 
@@ -134,7 +134,7 @@ Pour les encarts en mer, le plugin essaie de nombreux rangements et garde celui 
 
   ![La question posée quand des encarts ne tiennent pas en mer](../static/screenshots/fr/sea-overflow-window.png)
 
-Le titre et la barre d'échelle de la carte principale sont en haut à droite. La légende se place dans un coin libre, sans couvrir d'encart. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
+La légende se place dans un coin libre, sans couvrir d'encart. S'il n'y a vraiment pas de place, elle va en bas à gauche de la carte principale et un message le signale. Les encarts couvrent les pays voisins et, le cas échéant, le fond de carte à ces endroits.
 
 Quand la Corse est rapprochée ou dans un encart, la carte s'arrête avant la vraie Corse, pour que l'île n'apparaisse pas deux fois.
 

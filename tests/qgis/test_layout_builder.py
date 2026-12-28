@@ -63,6 +63,7 @@ from carto_france_outremer.core.layout_builder import (
     LayoutOptions,
     SeaOverflowError,
 )
+from carto_france_outremer.core.territories import load_territories
 
 start_app()
 
@@ -820,9 +821,69 @@ class TestLayoutBuilder(unittest.TestCase):
                 self.assertTrue(page.contains(legend.sceneBoundingRect()))
                 self.assertGreater(legend.zValue(), main.zValue())
 
-    def test_main_title_top_right_in_the_sea(self):
-        """In the sea, the title and the scale bar of the main map are at the top
-        right: the first row of insets starts in the top-left corner."""
+    def test_main_name_and_scale_bar_top_right(self):
+        """The name of the main map and its scale bar are in its top-right corner, one
+        under the other, clear of France and of the insets."""
+        rings = load_territories()["metropole"].outline
+        france = [
+            QgsGeometry.fromPolygonXY([[QgsPointXY(x, y) for x, y in ring]])
+            for ring in rings
+        ]
+        for arrangement in Arrangement:
+            for corsica in (CORSICA_IN_PLACE, CORSICA_MOVED, CORSICA_INSET):
+                for page_format in ("A4", "square"):
+                    with self.subTest(
+                        arrangement=arrangement, corsica=corsica, page=page_format
+                    ):
+                        layout = self.builder.build(
+                            LayoutOptions(
+                                arrangement=arrangement,
+                                corsica=corsica,
+                                scale_mode=ScaleMode.INDEPENDENT,
+                                page_format=page_format,
+                            ),
+                            add_to_project=False,
+                        ).layout
+                        self._check_main_corner(layout, france)
+
+    def _check_main_corner(self, layout, france) -> None:
+        maps = self.maps(layout)
+        main_map = maps.pop("France hexagonale")
+        main = main_map.sceneBoundingRect()
+        name = next(
+            label.sceneBoundingRect()
+            for label in items_of(layout, QgsLayoutItemLabel)
+            if label.text() == "France hexagonale"
+        )
+        scalebar = next(
+            bar.sceneBoundingRect()
+            for bar in items_of(layout, QgsLayoutItemScaleBar)
+            if bar.linkedMap() == main_map
+        )
+        self.assertLess(name.bottom(), scalebar.top())
+        extent = main_map.extent()
+        scale = extent.width() / main.width()
+        for box in (name, scalebar):
+            self.assertTrue(main.contains(box))
+            self.assertAlmostEqual(box.right(), main.right() - 0.5, delta=0.3)
+            self.assertLess(box.bottom() - main.top(), 14)
+            for inset_name, inset in maps.items():
+                if inset_name != "Corse":  # the moved Corsica has no frame
+                    self.assertFalse(
+                        inset.sceneBoundingRect().intersects(box), inset_name
+                    )
+            ground = QgsGeometry.fromRect(
+                QgsRectangle(
+                    extent.xMinimum() + (box.left() - main.left()) * scale,
+                    extent.yMaximum() - (box.bottom() - main.top()) * scale,
+                    extent.xMinimum() + (box.right() - main.left()) * scale,
+                    extent.yMaximum() - (box.top() - main.top()) * scale,
+                )
+            )
+            self.assertFalse(any(ground.intersects(ring) for ring in france))
+
+    def test_first_inset_in_the_corner_of_the_sea(self):
+        """In the sea, the first row of insets starts in the top-left corner."""
         for page_format in ("A4", "square"):
             with self.subTest(page_format):
                 layout = self.builder.build(
@@ -835,23 +896,6 @@ class TestLayoutBuilder(unittest.TestCase):
                 ).layout
                 maps = {k: m.sceneBoundingRect() for k, m in self.maps(layout).items()}
                 main = maps.pop("France hexagonale")
-                title = next(
-                    label.sceneBoundingRect()
-                    for label in items_of(layout, QgsLayoutItemLabel)
-                    if label.text() == "France hexagonale"
-                )
-                scalebar = next(
-                    bar.sceneBoundingRect()
-                    for bar in items_of(layout, QgsLayoutItemScaleBar)
-                    if bar.linkedMap().id() == "France hexagonale"
-                )
-                for box in (title, scalebar):
-                    self.assertTrue(main.contains(box))
-                    self.assertAlmostEqual(box.right(), main.right() - 0.5, delta=0.3)
-                    self.assertLess(box.bottom() - main.top(), 14)
-                    for name, inset in maps.items():
-                        self.assertFalse(inset.intersects(box), name)
-                self.assertFalse(title.intersects(scalebar))
                 corner = min(maps.values(), key=lambda r: r.left() + r.top())
                 self.assertAlmostEqual(corner.left() - main.left(), 2, delta=0.3)
                 self.assertAlmostEqual(corner.top() - main.top(), 2, delta=0.3)
