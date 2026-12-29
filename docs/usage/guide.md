@@ -107,7 +107,7 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
 ### La disposition des encarts
 
-- **En colonne à gauche :** les encarts occupent la place que l'Hexagone laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes. Il range ensuite les colonnes de la plus courte, à gauche, à la plus haute, à côté de la carte principale. La place libre est ainsi en bas à gauche, où va la légende si elle y tient.
+- **En colonne à gauche :** les encarts occupent la place que l'Hexagone laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes. Si plusieurs donnent la même taille, il prend la plus équilibrée, celle dont les colonnes ont les hauteurs les plus proches. Il range ensuite les colonnes de la plus courte, à gauche, à la plus haute, à côté de la carte principale. La place libre est ainsi en bas à gauche, où va la légende si elle y tient.
 
   ![Encarts en colonne à gauche : tous les territoires sur une page A3](../static/screenshots/fr/layout-column-page.png)
 

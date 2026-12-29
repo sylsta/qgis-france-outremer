@@ -9,6 +9,7 @@
 
 # standard
 import unittest
+from collections import Counter
 
 # project
 from carto_france_outremer.core.composition import (
@@ -227,6 +228,30 @@ class TestCompose(unittest.TestCase):
                                 self.assertLessEqual(left, right + 1.0)
                             several += len(columns) > 1
         self.assertGreater(several, 10)
+
+    def test_balanced_split(self):
+        """Between splits with maps of the same size, the sub-columns of the one kept
+        have the closest lengths."""
+        # squares of the same size, that can be split in many ways
+        insets = [MapRequest(f"inset_{i}", 1000, 1000, False) for i in range(8)]
+        for arrangement, orientation in (
+            (Arrangement.LEFT_COLUMN, Orientation.LANDSCAPE),
+            (Arrangement.BOTTOM_BAND, Orientation.PORTRAIT),
+        ):
+            with self.subTest(arrangement=arrangement):
+                composition = compose(
+                    *page_size("A4", orientation),
+                    MapRequest("metropole", *SIZES["metropole"], False),
+                    insets,
+                    arrangement,
+                )
+                column = arrangement == Arrangement.LEFT_COLUMN
+                counts = Counter(
+                    round(frame.x if column else frame.y)
+                    for frame in composition.insets.values()
+                )
+                self.assertGreater(len(counts), 1)
+                self.assertLessEqual(max(counts.values()) - min(counts.values()), 1)
 
     def test_com_do_not_reduce_the_common_scale(self):
         """In mixed mode, adding COM keeps the common scale of France + DROM."""

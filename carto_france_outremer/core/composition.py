@@ -274,6 +274,7 @@ class _Packing:
     widths: list[float]  # width of each sub-column (mm)
     scale: float  # common scale, metres per millimetre
     free: dict[int, tuple[float, float]]  # frames of the free insets (across, along)
+    lengths: list[float]  # length of each sub-column (mm)
     above: frozenset[int] = frozenset()  # insets whose name is above the frame
 
     @property
@@ -286,7 +287,13 @@ class _Packing:
         """To compare packings, the lowest is the best: readable free insets, then the
         largest common scale, then the largest free insets."""
         cramped = bool(self.free) and self.free_size < GOOD_FREE_SIZE_MM
-        return cramped, round(self.scale, 6), -self.free_size
+        return cramped, round(self.scale, 6), -round(self.free_size, 1)
+
+    @property
+    def imbalance(self) -> tuple[int, float]:
+        """To choose between packings with maps of the same size: the fewest sub-columns,
+        then the closest lengths."""
+        return len(self.groups), max(self.lengths) - min(self.lengths)
 
 
 def _splits(count: int, parts: int):
@@ -449,7 +456,15 @@ def _pack(
             elif room < -1e-6:
                 return None
         if new_scale <= scale * (1 + 1e-9):
-            return _Packing(groups, widths, scale, free_frames, frozenset(above))
+            lengths = [
+                gap * (len(group) - 1)
+                + sum(common_cells[i][1] for i in common)
+                + sum(cells.cell(i, *free_frames[i])[1] for i in free)
+                for group, common, free in zip(groups, commons, frees)
+            ]
+            return _Packing(
+                groups, widths, scale, free_frames, lengths, frozenset(above)
+            )
         scale = new_scale
     return None
 
@@ -459,7 +474,8 @@ def _best_packing(
 ) -> _Packing | None:
     """Best split of the insets on 1 to MAX_SUB_COLUMNS sub-columns, None if none fits.
 
-    The maps at a common scale are as large as possible, then the free ones.
+    The maps at a common scale are as large as possible, then the free ones. Between
+    splits with maps of the same size, the most balanced one is kept.
     """
     count = len(cells.insets)
     packings = (
@@ -469,7 +485,7 @@ def _best_packing(
     )
     return min(
         (packed for packed in packings if packed is not None),
-        key=lambda packed: packed.score,
+        key=lambda packed: (packed.score, packed.imbalance),
         default=None,
     )
 
@@ -490,8 +506,9 @@ def compose(
     1. The main map gets the largest size its extent can take on the page; the room
        it leaves on the side (or at the bottom) goes to the insets.
     2. The insets are split, in display order, on 1 to 4 sub-columns (sub-rows in a
-       band); the split that gives the largest maps is kept. The sub-columns go from
-       the shortest, on the left, to the longest, next to the main map.
+       band); the split that gives the largest maps is kept, the most balanced one if
+       several give the same size. The sub-columns go from the shortest, on the left, to
+       the longest, next to the main map.
     3. Maps at a common scale share the scale of the main map. If the insets do not
        fit at that scale, the insets framed on their own are shrunk first (down to
        30 %), then the common scale is reduced for every map.
