@@ -1,5 +1,5 @@
 [general]
-name=Carto France (hexagonale, DROM & COM)
+name=Carto France hexagonale, DROM & COM
 
 description=Crée des cartes de la France hexagonale et des territoires d'Outre-mer en encarts. Print layouts of hexagonal France with its overseas territories as inset maps.
 hasProcessingProvider=True
