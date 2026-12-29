@@ -11,6 +11,7 @@ Usage from the repo root folder:
 """
 
 # standard library
+import configparser
 import unittest
 from pathlib import Path
 
@@ -27,6 +28,23 @@ from carto_france_outremer import __about__
 
 class TestPluginMetadata(unittest.TestCase):
     """Test about module"""
+
+    def test_metadata_readable_by_the_plugins_website(self):
+        """plugins.qgis.org reads metadata.txt with the default ConfigParser: a lonely
+        "%" is an error. qgis-plugin-ci copies the changelog in this file."""
+        changelog = Path(__file__).parents[2] / "CHANGELOG.md"
+        metadata = __about__.PLG_METADATA_FILE.read_text(encoding="utf-8")
+        self.assertIn("\nchangelog=\n", metadata + "\n")
+        lines = changelog.read_text(encoding="utf-8").splitlines()
+        parser = configparser.ConfigParser()
+        parser.read_string(
+            (metadata + "\n").replace(
+                "\nchangelog=\n",
+                "\nchangelog=" + "\n ".join(line for line in lines if line) + "\n",
+            )
+        )
+        items = dict(parser.items("general"))
+        self.assertIn("First release.", items["changelog"])
 
     def test_metadata_types(self):
         """Test types."""

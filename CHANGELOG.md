@@ -20,7 +20,7 @@ Maps and layout:
 - French Polynesia framed as a whole, on the Society Islands or on Tahiti and Moorea
 - Common, independent or mixed scales; common scale carried by the `@layout_scale` layout variable
 - Insets in a column on the left or in a band at the bottom, on 1 to 4 sub-columns using the room left by the main map, the longest sub-column next to it
-- Insets over the main map, in the sea and neighbouring countries: many arrangements are tried to make them as large as possible, with the first row lined up at the top; the main map gives up to 10 % of its size if the insets gain more, the sea that is not needed is cut off, and the insets that do not fit can go in a column on the left
+- Insets over the main map, in the sea and neighbouring countries: many arrangements are tried to make them as large as possible, with the first row lined up at the top; the main map gives up to a tenth of its size if the insets gain more, the sea that is not needed is cut off, and the insets that do not fit can go in a column on the left
 - Order of the inset maps chosen by the user (free in the sea)
 - A4, A3, square and 16:9 pages, landscape or portrait, with an option to fit the page to its content
 
