@@ -6,7 +6,7 @@
 
 | Sujet | Décision |
 |---|---|
-| Nom affiché | Carto France (hexagonale, DROM & COM) |
+| Nom affiché | Carto France hexagonale, DROM & COM |
 | Paquet Python | `carto_france_outremer` |
 | Dépôt | <https://github.com/sylsta/qgis-france-outremer> |
 | Versions de QGIS | 3.40 LTR minimum, compatible QGIS 4.x (`qgisMaximumVersion=4.99`) |
@@ -56,7 +56,7 @@ Tout est construit en PyQGIS, avec `setCrs`, des emprises reprojetées par QGIS 
 
 ### 2.1 Points d'entrée dans QGIS
 
-- **Menu Extensions :** un sous-menu « Carto France (hexagonale, DROM & COM) » avec l'action principale « Créer une mise en page… », puis les réglages et l'aide fournis par le modèle Oslandia.
+- **Menu Extensions :** un sous-menu « Carto France hexagonale, DROM & COM » avec l'action principale « Créer une mise en page… », puis les réglages et l'aide fournis par le modèle Oslandia.
 - **Barre d'outils propre :** elle porte le nom du plugin et contient un bouton avec l'icône du plugin, qui ouvre la fenêtre principale.
 - **Menu Aide :** le lien vers la documentation, fourni par le modèle.
 - **Réglages :** une page dans les options de QGIS, fournie par le modèle.

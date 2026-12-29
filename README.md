@@ -1,4 +1,4 @@
-# Carto France (hexagonale, DROM & COM) - plugin QGIS
+# Carto France hexagonale, DROM & COM - plugin QGIS
 
 [![Linter](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/linter.yml)
 [![Tester](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml/badge.svg)](https://github.com/sylsta/qgis-france-outremer/actions/workflows/tester.yml)

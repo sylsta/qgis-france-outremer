@@ -15,8 +15,8 @@ Les données des captures de ce guide sont fictives.
 
 ## Ouvrir la fenêtre
 
-- **Menu :** *Extensions > Carto France (hexagonale, DROM & COM) > Créer une mise en page…*
-- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, faites un clic droit dans une zone de barres d'outils et cochez « Carto France (hexagonale, DROM & COM) ».
+- **Menu :** *Extensions > Carto France hexagonale, DROM & COM > Créer une mise en page…*
+- **Barre d'outils :** le bouton du plugin, dans sa barre d'outils. Pour l'afficher, faites un clic droit dans une zone de barres d'outils et cochez « Carto France hexagonale, DROM & COM ».
 
 ![Le menu du plugin dans le menu Extensions, et sa barre d'outils](../static/screenshots/fr/menu.png)
 
@@ -199,7 +199,7 @@ La mise en page est une mise en page QGIS ordinaire, modifiable dans le composeu
 
 ## Algorithme Processing
 
-Dans la boîte à outils Traitements : groupe *Carto France (hexagonale, DROM & COM)*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
+Dans la boîte à outils Traitements : groupe *Carto France hexagonale, DROM & COM*, algorithme **Créer une mise en page France et outre-mer** (`carto_france_outremer:create_layout`).
 
 ![L'algorithme dans la boîte à outils de traitements](../static/screenshots/fr/toolbox.png)
 
