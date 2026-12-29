@@ -71,7 +71,7 @@ Chaque territoire utilise son SCR local :
 
 ### L'ordre des encarts
 
-La liste **Ordre des encarts**, à droite de l'onglet, montre les encarts dans leur ordre de lecture : de haut en bas dans une colonne, puis la colonne suivante ; de gauche à droite dans un bandeau, puis la rangée suivante. La Corse y figure quand elle est dans un encart séparé.
+La liste **Ordre des encarts**, à droite de l'onglet, montre les encarts dans leur ordre de lecture : de haut en bas dans une colonne, puis une autre colonne ; de gauche à droite dans un bandeau, puis la rangée suivante. Les colonnes elles-mêmes sont rangées de la plus courte à la plus haute, qui est à côté de la carte principale : le premier encart de la liste n'est donc pas toujours dans la colonne de gauche. La Corse y figure quand elle est dans un encart séparé.
 
 - Pour changer l'ordre, faites glisser un territoire dans la liste, ou sélectionnez-le et utilisez les flèches.
 - Un territoire que vous cochez se place juste après celui qui le précède dans l'ordre par défaut (Corse, puis les DROM, puis les COM, comme dans les cases à cocher). Si aucun territoire de la liste ne le précède, il se place en tête.
@@ -107,7 +107,7 @@ L'échelle commune est portée par la variable de mise en page `layout_scale`. P
 
 ### La disposition des encarts
 
-- **En colonne à gauche :** les encarts occupent la place que l'Hexagone laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes.
+- **En colonne à gauche :** les encarts occupent la place que l'Hexagone laisse sur le côté, sur une à quatre sous-colonnes. Le plugin essaie toutes les répartitions possibles, dans l'ordre d'affichage, et garde celle qui donne les cartes les plus grandes. Il range ensuite les colonnes de la plus courte, à gauche, à la plus haute, à côté de la carte principale. La place libre est ainsi en bas à gauche, où va la légende si elle y tient.
 
   ![Encarts en colonne à gauche : tous les territoires sur une page A3](../static/screenshots/fr/layout-column-page.png)
 

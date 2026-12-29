@@ -761,13 +761,14 @@ class TestLayoutBuilder(unittest.TestCase):
                     )
                     insets = result.composition.insets
                     self.assertEqual(list(insets), expected)
-                    # reading order: each inset is below the previous one or in the
-                    # next sub-column (right of it, or in the next row of a band)
+                    # reading order: each inset is below the previous one, or at the top
+                    # of another sub-column (in a band: right of it, or in the next row)
                     column = arrangement == Arrangement.LEFT_COLUMN
+                    top = min(rect.y for rect in insets.values())
                     for first, second in zip(expected, expected[1:]):
                         a, b = insets[first], insets[second]
                         if column:
-                            later = b.y > a.y or b.x + b.width / 2 > a.x + a.width / 2
+                            later = b.y > a.y or abs(b.y - top) < 0.1
                         else:
                             later = b.x > a.x or b.y + b.height / 2 > a.y + a.height / 2
                         self.assertTrue(later, (first, second))

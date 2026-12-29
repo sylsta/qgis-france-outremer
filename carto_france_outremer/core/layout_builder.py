@@ -305,9 +305,10 @@ def _set_manual_legend(legend: QgsLayoutItemLegend) -> None:
 
 
 def _free_rects(composition: Composition, gap: float = 3.0) -> list[Rect]:
-    """Free room left by the insets: under each sub-column (or right of each row).
+    """Free room left by the insets: under the sub-columns (or right of each row).
 
-    Largest first.
+    The sub-columns go from the shortest to the longest: the room under one of them goes
+    on, on its left, under the shorter ones. Largest first.
     """
     insets = list(composition.cells.values())
     if not insets:
@@ -337,24 +338,21 @@ def _free_rects(composition: Composition, gap: float = 3.0) -> list[Rect]:
         else:
             lanes.append(list(rects))
     free: list[Rect] = []
-    for lane in lanes:
-        x = min(r.x for r in lane)
-        y = min(r.y for r in lane)
-        if column:
-            right = max(r.right for r in lane)
-            bottom = max(r.bottom for r in lane) + gap
+    if column:
+        lanes.sort(key=lambda lane: min(r.x for r in lane))
+        x = min(r.x for r in insets)
+        for count in range(1, len(lanes) + 1):
+            above = [r for lane in lanes[:count] for r in lane]
+            right = max(r.right for r in above)
+            bottom = max(r.bottom for r in above) + gap
             free.append(Rect(x, bottom, right - x, content_bottom - bottom))
-        else:
+    else:
+        for lane in lanes:
+            y = min(r.y for r in lane)
             bottom = max(r.bottom for r in lane)
             right = max(r.right for r in lane) + gap
             free.append(Rect(right, y, content_right - right, bottom - y))
-    # the whole column (or band) under (or right of) the last inset
-    if column:
-        x = min(r.x for r in insets)
-        bottom = max(r.bottom for r in insets) + gap
-        right = max(r.right for r in insets)
-        free.append(Rect(x, bottom, right - x, content_bottom - bottom))
-    else:
+        # the whole band, right of the last inset
         y = min(r.y for r in insets)
         right = max(r.right for r in insets) + gap
         bottom = max(r.bottom for r in insets)

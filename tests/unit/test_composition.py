@@ -192,6 +192,42 @@ class TestCompose(unittest.TestCase):
             composition.main.width / composition.main.height, main_w / main_h - 1e-6
         )
 
+    def test_columns_from_the_shortest_to_the_longest(self):
+        """The longest sub-column is next to the main map; in each of them, the insets
+        stay in display order."""
+        several = 0
+        for ids in (DROM, DROM + COM, COM + DROM, [*DROM, *COM, "polynesie_francaise"]):
+            for page_format in PAGE_FORMATS:
+                for orientation in Orientation:
+                    for common in (True, False):
+                        with self.subTest(
+                            ids=ids, page=page_format, to=orientation, common=common
+                        ):
+                            composition = compose(
+                                *page_size(page_format, orientation),
+                                MapRequest("metropole", *SIZES["metropole"], common),
+                                requests(ids, common),
+                            )
+                            self.assertEqual(list(composition.insets), ids)
+                            columns: list[list] = []
+                            for frame in composition.insets.values():
+                                for column in columns:
+                                    if any(
+                                        frame.x < o.right and o.x < frame.right
+                                        for o in column
+                                    ):
+                                        self.assertGreater(frame.y, column[-1].bottom)
+                                        column.append(frame)
+                                        break
+                                else:
+                                    columns.append([frame])
+                            columns.sort(key=lambda column: column[0].x)
+                            bottoms = [column[-1].bottom for column in columns]
+                            for left, right in zip(bottoms, bottoms[1:]):
+                                self.assertLessEqual(left, right + 1.0)
+                            several += len(columns) > 1
+        self.assertGreater(several, 10)
+
     def test_com_do_not_reduce_the_common_scale(self):
         """In mixed mode, adding COM keeps the common scale of France + DROM."""
         drom_only = compose(

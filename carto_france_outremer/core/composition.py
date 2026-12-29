@@ -490,7 +490,8 @@ def compose(
     1. The main map gets the largest size its extent can take on the page; the room
        it leaves on the side (or at the bottom) goes to the insets.
     2. The insets are split, in display order, on 1 to 4 sub-columns (sub-rows in a
-       band); the split that gives the largest maps is kept.
+       band); the split that gives the largest maps is kept. The sub-columns go from
+       the shortest, on the left, to the longest, next to the main map.
     3. Maps at a common scale share the scale of the main map. If the insets do not
        fit at that scale, the insets framed on their own are shrunk first (down to
        30 %), then the common scale is reduced for every map.
@@ -612,10 +613,20 @@ def compose(
             cells.turn(*r.cell(*cells.turn(*size), above=i in packing.above))
             for i, (r, size) in enumerate(zip(insets, inset_sizes))
         ]
-        widths = [max(cell_sizes[i][0] for i in group) for group in packing.groups]
+        groups = packing.groups
+        if is_column:
+            # from the shortest to the longest, which is next to the main map; to the
+            # millimetre: in display order if they end at the same height
+            groups = sorted(
+                groups,
+                key=lambda group: round(
+                    sum(cell_sizes[i][1] for i in group) + gap * (len(group) - 1)
+                ),
+            )
+        widths = [max(cell_sizes[i][0] for i in group) for group in groups]
         used = sum(widths) + gap * (len(widths) - 1)
         offset_across = 0.0
-        for group, width in zip(packing.groups, widths):
+        for group, width in zip(groups, widths):
             offset_along = 0.0
             for i in group:
                 across_mm, along_mm = cell_sizes[i]
@@ -647,7 +658,7 @@ def compose(
         title=title,
         footer=footer,
         main=area,
-        insets=placed,
+        insets={r.id: placed[r.id] for r in insets},  # in display order
         common_scale=common_scale,
         warnings=warnings,
         names=names,
